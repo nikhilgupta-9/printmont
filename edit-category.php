@@ -23,29 +23,9 @@ if (!$category) {
     exit();
 }
 
-// Image upload helper
-function uploadEditImg($fileKey, $subdir, $existing = '') {
-    if (empty($_FILES[$fileKey]['name'])) return $existing;
-    $file = $_FILES[$fileKey];
-    $allowed = ['jpg','jpeg','png','gif','webp','svg'];
-    $ext  = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    if (!in_array($ext, $allowed) || $file['size'] > 5*1024*1024) return $existing;
-    $subdir = trim($subdir, '/');
-    $prefix = $subdir !== '' ? "{$subdir}/" : '';
-    $dir = __DIR__ . "/uploads/category/{$prefix}";
-    if (!is_dir($dir)) mkdir($dir, 0755, true);
-    // Remove old file
-    if ($existing && file_exists(__DIR__ . '/' . $existing)) @unlink(__DIR__ . '/' . $existing);
-    $fn = uniqid() . '_' . time() . '.' . $ext;
-    return move_uploaded_file($file['tmp_name'], $dir . $fn) ? "uploads/category/{$prefix}{$fn}" : $existing;
-}
-
-function removeImg($col, $category) {
-    if (!empty($category[$col]) && file_exists(__DIR__ . '/' . $category[$col])) {
-        @unlink(__DIR__ . '/' . $category[$col]);
-    }
-    return '';
-}
+// Image upload/remove helpers (shared with edit-category-desktop.php and
+// edit-category-mobile.php)
+require_once 'includes/category-edit-helpers.php';
 
 $error   = '';
 $success = '';
@@ -375,30 +355,6 @@ unset($_SESSION['success_message']);
             <div class="container-fluid p-0">
 
                 <!-- Top Module Navigation Pills: 4 no. Manage Categories -->
-                <div class="module-nav-pills mb-4">
-                    <a href="add-main-category.php" class="module-nav-link">
-                        <i class="fas fa-folder-plus text-primary"></i> 1. Main Category
-                    </a>
-                    <a href="view-categories.php?level=1" class="module-nav-link <?php echo ($level === 1) ? 'active' : ''; ?>">
-                        <i class="fas fa-folder text-secondary"></i> 2. Main All Categories
-                    </a>
-                    <a href="add-sub-category.php" class="module-nav-link">
-                        <i class="fas fa-folder-tree text-success"></i> 3. Sub Category
-                    </a>
-                    <a href="view-categories.php?level=2" class="module-nav-link <?php echo ($level === 2) ? 'active' : ''; ?>">
-                        <i class="fas fa-list text-secondary"></i> 4. Sub All Category
-                    </a>
-                    <a href="add-sub-sub-category.php" class="module-nav-link">
-                        <i class="fas fa-tags text-info"></i> 5. Sub Sub Category
-                    </a>
-                    <a href="view-categories.php?level=3" class="module-nav-link <?php echo ($level === 3) ? 'active' : ''; ?>">
-                        <i class="fas fa-list-check text-secondary"></i> 6. Sub Sub All Category
-                    </a>
-                    <a href="home-page-categories.php" class="module-nav-link">
-                        <i class="fas fa-home text-warning"></i> 7. Home page Category (Desktop &amp; Mobile)
-                    </a>
-                </div>
-
                 <!-- Page Header -->
                 <div class="d-flex align-items-center justify-content-between mb-4">
                     <div>
