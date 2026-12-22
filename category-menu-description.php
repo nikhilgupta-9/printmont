@@ -250,29 +250,6 @@ if ($selectedId > 0 && !empty($allCategories)) {
                     </div>
 
                     <!-- Top Submenu Links: All 7 Items of Section 5 in order -->
-                    <div class="module-nav-pills">
-                        <a href="add-top-icon.php" class="module-nav-link">
-                            <i class="fas fa-star text-warning"></i> 1. Top Icon
-                        </a>
-                        <a href="add-menu-page.php" class="module-nav-link">
-                            <i class="fas fa-file-alt text-info"></i> 2. Top Menu Inside Pages
-                        </a>
-                        <a href="header-menu-design.php" class="module-nav-link">
-                            <i class="fas fa-palette text-purple"></i> 3. Select Design
-                        </a>
-                        <a href="category-menu-description.php" class="module-nav-link active">
-                            <i class="fas fa-align-left text-primary"></i> 4. Category Text Description
-                        </a>
-                        <a href="header-search-settings.php" class="module-nav-link">
-                            <i class="fas fa-search text-success"></i> 5. Search Box Text
-                        </a>
-                        <a href="header-menu-list.php" class="module-nav-link">
-                            <i class="fas fa-layer-group text-secondary"></i> 6. All menus
-                        </a>
-                        <a href="header-settings.php" class="module-nav-link">
-                            <i class="fas fa-sliders-h text-dark"></i> 7. Page Rules &amp; Visibility
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Global Feedback Alerts -->

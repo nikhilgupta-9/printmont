@@ -6,120 +6,39 @@ if (!isset($_SESSION['user_id'])) {
     header("Location: index.php");
     exit;
 }
-require_once(__DIR__ . '/config/database.php');
-require_once(__DIR__ . '/controllers/CategoryController.php');
+require_once __DIR__ . '/config/constants.php';
+require_once __DIR__ . '/controllers/CategoryController.php';
+require_once __DIR__ . '/includes/category-edit-helpers.php';
 
-$controller = new CategoryController();
-$error   = '';
-$success = '';
-$nextOrder = $controller->getNextDisplayOrder(1);
-
-if (!function_exists('old')) {
-function old($key, $default = '') {
-    return htmlspecialchars($_POST[$key] ?? $default);
-}
-}
-if (!function_exists('oldSel')) {
-function oldSel($key, $value, $default = '') {
-    return (($_POST[$key] ?? $default) === $value) ? 'selected' : '';
-}
-}
+$controller  = new CategoryController();
+$error       = '';
+$category    = [];
+$nextOrder           = (int)$controller->getNextDisplayOrder(1, 0);
+$topMenuOrderList    = $controller->getOrderList('desktop_menu_order', 1, 0);
+$deskHomeSecList     = $controller->getHomeSectionsOrderList('desktop');
+$mobHomeSecList      = $controller->getHomeSectionsOrderList('mobile');
+$nextDeskHomeSecOrd  = count($deskHomeSecList) + 1;
+$nextMobHomeSecOrd   = count($mobHomeSecList) + 1;
+$deskDesigns         = getCategoryHomeDesigns('desktop');
+$mobDesigns    = getCategoryHomeDesigns('mobile');
+$homeFormats   = getCategoryHomeFormats();
+$mobileLayouts = getMobileHomeLayouts();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name = trim($_POST['name'] ?? '');
-    $slug = trim($_POST['slug'] ?? '');
-    if ($slug === '') {
-        $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $name));
-        $slug = trim($slug, '-');
-    }
-
-    function uploadCatImage($fileKey, $subdir = '') {
-        if (empty($_FILES[$fileKey]['name'])) return '';
-        $file    = $_FILES[$fileKey];
-        $allowed = ['jpg','jpeg','png','gif','webp','svg'];
-        $ext     = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, $allowed) || $file['size'] > 5 * 1024 * 1024) return '';
-        $subdir = trim($subdir, '/');
-        $prefix = $subdir !== '' ? "{$subdir}/" : '';
-        $dir = __DIR__ . "/uploads/category/{$prefix}";
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-        $filename = uniqid() . '_' . time() . '.' . $ext;
-        return move_uploaded_file($file['tmp_name'], $dir . $filename) ? "uploads/category/{$prefix}{$filename}" : '';
-    }
-
-    $data = [
-        // 1 & 2: Category Details
-        'name'                 => $name,
-        'slug'                 => $slug,
-        'page_target'          => in_array($_POST['page_target'] ?? '', ['home_page', 'other_pages', 'both']) ? $_POST['page_target'] : 'both',
-        'description'          => trim($_POST['description'] ?? ''),
-        'parent_id'            => 0,
-        'level'                => 1,
-        'status'               => $_POST['status'] ?? 'active',
-        'is_featured'          => (int)($_POST['is_featured'] ?? 0),
-        'icon'                 => trim($_POST['icon'] ?? ''),
-        'display_order'        => (int)($_POST['display_order'] ?? $nextOrder),
-        'image'                => uploadCatImage('image', ''),
-
-        // Desktop Top Menu Settings
-        'desktop_menu_status'  => $_POST['desktop_menu_status'] ?? 'show',
-        'desktop_menu_order'   => (int)($_POST['desktop_menu_order'] ?? $nextOrder),
-        'desktop_menu_view'    => $_POST['desktop_menu_view'] ?? 'yes',
-        'desktop_menu_design'  => $_POST['desktop_menu_design'] ?? 'design_dm1',
-        'desktop_menu_tag'     => trim($_POST['desktop_menu_tag'] ?? ''),
-        'desktop_menu_tag_bg'  => trim($_POST['desktop_menu_tag_bg'] ?? ''),
-        'desktop_menu_image'   => uploadCatImage('desktop_menu_image', 'menu'),
-
-        // Desktop Home Page Settings
-        'desktop_home_show'    => $_POST['desktop_home_show'] ?? 'no',
-        'desktop_home_design'  => $_POST['desktop_home_design'] ?? 'home_design_1',
-        'desktop_home_order'   => (int)($_POST['desktop_home_order'] ?? $nextOrder),
-        'desktop_home_tag'     => trim($_POST['desktop_home_tag'] ?? ''),
-        'desktop_bg_color'     => trim($_POST['desktop_bg_color'] ?? ''),
-        'desktop_bg_image'     => uploadCatImage('desktop_bg_image', 'bg'),
-        'desktop_image'        => uploadCatImage('desktop_image', 'home'),
-
-        // Mobile Top Bar & Drawer Settings
-        'mobile_topbar_status' => $_POST['mobile_topbar_status'] ?? 'show',
-        'mobile_topbar_order'  => (int)($_POST['mobile_topbar_order'] ?? $nextOrder),
-        'mobile_menu_view'     => $_POST['mobile_menu_view'] ?? 'yes',
-        'mobile_menu_design'   => $_POST['mobile_menu_design'] ?? 'design_mm1',
-        'mobile_sidebar_status'=> $_POST['mobile_sidebar_status'] ?? 'yes',
-        'mobile_sidebar_order' => (int)($_POST['mobile_sidebar_order'] ?? 0),
-
-        // Mobile Home Page Settings
-        'mobile_home_show'     => $_POST['mobile_home_show'] ?? 'no',
-        'mobile_home_design'   => $_POST['mobile_home_design'] ?? 'home_design_1',
-        'mobile_home_format'   => in_array($_POST['mobile_home_format'] ?? '', ['4','6','8']) ? $_POST['mobile_home_format'] : '4',
-        'mobile_home_order'    => (int)($_POST['mobile_home_order'] ?? $nextOrder),
-        'mobile_bg_color'      => trim($_POST['mobile_bg_color'] ?? ''),
-        'mobile_bg_image'      => uploadCatImage('mobile_bg_image', 'bg'),
-        'mobile_image'         => uploadCatImage('mobile_image', 'home'),
-
-        // SEO & Metadata
-        'meta_title'           => trim($_POST['meta_title'] ?? ''),
-        'meta_keywords'        => trim($_POST['meta_keywords'] ?? ''),
-        'meta_description'     => trim($_POST['meta_description'] ?? ''),
-    ];
-
-    if (empty($data['name'])) {
-        $error = 'Category name is required.';
-    } elseif ($controller->checkCategoryExists($data['name'], $data['slug'])) {
-        $error = 'A category with this name or slug already exists. Please choose a different name or slug.';
-    } else {
-        $result = $controller->createCategory($data);
-        if ($result) {
-            $_SESSION['success_message'] = 'Main category created successfully!';
-            header('Location: view-categories.php');
-            exit;
-        } else {
-            $error = 'Failed to create category. Please try again.';
-        }
-    }
+    require __DIR__ . '/includes/category-save-create.php';
 }
 
 $success = $_SESSION['success_message'] ?? '';
 unset($_SESSION['success_message']);
+
+$curDeskDes    = $_POST['desktop_home_design'] ?? '';
+$curDeskFormat = $_POST['desktop_home_format'] ?? '';
+$curMobDes     = $_POST['mobile_home_design'] ?? '';
+$curMobLayout  = $_POST['mobile_home_layout'] ?? '';
+$curDeskShow   = $_POST['desktop_home_show'] ?? 'no';
+$curMobShow    = $_POST['mobile_home_show'] ?? 'no';
+$curAfter      = $_POST['after_save'] ?? 'edit';
+$swatches    = ['#ffffff', '#f8fafc', '#eff6ff', '#f0fdf4', '#fefce8', '#fff1f2', '#f5f3ff', '#1e293b'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -128,156 +47,283 @@ unset($_SESSION['success_message']);
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="shortcut icon" href="favicon.png" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <title>1. Add New Main Category | Manage Categories</title>
+    <title>Add New Main Category | Manage Categories</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="js/settings.js"></script>
     <style>
-        body { opacity: 1 !important; font-family: 'Inter', sans-serif; background-color: #f4f6f9; }
+        body { opacity: 1 !important; font-family: 'Inter', sans-serif; background-color: #f4f6f9; color: #1e293b; }
         .required-field::after { content: " *"; color: #dc3545; }
-        .module-nav-pills { display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 6px; border-radius: 10px; border: 1px solid #e2e8f0; }
-        .module-nav-link { padding: 8px 14px; font-size: 13px; font-weight: 600; color: #475569; text-decoration: none; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
-        .module-nav-link:hover { color: #0d6efd; background: #e0edff; }
+
+        /* Module Navigation Strip */
+        .module-nav-pills {
+            display: flex; gap: 6px; flex-wrap: wrap;
+            background: #fff; padding: 6px; border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .module-nav-link {
+            padding: 7px 13px; font-size: 12.5px; font-weight: 600;
+            color: #475569; text-decoration: none; border-radius: 7px;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.15s ease;
+        }
+        .module-nav-link:hover { color: #0d6efd; background: #eff6ff; }
         .module-nav-link.active { color: #fff; background: #0d6efd; }
-        .nav-tabs .nav-link {
-            font-size: 14px;
-            font-weight: 600;
-            padding: 12px 20px;
-            color: #4b5563;
-            border-top-left-radius: 8px;
-            border-top-right-radius: 8px;
-            border: 1px solid transparent;
+
+        /* Sticky Step Jump Bar */
+        .step-jump-bar {
+            position: sticky; top: 0; z-index: 20;
+            background: rgba(244, 246, 249, 0.94);
+            backdrop-filter: blur(8px);
+            padding: 8px 0 12px;
+            margin-bottom: 6px;
         }
-        .nav-tabs .nav-link:hover {
-            color: #0d6efd;
-            background-color: #f8fafc;
+        .step-jump-inner {
+            display: flex; gap: 6px; flex-wrap: wrap;
+            background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 10px; padding: 6px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
         }
-        .nav-tabs .nav-link.active {
-            color: #0d6efd !important;
-            border-color: #dee2e6 #dee2e6 #ffffff !important;
-            background-color: #ffffff !important;
-            font-weight: 700;
+        .step-pill {
+            flex: 1 1 auto;
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 8px 12px; border-radius: 7px;
+            font-size: 12.5px; font-weight: 600; color: #475569;
+            text-decoration: none; transition: all 0.15s ease;
+            white-space: nowrap;
         }
-        .tab-content {
-            background: #ffffff;
-            border: 1px solid #dee2e6;
-            border-top: none;
-            border-radius: 0 0 8px 8px;
-            padding: 26px;
+        .step-pill:hover { background: #f1f5f9; color: #0f172a; }
+        .step-pill.active { background: #0d6efd; color: #fff; }
+        .step-pill .step-dot {
+            width: 20px; height: 20px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700;
+            background: #e2e8f0; color: #334155;
         }
-        .section-header-box {
-            padding: 14px 18px;
-            border-radius: 6px;
-            margin-bottom: 22px;
-        }
-        .sub-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 18px;
-            background: #ffffff;
+        .step-pill.active .step-dot { background: rgba(255,255,255,0.22); color: #fff; }
+
+        /* Section Cards */
+        .builder-card {
+            background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 12px; overflow: hidden;
             margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            scroll-margin-top: 76px;
         }
-        .sub-card-title {
-            font-size: 14.5px;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding-bottom: 8px;
-            border-bottom: 1px dashed #e2e8f0;
+        .builder-card-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap;
         }
-        .design-option-card { 
-            border: 2px solid #e2e8f0; 
-            border-radius: 10px; 
-            padding: 12px; 
-            text-align: left; 
-            transition: all .25s ease-in-out; 
-            cursor: pointer; 
-            background: #ffffff;
-            height: 100%;
-            position: relative;
-            display: flex;
-            flex-direction: column;
+        .builder-card-header .step-icon {
+            width: 36px; height: 36px; border-radius: 9px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 15px; flex-shrink: 0;
         }
-        .design-option-card:hover { 
-            border-color: #0d6efd; 
-            transform: translateY(-2px);
-            box-shadow: 0 4px 14px rgba(13, 110, 253, 0.12);
-        }
-        input[type=radio]:checked + .design-option-card { 
-            border-color: #0d6efd; 
-            background: #f0f7ff; 
-            box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.25);
-        }
-        .design-option-card .check-badge {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            display: none;
-            font-size: 16px;
-            color: #0d6efd;
-            background: #fff;
-            border-radius: 50%;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
-            z-index: 2;
-        }
-        input[type=radio]:checked + .design-option-card .check-badge {
-            display: block;
-        }
-        .design-tag {
-            font-size: 10px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 2px 6px;
-            border-radius: 4px;
-            display: inline-block;
-        }
-        .design-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 3px;
-        }
-        .design-desc {
-            font-size: 11px;
-            color: #64748b;
-            line-height: 1.35;
-            margin-top: auto;
-            margin-bottom: 0;
-        }
-        .image-preview-box {
-            max-height: 130px;
-            border-radius: 6px;
-            margin-top: 8px;
-            display: none;
-            border: 1px solid #dee2e6;
-        }
-        .layout-wireframe {
-            height: 70px;
-            background: #f8fafc;
-            border-radius: 6px;
-            padding: 6px;
-            margin-bottom: 10px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+        .builder-card-body { padding: 22px; }
+        .api-chip {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px; font-weight: 600;
+            background: #f8fafc; color: #475569;
             border: 1px solid #e2e8f0;
+            padding: 3px 8px; border-radius: 6px;
+        }
+        .sub-section-box {
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            padding: 18px; background: #fafcff;
+        }
+        .sub-section-box + .sub-section-box { margin-top: 16px; }
+        .sub-section-title {
+            font-size: 13px; font-weight: 700; color: #0f172a;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+        }
+
+        /* Scope / Choice Cards */
+        .choice-card-input { display: none; }
+        .choice-card {
+            display: block; height: 100%; cursor: pointer;
+            border: 1.5px solid #e2e8f0; border-radius: 9px;
+            padding: 12px 14px; background: #fff;
+            transition: all 0.15s ease; position: relative;
+        }
+        .choice-card:hover { border-color: #93c5fd; background: #f8fbff; }
+        .choice-card-input:checked + .choice-card {
+            border-color: #0d6efd; background: #eff6ff;
+            box-shadow: 0 0 0 1px #0d6efd;
+        }
+        .choice-card-input:checked + .choice-card.accent-info {
+            border-color: #0891b2; background: #ecfeff;
+            box-shadow: 0 0 0 1px #0891b2;
+        }
+
+        /* Design Wireframe Cards */
+        .design-card {
+            display: block; height: 100%; cursor: pointer;
+            border: 1.5px solid #e2e8f0; border-radius: 10px;
+            padding: 10px; background: #fff;
+            transition: all 0.15s ease; position: relative;
+        }
+        .design-card:hover { border-color: #93c5fd; transform: translateY(-1px); }
+        .choice-card-input:checked + .design-card {
+            border-color: #0d6efd; background: #eff6ff;
+            box-shadow: 0 0 0 1px #0d6efd;
+        }
+        .choice-card-input:checked + .design-card.accent-info {
+            border-color: #0891b2; background: #ecfeff;
+            box-shadow: 0 0 0 1px #0891b2;
+        }
+        .design-check {
+            position: absolute; top: 8px; right: 8px;
+            font-size: 14px; color: #0d6efd; display: none;
+        }
+        .design-card.accent-info .design-check { color: #0891b2; }
+        .choice-card-input:checked + .design-card .design-check { display: block; }
+        .dwf {
+            height: 68px; background: #f1f5f9; border-radius: 7px;
+            padding: 5px; display: grid; gap: 4px; margin-bottom: 8px;
             overflow: hidden;
-            position: relative;
+        }
+        .dwf span { background: #cbd5e1; border-radius: 3px; display: block; min-height: 0; }
+        .dwf .dwf-tall { background: #94a3b8; }
+        .dwf-subgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 3px; min-height: 0; }
+        .dwf-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 3px; min-height: 0; }
+        .dwf-hero-left { grid-template-columns: 1.05fr 1.95fr; }
+        .dwf-hero-right { grid-template-columns: 1.95fr 1.05fr; }
+        .dwf-quad4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+        .dwf-spot { grid-template-columns: 1.15fr 1fr; }
+        .dwf-3col { grid-template-columns: repeat(3, 1fr); }
+        .dwf-2col-left { grid-template-columns: 0.95fr 1fr 1fr; }
+        .dwf-2col-right { grid-template-columns: 1fr 1fr 0.95fr; }
+        .dwf-card { display: grid; gap: 2px; background: #e2e8f0; padding: 2px; border-radius: 3px; min-height: 0; height: 100%; }
+        .dwf-card.dwf-spot { height: 100%; margin: 0; padding: 2px; gap: 2px; background: #e2e8f0; border-radius: 3px; grid-template-columns: 1.15fr 1fr; }
+        .dwf-card.dwf-quad4 { height: 100%; margin: 0; padding: 2px; gap: 2px; background: #e2e8f0; border-radius: 3px; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+        .dwf-card span { background: #cbd5e1; border-radius: 2px; min-height: 0; }
+        .dwf-card .dwf-c-tall { background: #94a3b8; border-radius: 2px; min-height: 0; height: 100%; }
+        .dwf-card .dwf-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 2px; min-height: 0; height: 100%; }
+        .dwf-mini { height: 48px; margin-bottom: 6px; padding: 4px; }
+        .choice-card-input:checked + .design-card .dwf span,
+        .choice-card-input:checked + .choice-card .dwf span { background: #93c5fd; }
+        .choice-card-input:checked + .design-card .dwf .dwf-tall,
+        .choice-card-input:checked + .choice-card .dwf .dwf-tall,
+        .choice-card-input:checked + .choice-card .dwf-card .dwf-c-tall { background: #2563eb; }
+        .choice-card-input:checked + .choice-card .dwf-card { background: #dbeafe; }
+        .choice-card-input:checked + .design-card.accent-info .dwf span { background: #67e8f9; }
+        .choice-card-input:checked + .design-card.accent-info .dwf .dwf-tall { background: #0891b2; }
+        /* Mobile VERTICAL Wireframes (Design 1: Big Image + 2×3 = 6 vertical cards) */
+        .mwf {
+            height: 86px; background: #f1f5f9; border-radius: 8px;
+            padding: 6px; display: flex; flex-direction: column; gap: 4px;
+            margin: 0 auto 7px; max-width: 96px; overflow: hidden;
+            justify-content: space-between; border: 1px solid #e2e8f0;
+        }
+        .mwf.mwf-center { justify-content: center; }
+        .mwf-banner { height: 22px; background: #94a3b8; border-radius: 3px; display: block; flex-shrink: 0; }
+        .mwf-vgrid6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 3px; flex: 1; min-height: 0; }
+        .mwf-vgrid6 span { background: #cbd5e1; border-radius: 2px; display: block; min-height: 0; }
+        .mwf-vcard { display: grid; gap: 3px; background: #e2e8f0; padding: 3px; border-radius: 4px; flex: 1; min-height: 0; }
+        .mwf-vcard.mwf-quad { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+        .mwf-vcard.mwf-quad span { background: #cbd5e1; border-radius: 2px; display: block; }
+        .mwf-vcard.mwf-spot { grid-template-columns: 1.15fr 1fr; }
+        .mwf-vcard.mwf-spot .mwf-tall { background: #94a3b8; border-radius: 2px; display: block; }
+        .mwf-stk { display: grid; grid-template-rows: 1fr 1fr; gap: 2px; min-height: 0; }
+        .mwf-stk span { background: #cbd5e1; border-radius: 2px; display: block; }
+        .choice-card-input:checked + .choice-card.accent-info .mwf { border-color: #0891b2; background: #ecfeff; }
+        .choice-card-input:checked + .choice-card.accent-info .mwf-banner,
+        .choice-card-input:checked + .choice-card.accent-info .mwf-vcard.mwf-spot .mwf-tall { background: #0891b2; }
+        .choice-card-input:checked + .choice-card.accent-info .mwf-vgrid6 span,
+        .choice-card-input:checked + .choice-card.accent-info .mwf-vcard.mwf-quad span,
+        .choice-card-input:checked + .choice-card.accent-info .mwf-stk span { background: #67e8f9; }
+        .choice-card-input:checked + .choice-card.accent-info .mwf-vcard { background: #cffafe; }
+        .fmt-pill-hidden { display: none !important; }
+
+        /* Format Pill Grid Mini-Icons */
+        .format-grid-preview {
+            display: grid; gap: 2px; width: 32px; margin: 0 auto 4px;
+        }
+        .format-grid-preview span {
+            height: 7px; border-radius: 1.5px; background: #cbd5e1; display: block;
+        }
+        .choice-card-input:checked + .choice-card .format-grid-preview span { background: #0891b2; }
+
+        /* Color Swatches */
+        .swatch-btn {
+            width: 24px; height: 24px; border-radius: 6px;
+            border: 1px solid #cbd5e1; padding: 0; cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        .swatch-btn:hover { transform: scale(1.12); border-color: #64748b; }
+
+        /* Upload Box */
+        .upload-zone {
+            border: 1.5px dashed #cbd5e1; border-radius: 10px;
+            padding: 16px; background: #fff;
+            transition: border-color 0.15s ease;
+        }
+        .upload-zone:hover { border-color: #0d6efd; }
+        .image-preview-box {
+            max-height: 120px; border-radius: 6px;
+            display: none; border: 1px solid #e2e8f0;
+            object-fit: cover;
+        }
+
+        /* Google SERP Preview */
+        .serp-box {
+            background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 10px; padding: 14px 16px;
+        }
+        .serp-url { font-size: 12px; color: #202124; }
+        .serp-title { font-size: 17px; color: #1a0dab; font-weight: 500; line-height: 1.3; margin: 2px 0; }
+        .serp-desc { font-size: 13px; color: #4d5156; line-height: 1.45; }
+
+        /* Sticky Right Sidebar */
+        .sidebar-sticky { position: sticky; top: 14px; }
+        .api-status-row {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; padding: 9px 0;
+            border-bottom: 1px dashed #e2e8f0; font-size: 12.5px;
+        }
+        .api-status-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .api-status-row .ep {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px; color: #475569;
+        }
+        .json-preview {
+            background: #0f172a; color: #e2e8f0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px; line-height: 1.5;
+            padding: 12px; border-radius: 8px;
+            max-height: 300px; overflow: auto;
+            margin: 0; white-space: pre;
+        }
+        .mini-tile-preview {
+            border-radius: 10px; border: 1px solid #e2e8f0;
+            padding: 14px; transition: background-color 0.2s ease;
+            min-height: 110px; display: flex; flex-direction: column;
+            justify-content: space-between; gap: 8px;
+        }
+        .mini-tile-img {
+            width: 100%; height: 90px; object-fit: cover;
+            border-radius: 7px; border: 1px solid rgba(0,0,0,0.08);
+            display: none;
+        }
+
+        /* Char meter */
+        .char-meter { height: 4px; border-radius: 4px; background: #e2e8f0; overflow: hidden; margin-top: 5px; }
+        .char-meter > div { height: 100%; width: 0; transition: width 0.15s ease, background-color 0.15s ease; }
+
+        /* Mobile sticky submit bar */
+        @media (max-width: 1199.98px) {
+            .sidebar-sticky { position: static; }
         }
         .field-num-badge {
-            display: inline-block;
-            background: #e2e8f0;
-            color: #475569;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 1px 6px;
-            border-radius: 4px;
-            margin-right: 5px;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #e2e8f0; color: #334155;
+            font-size: 10.5px; font-weight: 700;
+            min-width: 19px; height: 19px; padding: 0 5px;
+            border-radius: 5px; margin-right: 6px;
         }
     </style>
 </head>
@@ -289,878 +335,781 @@ unset($_SESSION['success_message']);
         <main class="content">
             <div class="container-fluid p-0">
 
-                <!-- Top Module Navigation Pills: 4 no. Manage Categories -->
-                <div class="module-nav-pills mb-4">
-                    <a href="add-main-category.php" class="module-nav-link active">
-                        <i class="fas fa-folder-plus text-primary"></i> 1. Main Category
-                    </a>
-                    <a href="view-categories.php?level=1" class="module-nav-link">
-                        <i class="fas fa-folder text-secondary"></i> 2. Main All Categories
-                    </a>
-                    <a href="add-sub-category.php" class="module-nav-link">
-                        <i class="fas fa-folder-tree text-success"></i> 3. Sub Category
-                    </a>
-                    <a href="view-categories.php?level=2" class="module-nav-link">
-                        <i class="fas fa-list text-secondary"></i> 4. Sub All Category
-                    </a>
-                    <a href="add-sub-sub-category.php" class="module-nav-link">
-                        <i class="fas fa-tags text-info"></i> 5. Sub Sub Category
-                    </a>
-                    <a href="view-categories.php?level=3" class="module-nav-link">
-                        <i class="fas fa-list-check text-secondary"></i> 6. Sub Sub All Category
-                    </a>
-                    <a href="home-page-categories.php" class="module-nav-link">
-                        <i class="fas fa-home text-warning"></i> 7. Home page Category (Desktop &amp; Mobile)
-                    </a>
+                <!-- Module Nav Strip -->
+                <div class="module-nav-pills mb-3">
+                    <a href="add-main-category.php" class="module-nav-link active"><i class="fas fa-plus-circle"></i> 1. Add Main</a>
+                    <a href="view-categories.php?level=1" class="module-nav-link"><i class="fas fa-layer-group"></i> 2. All Main</a>
+                    <a href="add-sub-category.php" class="module-nav-link"><i class="fas fa-folder-plus"></i> 3. Add Sub</a>
+                    <a href="view-categories.php?level=2" class="module-nav-link"><i class="fas fa-sitemap"></i> 4. All Sub</a>
+                    <a href="add-sub-sub-category.php" class="module-nav-link"><i class="fas fa-plus"></i> 5. Add Sub-Sub</a>
+                    <a href="view-categories.php?level=3" class="module-nav-link"><i class="fas fa-list-ul"></i> 6. All Sub-Sub</a>
+                    <a href="home-page-categories.php" class="module-nav-link"><i class="fas fa-home"></i> 7. Home Categories</a>
                 </div>
 
                 <!-- Page Header -->
-                <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary px-2 py-1">Manage Categories &gt; 1. Add New Main Category</span>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-primary">Level 1 &bull; Main Category</span>
+                            <span class="badge bg-light text-dark border">Next Order #<?php echo $nextOrder; ?></span>
                         </div>
-                        <h2 class="h3 fw-bold mb-1 mt-1">Add New Main Category</h2>
-                        <p class="text-muted small mb-0">Configure Category Name, Desktop Top Menu Settings, Mobile Topbar &amp; Menu Settings, and SEO Metadata.</p>
+                        <h2 class="h3 fw-bold mb-1">Add New Main Category</h2>
+                        <p class="text-muted small mb-0">Structured around the storefront APIs &mdash; configure Identity, Desktop, Mobile, and SEO in one flow.</p>
                     </div>
-                    <div>
-                        <a href="view-categories.php?level=1" class="btn btn-outline-secondary me-2">
-                            <i class="fas fa-arrow-left me-1"></i> Main All Category
+                    <div class="d-flex gap-2">
+                        <a href="view-categories.php?level=1" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> Back to List
                         </a>
-                        <button type="submit" form="categoryAddForm" class="btn btn-primary px-4 fw-semibold">
-                            <i class="fas fa-plus me-1"></i> Create Category
-                        </button>
                     </div>
                 </div>
 
                 <?php if ($error): ?>
-                    <div class="alert alert-danger alert-dismissible fade show"><button class="btn-close" data-bs-dismiss="alert"></button><?php echo htmlspecialchars($error); ?></div>
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        <i class="fas fa-exclamation-circle me-1"></i><?php echo htmlspecialchars($error); ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
                 <?php endif; ?>
                 <?php if ($success): ?>
-                    <div class="alert alert-success alert-dismissible fade show"><button class="btn-close" data-bs-dismiss="alert"></button><?php echo htmlspecialchars($success); ?></div>
+                    <div class="alert alert-success alert-dismissible fade show">
+                        <i class="fas fa-check-circle me-1"></i><?php echo htmlspecialchars($success); ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
                 <?php endif; ?>
 
-                <form method="POST" enctype="multipart/form-data" id="categoryAddForm">
+                <form method="POST" enctype="multipart/form-data" id="mainCategoryForm">
+                    <div class="row g-4">
 
-                    <!-- TAB NAVIGATION -->
-                    <ul class="nav nav-tabs" id="categoryTabs" role="tablist">
-                        <li class="nav-item">
-                            <button class="nav-link active" id="tab-basic-btn" data-bs-toggle="tab" data-bs-target="#tab-basic" type="button" role="tab">
-                                <i class="fas fa-folder me-1 text-primary"></i> 1. Category Details
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" id="tab-desktop-btn" data-bs-toggle="tab" data-bs-target="#tab-desktop" type="button" role="tab">
-                                <i class="fas fa-desktop me-1 text-primary"></i> 2. Desktop Top Menu Settings
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" id="tab-mobile-btn" data-bs-toggle="tab" data-bs-target="#tab-mobile" type="button" role="tab">
-                                <i class="fas fa-mobile-alt me-1 text-info"></i> 3. Mobile Top Bar &amp; Drawer Settings
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" id="tab-seo-btn" data-bs-toggle="tab" data-bs-target="#tab-seo" type="button" role="tab">
-                                <i class="fas fa-search me-1 text-warning"></i> 4. SEO &amp; Metadata
-                            </button>
-                        </li>
-                    </ul>
+                        <!-- LEFT: Logical 4-Step Builder Flow -->
+                        <div class="col-xl-8">
 
-                    <div class="tab-content shadow-sm mb-4">
-
-                        <!-- TAB 1: CATEGORY BASIC DETAILS -->
-                        <div class="tab-pane fade show active" id="tab-basic" role="tabpanel">
-                            
-                            <!-- 0. Scope: Select Home pages and Other pages -->
-                            <div class="card p-3 mb-4 bg-light border" style="border-left: 4px solid #0d6efd !important;">
-                                <label class="form-label fw-bold text-dark mb-2">
-                                    <i class="fas fa-bullseye text-primary me-1"></i> Target Page Selection: Select Home Pages and Other Pages
-                                </label>
-                                <div class="row g-2">
-                                    <div class="col-md-4">
-                                        <div class="form-check p-2 bg-white rounded border">
-                                            <input class="form-check-input ms-1" type="radio" name="page_target" id="pt_both" value="both" <?php echo (old('page_target', 'both') === 'both') ? 'checked' : ''; ?>>
-                                            <label class="form-check-label fw-bold text-dark ms-2" for="pt_both">
-                                                Both Home Page &amp; Other Pages
-                                                <small class="d-block text-muted fw-normal">Visible on Home &amp; Shop/Catalog pages</small>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-check p-2 bg-white rounded border">
-                                            <input class="form-check-input ms-1" type="radio" name="page_target" id="pt_home" value="home_page" <?php echo (old('page_target') === 'home_page') ? 'checked' : ''; ?>>
-                                            <label class="form-check-label fw-bold text-dark ms-2" for="pt_home">
-                                                Home Pages Only
-                                                <small class="d-block text-muted fw-normal">Dedicated home category section</small>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-check p-2 bg-white rounded border">
-                                            <input class="form-check-input ms-1" type="radio" name="page_target" id="pt_other" value="other_pages" <?php echo (old('page_target') === 'other_pages') ? 'checked' : ''; ?>>
-                                            <label class="form-check-label fw-bold text-dark ms-2" for="pt_other">
-                                                Other Pages Only
-                                                <small class="d-block text-muted fw-normal">Catalog, category &amp; filter pages only</small>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <small class="text-muted mt-2 d-block">
-                                    <i class="fas fa-info-circle text-primary me-1"></i> Uske according hi category add and show hoga.
-                                </small>
-                            </div>
-
-                            <div class="section-header-box bg-light border">
-                                <h5 class="fw-bold mb-1 text-dark"><i class="fas fa-info-circle me-2 text-primary"></i>1. Category Basic Information</h5>
-                                <p class="text-muted small mb-0">Primary category title, auto-slug URL path, visibility status, image, and catalog options.</p>
-                            </div>
-
-                            <div class="row">
-                                <!-- Category Name Add > Box -->
-                                <div class="mb-3 col-md-6">
-                                    <label class="form-label required-field fw-bold">
-                                        <span class="field-num-badge">1</span>Category Name
-                                    </label>
-                                    <input type="text" class="form-control form-control-lg" name="name" id="catName" required
-                                           value="<?php echo old('name'); ?>" placeholder="e.g. Corporate Gifts">
-                                    <small class="text-muted">Display title used across the entire store.</small>
-                                </div>
-                                <!-- Category Name Slug Add > Box -->
-                                <div class="mb-3 col-md-6">
-                                    <label class="form-label required-field fw-bold">
-                                        <span class="field-num-badge">2</span>Category Name Slug
-                                    </label>
-                                    <input type="text" class="form-control form-control-lg" name="slug" id="catSlug"
-                                           value="<?php echo old('slug'); ?>" placeholder="corporate-gifts">
-                                    <small class="text-muted">SEO URL path: <code>/category/corporate-gifts</code></small>
+                            <!-- Quick Jump Stepper -->
+                            <div class="step-jump-bar">
+                                <div class="step-jump-inner">
+                                    <a href="#sec-identity" class="step-pill active" data-step="sec-identity">
+                                        <span class="step-dot">1</span> Identity &amp; Scope
+                                    </a>
+                                    <a href="#sec-desktop" class="step-pill" data-step="sec-desktop">
+                                        <span class="step-dot">2</span> Desktop
+                                    </a>
+                                    <a href="#sec-mobile" class="step-pill" data-step="sec-mobile">
+                                        <span class="step-dot">3</span> Mobile
+                                    </a>
+                                    <a href="#sec-seo" class="step-pill" data-step="sec-seo">
+                                        <span class="step-dot">4</span> SEO
+                                    </a>
                                 </div>
                             </div>
 
-                            <div class="row">
-                                <div class="mb-3 col-md-3">
-                                    <label class="form-label fw-semibold">Category Status</label>
-                                    <select name="status" class="form-select">
-                                        <option value="active"   <?php echo oldSel('status','active','active'); ?>>Active (Visible)</option>
-                                        <option value="inactive" <?php echo oldSel('status','inactive'); ?>>Inactive (Hidden)</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3 col-md-3">
-                                    <label class="form-label fw-semibold">Is Featured?</label>
-                                    <select name="is_featured" class="form-select">
-                                        <option value="0" <?php echo oldSel('is_featured','0','0'); ?>>No</option>
-                                        <option value="1" <?php echo oldSel('is_featured','1'); ?>>Yes (Featured Category)</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3 col-md-3">
-                                    <label class="form-label fw-semibold">General Display Order</label>
-                                    <input type="number" class="form-control" name="display_order" value="<?php echo old('display_order', $nextOrder); ?>" min="0">
-                                </div>
-                                <div class="mb-3 col-md-3">
-                                    <label class="form-label fw-semibold">Icon Class <small class="text-muted">(Optional)</small></label>
-                                    <input type="text" class="form-control" name="icon" value="<?php echo old('icon'); ?>" placeholder="fas fa-gift">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="mb-3 col-md-8">
-                                    <label class="form-label fw-semibold">Category Description</label>
-                                    <textarea class="form-control" name="description" rows="4" placeholder="Brief category summary..."><?php echo old('description'); ?></textarea>
-                                </div>
-                                <div class="mb-3 col-md-4">
-                                    <label class="form-label fw-semibold">Category Image</label>
-                                    <input type="file" class="form-control" name="image" accept="image/*" onchange="previewImg(this,'prevCatImg')">
-                                    <small class="text-muted">Category catalog/banner thumbnail.</small>
-                                    <img id="prevCatImg" class="image-preview-box mt-2">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- TAB 2: DESKTOP TOP MENU CONFIGURATION -->
-                        <div class="tab-pane fade" id="tab-desktop" role="tabpanel">
-                            <div class="section-header-box bg-primary bg-opacity-10 border border-primary border-opacity-25">
-                                <h5 class="fw-bold mb-1 text-primary"><i class="fas fa-desktop me-2"></i>Desktop Top Menu Settings</h5>
-                                <p class="text-muted small mb-0">Configure top navigation menu visibility, sorting sequence, mega dropdown design, badge tags, and showcase banners.</p>
-                            </div>
-
-                            <div class="sub-card">
-                                <div class="sub-card-title">
-                                    <span><i class="fas fa-bars me-2 text-primary"></i>Desktop Top Menu Settings</span>
-                                    <span class="badge bg-primary bg-opacity-10 text-primary border">Top Menu</span>
-                                </div>
-
-                                <div class="row">
-                                    <!-- Desktop Top menu category status: Show and Hide Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">3</span>Desktop Top Menu Category Status
-                                        </label>
-                                        <select name="desktop_menu_status" class="form-select">
-                                            <option value="show" <?php echo oldSel('desktop_menu_status','show','show'); ?>>Show in Desktop Top Menu</option>
-                                            <option value="hide" <?php echo oldSel('desktop_menu_status','hide'); ?>>Hide from Desktop Top Menu</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- Desktop Top menu category sort order number Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">4</span>Desktop Top Menu Sort Order Number
-                                        </label>
-                                        <input type="number" class="form-control" name="desktop_menu_order" value="<?php echo old('desktop_menu_order', $nextOrder); ?>" min="0">
-                                        <small class="text-muted">Left-to-right sequence in top navbar.</small>
-                                    </div>
-
-                                    <!-- Desktop Top menu main category view design selects yes and no Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">5</span>Desktop Top Menu View Design Select
-                                        </label>
-                                        <select name="desktop_menu_view" class="form-select" id="desktopMenuViewSelect">
-                                            <option value="yes" <?php echo oldSel('desktop_menu_view','yes','yes'); ?>>Yes — Enable Mega Menu View Design</option>
-                                            <option value="no"  <?php echo oldSel('desktop_menu_view','no'); ?>>No — Direct Text Link (No Dropdown)</option>
-                                        </select>
-                                        <small class="text-muted">Top menu main category ka view design enable/disable.</small>
-                                    </div>
-                                </div>
-
-                                <!-- Desktop Menu View Design Choices (Conditioned on Yes) -->
-                                <div id="desktopMenuViewDesignBlock" class="p-3 bg-light rounded-3 border mt-2">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                            <!-- ================================================= -->
+                            <!-- STEP 1: IDENTITY & SCOPE                          -->
+                            <!-- ================================================= -->
+                            <section class="builder-card" id="sec-identity">
+                                <div class="builder-card-header">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="step-icon bg-primary bg-opacity-10 text-primary"><i class="fas fa-tag"></i></span>
                                         <div>
-                                            <h6 class="fw-bold mb-1 text-dark"><i class="fas fa-palette me-1 text-primary"></i> Top Menu Main Category View Designs</h6>
-                                            <p class="text-muted small mb-0">Select which dropdown layout format is rendered when users hover this category in desktop top menu.</p>
+                                            <h5 class="fw-bold mb-0">1. Identity &amp; Page Scope</h5>
+                                            <div class="text-muted small">Core category fields returned by every frontend endpoint.</div>
                                         </div>
-                                        <span class="badge bg-primary bg-opacity-10 text-primary border">4 Dropdown Designs</span>
+                                    </div>
+                                    <span class="api-chip">category_api.php</span>
+                                </div>
+                                <div class="builder-card-body">
+
+                                    <!-- Scope Selection -->
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold mb-2">Where will this category be used?</label>
+                                        <div class="row g-2">
+                                            <?php
+                                            $scopes = [
+                                                'both'        => ['icon' => 'fa-layer-group', 'title' => 'Both Pages', 'desc' => 'Home page & all inner pages'],
+                                                'home_page'   => ['icon' => 'fa-home',        'title' => 'Home Pages', 'desc' => 'Homepage showcase sections'],
+                                                'other_pages' => ['icon' => 'fa-compass',     'title' => 'Other Pages', 'desc' => 'Header menu & category pages'],
+                                            ];
+                                            foreach ($scopes as $sVal => $sInfo): ?>
+                                                <div class="col-md-4">
+                                                    <input type="radio" class="choice-card-input api-watch" name="page_target" id="pt_<?php echo $sVal; ?>" value="<?php echo $sVal; ?>" <?php echo curRadio('page_target', $sVal, 'both'); ?>>
+                                                    <label class="choice-card" for="pt_<?php echo $sVal; ?>">
+                                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                                            <i class="fas <?php echo $sInfo['icon']; ?> text-primary"></i>
+                                                            <span class="fw-bold small"><?php echo $sInfo['title']; ?></span>
+                                                        </div>
+                                                        <div class="text-muted" style="font-size:11.5px;"><?php echo $sInfo['desc']; ?></div>
+                                                    </label>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
                                     </div>
 
+                                    <!-- Name & Slug -->
                                     <div class="row g-3 mb-3">
-                                        <!-- DM Design 1 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_menu_design" value="design_dm1" id="dmd_design_dm1" class="d-none"
-                                                   <?php echo (old('desktop_menu_design', 'design_dm1') === 'design_dm1') ? 'checked' : ''; ?>>
-                                            <label for="dmd_design_dm1" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div style="height:7px;background:#0d6efd;border-radius:2px;margin-bottom:3px;"></div>
-                                                    <div class="d-flex gap-1 flex-grow-1 overflow-hidden" style="background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                        <div style="flex:1;background:#fff;border-right:1px solid #e2e8f0;padding:1px;">
-                                                            <div style="height:3px;width:70%;background:#0d6efd;margin-bottom:2px;"></div>
-                                                            <div style="height:2px;width:50%;background:#cbd5e1;"></div>
-                                                        </div>
-                                                        <div style="flex:1;background:#f8fafc;border-right:1px solid #e2e8f0;padding:1px;">
-                                                            <div style="height:3px;width:70%;background:#0d6efd;margin-bottom:2px;"></div>
-                                                            <div style="height:2px;width:50%;background:#cbd5e1;"></div>
-                                                        </div>
-                                                        <div style="width:20px;background:#e0f2fe;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:7px;color:#0284c7;font-weight:700;">IMG</div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-primary bg-opacity-10 text-primary mb-1">Mega Menu</span>
-                                                <div class="design-title">5-Column Mega Menu</div>
-                                                <p class="design-desc">Multi-column layout with right showcase poster banner.</p>
+                                        <div class="col-md-6">
+                                            <label class="form-label required-field fw-bold" for="catName">
+                                                <span class="field-num-badge">1</span>Category Name
                                             </label>
+                                            <input type="text" class="form-control form-control-lg api-watch" name="name" id="catName" required value="<?php echo curVal('name'); ?>" placeholder="e.g. Corporate Gifts">
                                         </div>
-
-                                        <!-- DM Design 2 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_menu_design" value="design_dm2" id="dmd_design_dm2" class="d-none"
-                                                   <?php echo (old('desktop_menu_design') === 'design_dm2') ? 'checked' : ''; ?>>
-                                            <label for="dmd_design_dm2" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex gap-1 h-100">
-                                                        <div style="width:40%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                            <div style="height:3px;background:#0d6efd;margin-bottom:2px;"></div>
-                                                            <div style="height:2px;background:#cbd5e1;"></div>
-                                                        </div>
-                                                        <div style="flex-grow:1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:2px;padding:3px;">
-                                                            <div style="height:3px;width:60%;background:#0284c7;margin-bottom:2px;"></div>
-                                                            <div style="height:2px;width:80%;background:#94a3b8;"></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Sidebar Flyout</span>
-                                                <div class="design-title">2-Column Flyout</div>
-                                                <p class="design-desc">Left column subcategories with hover flyout on right.</p>
+                                        <div class="col-md-6">
+                                            <label class="form-label required-field fw-bold d-flex justify-content-between" for="catSlug">
+                                                <span><span class="field-num-badge">2</span>URL Slug</span>
+                                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="resetSlugBtn" style="font-size:11.5px;">
+                                                    <i class="fas fa-sync-alt me-1"></i>Auto
+                                                </button>
                                             </label>
-                                        </div>
-
-                                        <!-- DM Design 3 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_menu_design" value="design_dm3" id="dmd_design_dm3" class="d-none"
-                                                   <?php echo (old('desktop_menu_design') === 'design_dm3') ? 'checked' : ''; ?>>
-                                            <label for="dmd_design_dm3" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex flex-wrap gap-1 h-100 justify-content-between align-content-between">
-                                                        <div style="width:23%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                            <div style="height:12px;background:#e2e8f0;margin-bottom:1px;"></div>
-                                                            <div style="height:2px;background:#d97706;"></div>
-                                                        </div>
-                                                        <div style="width:23%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                            <div style="height:12px;background:#e2e8f0;margin-bottom:1px;"></div>
-                                                            <div style="height:2px;background:#d97706;"></div>
-                                                        </div>
-                                                        <div style="width:23%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                            <div style="height:12px;background:#e2e8f0;margin-bottom:1px;"></div>
-                                                            <div style="height:2px;background:#d97706;"></div>
-                                                        </div>
-                                                        <div style="width:23%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                            <div style="height:12px;background:#e2e8f0;margin-bottom:1px;"></div>
-                                                            <div style="height:2px;background:#d97706;"></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-warning bg-opacity-10 text-dark mb-1">Visual Tiles</span>
-                                                <div class="design-title">Subcategory Photo Grid</div>
-                                                <p class="design-desc">Visual grid of category photos and icons.</p>
-                                            </label>
-                                        </div>
-
-                                        <!-- DM Design 4 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_menu_design" value="design_dm4" id="dmd_design_dm4" class="d-none"
-                                                   <?php echo (old('desktop_menu_design') === 'design_dm4') ? 'checked' : ''; ?>>
-                                            <label for="dmd_design_dm4" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex gap-1 h-100">
-                                                        <div style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:2px;padding:2px;">
-                                                            <div style="height:3px;background:#0d6efd;margin-bottom:2px;"></div>
-                                                            <div style="height:2px;width:70%;background:#94a3b8;"></div>
-                                                        </div>
-                                                        <div style="width:40%;background:linear-gradient(135deg, #475569, #1e293b);border-radius:2px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700;">
-                                                            PROMO
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-dark bg-opacity-10 text-dark mb-1">Feature Strip</span>
-                                                <div class="design-title">Links + Feature Banner</div>
-                                                <p class="design-desc">Quick links alongside a custom promotional card.</p>
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-4 mb-2">
-                                            <label class="form-label fw-semibold small">Desktop Menu Badge Tag (Pill)</label>
-                                            <input type="text" class="form-control" name="desktop_menu_tag" value="<?php echo old('desktop_menu_tag'); ?>" placeholder="e.g. New, Hot, 20% Off">
-                                        </div>
-                                        <div class="col-md-4 mb-2">
-                                            <label class="form-label fw-semibold small">Badge Tag Background Color</label>
-                                            <div class="input-group">
-                                                <input type="color" class="form-control form-control-color" id="tagBgPicker" value="<?php echo old('desktop_menu_tag_bg', '#e11d48'); ?>" onchange="document.getElementById('tagBgText').value=this.value">
-                                                <input type="text" class="form-control" name="desktop_menu_tag_bg" id="tagBgText" value="<?php echo old('desktop_menu_tag_bg'); ?>" placeholder="#e11d48">
+                                            <input type="text" class="form-control form-control-lg api-watch" name="slug" id="catSlug" required value="<?php echo curVal('slug'); ?>" placeholder="corporate-gifts"<?php echo !empty($_POST['slug']) ? ' data-manual="true"' : ''; ?>>
+                                            <div class="text-muted mt-1" style="font-size:11.5px;">
+                                                <i class="fas fa-link me-1"></i>/category/<span class="fw-semibold text-dark" id="slugPreview"><?php echo curVal('slug', 'your-category-slug'); ?></span>
                                             </div>
                                         </div>
-                                        <div class="col-md-4 mb-2">
-                                            <label class="form-label fw-semibold small">Dropdown Showcase Poster Image</label>
-                                            <input type="file" class="form-control" name="desktop_menu_image" accept="image/*" onchange="previewImg(this,'prevMegaImg')">
-                                            <img id="prevMegaImg" class="image-preview-box mt-2">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- SUB-CARD: DESKTOP HOME PAGE CATEGORY SETTINGS -->
-                            <div class="sub-card mt-4">
-                                <div class="sub-card-title">
-                                    <span><i class="fas fa-home me-2 text-primary"></i>Desktop Home Page Category Settings</span>
-                                    <span class="badge bg-primary bg-opacity-10 text-primary border">Home Page Display</span>
-                                </div>
-
-                                <div class="row">
-                                    <!-- 6. Show on home pages Design yes and no add > box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">6</span>Show on Home Pages Design
-                                        </label>
-                                        <select name="desktop_home_show" class="form-select" id="desktopHomeShowSelect">
-                                            <option value="yes" <?php echo oldSel('desktop_home_show','yes'); ?>>Yes — Show on Desktop Home Page</option>
-                                            <option value="no"  <?php echo oldSel('desktop_home_show','no','no'); ?>>No — Do Not Show on Home Page</option>
-                                        </select>
                                     </div>
 
-                                    <!-- 10. Show on home pages shorts order number add > box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">10</span>Home Page Sort Order Number
-                                        </label>
-                                        <input type="number" class="form-control" name="desktop_home_order" value="<?php echo old('desktop_home_order', $nextOrder); ?>" min="0">
-                                        <small class="text-muted">Display sequence on desktop home page.</small>
-                                    </div>
-
-                                    <!-- 11. Show on home Category Text slog add > box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">11</span>Home Category Text Slug / Slogan
-                                        </label>
-                                        <input type="text" class="form-control" name="desktop_home_tag" value="<?php echo old('desktop_home_tag'); ?>" placeholder="e.g. Up to 40% Off | Best Corporate Picks">
-                                    </div>
-                                </div>
-
-                                <!-- 7. Show in Home page category View Design select add > box (4 Types Design) -->
-                                <div id="desktopHomeDesignBlock" class="p-3 bg-light rounded-3 border mt-2">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
-                                        <div>
-                                            <h6 class="fw-bold mb-1 text-dark"><i class="fas fa-th-large me-1 text-primary"></i> Home Page Category View Design (4 Types)</h6>
-                                            <p class="text-muted small mb-0">Select which layout design format is rendered for this category section on desktop home page.</p>
-                                        </div>
-                                        <span class="badge bg-primary bg-opacity-10 text-primary border">4 Home Designs</span>
-                                    </div>
-
-                                    <div class="row g-3 mb-3">
-                                        <!-- Design 1 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_home_design" value="home_design_1" id="dhd_design_1" class="d-none"
-                                                   <?php echo (old('desktop_home_design', 'home_design_1') === 'home_design_1') ? 'checked' : ''; ?>>
-                                            <label for="dhd_design_1" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex gap-1 h-100">
-                                                        <div style="width:40%;background:#0d6efd;border-radius:2px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700;">FEATURED</div>
-                                                        <div class="d-flex flex-wrap gap-1 flex-grow-1">
-                                                            <div style="width:47%;height:45%;background:#e2e8f0;border-radius:2px;"></div>
-                                                            <div style="width:47%;height:45%;background:#e2e8f0;border-radius:2px;"></div>
-                                                            <div style="width:47%;height:45%;background:#e2e8f0;border-radius:2px;"></div>
-                                                            <div style="width:47%;height:45%;background:#e2e8f0;border-radius:2px;"></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-primary bg-opacity-10 text-primary mb-1">Design 1</span>
-                                                <div class="design-title">Mosaic Split Grid</div>
-                                                <p class="design-desc">Left featured highlight card + right product tile matrix.</p>
-                                            </label>
-                                        </div>
-
-                                        <!-- Design 2 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_home_design" value="home_design_2" id="dhd_design_2" class="d-none"
-                                                   <?php echo (old('desktop_home_design') === 'home_design_2') ? 'checked' : ''; ?>>
-                                            <label for="dhd_design_2" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex align-items-center justify-content-between h-100 px-1 gap-1">
-                                                        <div style="width:22%;height:80%;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="width:12px;height:12px;border-radius:50%;background:#0284c7;margin-bottom:2px;"></div><div style="width:14px;height:2px;background:#94a3b8;"></div></div>
-                                                        <div style="width:22%;height:80%;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="width:12px;height:12px;border-radius:50%;background:#0284c7;margin-bottom:2px;"></div><div style="width:14px;height:2px;background:#94a3b8;"></div></div>
-                                                        <div style="width:22%;height:80%;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="width:12px;height:12px;border-radius:50%;background:#0284c7;margin-bottom:2px;"></div><div style="width:14px;height:2px;background:#94a3b8;"></div></div>
-                                                        <div style="width:22%;height:80%;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="width:12px;height:12px;border-radius:50%;background:#0284c7;margin-bottom:2px;"></div><div style="width:14px;height:2px;background:#94a3b8;"></div></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Design 2</span>
-                                                <div class="design-title">Horizontal Slide Carousel</div>
-                                                <p class="design-desc">Side-scrolling circular icons or product cards carousel.</p>
-                                            </label>
-                                        </div>
-
-                                        <!-- Design 3 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_home_design" value="home_design_3" id="dhd_design_3" class="d-none"
-                                                   <?php echo (old('desktop_home_design') === 'home_design_3') ? 'checked' : ''; ?>>
-                                            <label for="dhd_design_3" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex flex-wrap gap-1 h-100 justify-content-between p-1">
-                                                        <div style="width:30%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:30%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:30%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:30%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:30%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:30%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-warning bg-opacity-10 text-dark mb-1">Design 3</span>
-                                                <div class="design-title">Compact Product Tile Grid</div>
-                                                <p class="design-desc">Dense clean product tile grid with price &amp; offer tag.</p>
-                                            </label>
-                                        </div>
-
-                                        <!-- Design 4 -->
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="desktop_home_design" value="home_design_4" id="dhd_design_4" class="d-none"
-                                                   <?php echo (old('desktop_home_design') === 'home_design_4') ? 'checked' : ''; ?>>
-                                            <label for="dhd_design_4" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div style="height:35%;background:linear-gradient(135deg, #0f172a, #334155);border-radius:2px;margin-bottom:3px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;">HERO STRIP</div>
-                                                    <div class="d-flex gap-1 h-50">
-                                                        <div style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-dark bg-opacity-10 text-dark mb-1">Design 4</span>
-                                                <div class="design-title">Banner + Showcase Strip</div>
-                                                <p class="design-desc">Category header banner with curated bottom products.</p>
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <!-- 8. Home pages uploading image Add > Box -->
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label fw-bold">
-                                                <span class="field-num-badge">8</span>Home Page Category Image
-                                            </label>
-                                            <input type="file" class="form-control" name="desktop_image" accept="image/*" onchange="previewImg(this,'prevDeskHomeImg')">
-                                            <small class="text-muted">Featured/card image displayed in selected home design.</small>
-                                            <img id="prevDeskHomeImg" class="image-preview-box mt-2">
-                                        </div>
-
-                                        <!-- 9. Select background colour design add > box -->
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label fw-bold">
-                                                <span class="field-num-badge">9</span>Background Colour Design
-                                            </label>
-                                            <div class="input-group">
-                                                <input type="color" class="form-control form-control-color" id="desktopBgColorPicker" value="<?php echo old('desktop_bg_color', '#ffffff'); ?>" onchange="document.getElementById('desktopBgColorText').value=this.value">
-                                                <input type="text" class="form-control" name="desktop_bg_color" id="desktopBgColorText" value="<?php echo old('desktop_bg_color'); ?>" placeholder="#hex color (e.g. #f8fafc)">
-                                            </div>
-                                            <small class="text-muted">Custom background color for category row on homepage.</small>
-                                        </div>
-
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label fw-bold">Upload Background Image</label>
-                                            <input type="file" class="form-control" name="desktop_bg_image" accept="image/*" onchange="previewImg(this,'prevDeskBgImg')">
-                                            <small class="text-muted">Optional subtle patterned background texture/banner.</small>
-                                            <img id="prevDeskBgImg" class="image-preview-box mt-2">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- TAB 3: MOBILE TOP BAR & DRAWER CONFIGURATION -->
-                        <div class="tab-pane fade" id="tab-mobile" role="tabpanel">
-                            <div class="section-header-box bg-info bg-opacity-10 border border-info border-opacity-25">
-                                <h5 class="fw-bold mb-1 text-info"><i class="fas fa-mobile-alt me-2"></i>Mobile Top Bar &amp; Drawer Settings</h5>
-                                <p class="text-muted small mb-0">Manage mobile top icon row display, sort sequence, drawer menu view designs, and sidebar positioning.</p>
-                            </div>
-
-                            <div class="sub-card">
-                                <div class="sub-card-title">
-                                    <span><i class="fas fa-bars me-2 text-info"></i>Mobile Top Bar &amp; Menu Drawer Settings</span>
-                                    <span class="badge bg-info bg-opacity-10 text-info border">Mobile Navigation</span>
-                                </div>
-
-                                <div class="row">
-                                    <!-- 1. Mobile top bar status show and hide Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">1</span>Mobile Top Bar Status
-                                        </label>
-                                        <select name="mobile_topbar_status" class="form-select">
-                                            <option value="show" <?php echo oldSel('mobile_topbar_status','show','show'); ?>>Show in Mobile Top Bar</option>
-                                            <option value="hide" <?php echo oldSel('mobile_topbar_status','hide'); ?>>Hide from Mobile Top Bar</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- 2. Mobile Top bar short order number Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">2</span>Mobile Top Bar Sort Order Number
-                                        </label>
-                                        <input type="number" class="form-control" name="mobile_topbar_order" value="<?php echo old('mobile_topbar_order', $nextOrder); ?>" min="0">
-                                        <small class="text-muted">Order sequence in mobile top icon row.</small>
-                                    </div>
-
-                                    <!-- 3. Mobile Top menu main category view design selects yes and no Add > Box (2 type design need) -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">3</span>Mobile Top Menu View Design Select
-                                        </label>
-                                        <select name="mobile_menu_view" class="form-select" id="mobileMenuViewSelect">
-                                            <option value="yes" <?php echo oldSel('mobile_menu_view','yes','yes'); ?>>Yes — Enable Mobile View Design (2 Types)</option>
-                                            <option value="no"  <?php echo oldSel('mobile_menu_view','no'); ?>>No — Standard List Item</option>
-                                        </select>
-                                        <small class="text-muted">(2 type design needed for mobile menu)</small>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <!-- 4. Top menu Side bar Category Status yes and No > Add box -->
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">4</span>Mobile Sidebar Category Status
-                                        </label>
-                                        <select name="mobile_sidebar_status" class="form-select">
-                                            <option value="yes" <?php echo oldSel('mobile_sidebar_status','yes','yes'); ?>>Yes — Show in Mobile Side Drawer</option>
-                                            <option value="no"  <?php echo oldSel('mobile_sidebar_status','no'); ?>>No — Hide from Mobile Side Drawer</option>
-                                        </select>
-                                        <small class="text-muted">Control visibility in left hamburger slideout menu.</small>
-                                    </div>
-
-                                    <!-- 5. Top menu side bar category short order number Add > Box -->
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">5</span>Mobile Sidebar Sort Order Number
-                                        </label>
-                                        <input type="number" class="form-control" name="mobile_sidebar_order" value="<?php echo old('mobile_sidebar_order', 0); ?>" min="0">
-                                        <small class="text-muted">Vertical position in mobile sidebar menu.</small>
-                                    </div>
-                                </div>
-
-                                <!-- Mobile Menu 2-Type Design Choices (Conditioned on Yes) -->
-                                <div id="mobileMenuViewDesignBlock" class="p-3 bg-light rounded-3 border mt-2">
-                                    <div class="d-flex align-items-center justify-content-between mb-2">
-                                        <div>
-                                            <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-layer-group me-1 text-info"></i> Mobile Top Menu View Designs (2 Types Required)</h6>
-                                            <p class="text-muted small mb-0">Select how subcategories are displayed when users tap this category in mobile drawer/top menu.</p>
-                                        </div>
-                                        <span class="badge bg-info bg-opacity-10 text-info border">2 Menu Designs</span>
-                                    </div>
-
+                                    <!-- Publish Status & Display Order -->
                                     <div class="row g-3">
-                                        <!-- Mobile Menu Design 1: Classic Tree Accordion -->
-                                        <div class="col-12 col-sm-6">
-                                            <input type="radio" name="mobile_menu_design" value="design_mm1" id="mmd_design_mm1" class="d-none"
-                                                   <?php echo (old('mobile_menu_design', 'design_mm1') === 'design_mm1') ? 'checked' : ''; ?>>
-                                            <label for="mmd_design_mm1" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div style="background:#fff;border:1px solid #cbd5e1;border-radius:3px;padding:4px;height:100%;display:flex;flex-direction:column;justify-content:space-between;">
-                                                        <div class="d-flex justify-content-between align-items-center"><div style="height:4px;width:60%;background:#0d6efd;"></div><div style="font-size:8px;color:#94a3b8;">▼</div></div>
-                                                        <div style="height:3px;width:75%;background:#cbd5e1;margin-left:8px;"></div>
-                                                        <div style="height:3px;width:65%;background:#cbd5e1;margin-left:8px;"></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-primary bg-opacity-10 text-primary mb-1">Type 1 Design</span>
-                                                <div class="design-title">Classic Tree Accordion View</div>
-                                                <p class="design-desc">Collapsible category row with clean expandable subcategory lists underneath.</p>
-                                            </label>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold" for="catStatus">API Publish Status</label>
+                                            <select name="status" id="catStatus" class="form-select api-watch">
+                                                <option value="active" <?php echo curSel('status', 'active', 'active'); ?>>Active &mdash; Live in Frontend APIs</option>
+                                                <option value="inactive" <?php echo curSel('status', 'inactive'); ?>>Inactive &mdash; Draft (Hidden from APIs)</option>
+                                            </select>
                                         </div>
-
-                                        <!-- Mobile Menu Design 2: Icon Thumbnail Drawer Grid -->
-                                        <div class="col-12 col-sm-6">
-                                            <input type="radio" name="mobile_menu_design" value="design_mm2" id="mmd_design_mm2" class="d-none"
-                                                   <?php echo (old('mobile_menu_design') === 'design_mm2') ? 'checked' : ''; ?>>
-                                            <label for="mmd_design_mm2" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div style="background:#fff;border:1px solid #cbd5e1;border-radius:3px;padding:4px;height:100%;display:flex;flex-direction:column;justify-content:space-around;">
-                                                        <div class="d-flex align-items-center gap-2"><div style="height:10px;width:10px;background:#38bdf8;border-radius:50%;"></div><div style="height:4px;width:60%;background:#0f172a;"></div></div>
-                                                        <div class="d-flex align-items-center gap-2"><div style="height:10px;width:10px;background:#38bdf8;border-radius:50%;"></div><div style="height:4px;width:50%;background:#0f172a;"></div></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Type 2 Design</span>
-                                                <div class="design-title">Icon Thumbnail Drawer View</div>
-                                                <p class="design-desc">Visual drawer with circular thumbnail icons, badge pills, and direct tap links.</p>
-                                            </label>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold" for="displayOrder">Base Display Order</label>
+                                            <input type="number" name="display_order" id="displayOrder" class="form-control api-watch" min="0" value="<?php echo curVal('display_order', $nextOrder); ?>">
+                                            <div class="text-muted mt-1" style="font-size:11.5px;">Fallback sort order if menu/home order is 0.</div>
                                         </div>
                                     </div>
+
                                 </div>
-                            </div>
+                            </section>
 
-                            <!-- SUB-CARD: MOBILE HOME PAGE CATEGORY SETTINGS -->
-                            <div class="sub-card mt-4">
-                                <div class="sub-card-title">
-                                    <span><i class="fas fa-home me-2 text-info"></i>Mobile Home Page Category Settings</span>
-                                    <span class="badge bg-info bg-opacity-10 text-info border">Mobile Home Display</span>
-                                </div>
-
-                                <div class="row">
-                                    <!-- 6. show on home pages Category design yes and no Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">6</span>Show on Mobile Home Pages
-                                        </label>
-                                        <select name="mobile_home_show" class="form-select">
-                                            <option value="yes" <?php echo oldSel('mobile_home_show','yes'); ?>>Yes — Show on Mobile Home Page</option>
-                                            <option value="no"  <?php echo oldSel('mobile_home_show','no','no'); ?>>No — Do Not Show on Mobile Home Page</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- 8. show on home pages category select format Add> Add like 4 image product box and 6 image product box and 8 image product box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">8</span>Mobile Category Display Format
-                                        </label>
-                                        <select name="mobile_home_format" class="form-select">
-                                            <option value="4" <?php echo oldSel('mobile_home_format','4','4'); ?>>4 Image Product Box Grid (2x2)</option>
-                                            <option value="6" <?php echo oldSel('mobile_home_format','6'); ?>>6 Image Product Box Grid (2x3)</option>
-                                            <option value="8" <?php echo oldSel('mobile_home_format','8'); ?>>8 Image Product Box Grid (2x4)</option>
-                                        </select>
-                                        <small class="text-muted">Format product grid layout size on mobile screens.</small>
-                                    </div>
-
-                                    <!-- 11. Home pages category shorts order number Add > Box -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label fw-bold">
-                                            <span class="field-num-badge">11</span>Mobile Home Sort Order Number
-                                        </label>
-                                        <input type="number" class="form-control" name="mobile_home_order" value="<?php echo old('mobile_home_order', $nextOrder); ?>" min="0">
-                                        <small class="text-muted">Vertical order on mobile homepage.</small>
-                                    </div>
-                                </div>
-
-                                <!-- 7. show on home pages category select deign Add > Box (4 type design check the Drive folder) -->
-                                <div class="p-3 bg-light rounded-3 border mt-2">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                            <!-- ================================================= -->
+                            <!-- STEP 2: DESKTOP EXPERIENCE                        -->
+                            <!-- ================================================= -->
+                            <section class="builder-card" id="sec-desktop">
+                                <div class="builder-card-header">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="step-icon bg-primary bg-opacity-10 text-primary"><i class="fas fa-desktop"></i></span>
                                         <div>
-                                            <h6 class="fw-bold mb-1 text-dark"><i class="fas fa-th-large me-1 text-info"></i> Mobile Home Page Category Design (4 Types)</h6>
-                                            <p class="text-muted small mb-0">Select which layout design format is rendered for mobile users on home page.</p>
+                                            <h5 class="fw-bold mb-0">2. Desktop Experience</h5>
+                                            <div class="text-muted small">Separate controls for the persistent Top Menu and Home Page section.</div>
                                         </div>
-                                        <span class="badge bg-info bg-opacity-10 text-info border">4 Mobile Designs</span>
                                     </div>
+                                    <span class="api-chip">menu_api.php?device=desktop</span>
+                                </div>
+                                <div class="builder-card-body">
 
-                                    <div class="row g-3 mb-3">
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="mobile_home_design" value="home_design_1" id="mhd_design_1" class="d-none"
-                                                   <?php echo (old('mobile_home_design', 'home_design_1') === 'home_design_1') ? 'checked' : ''; ?>>
-                                            <label for="mhd_design_1" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex gap-1 h-100">
-                                                        <div style="width:40%;background:#0284c7;border-radius:2px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700;">HIGHLIGHT</div>
-                                                        <div class="d-flex flex-wrap gap-1 flex-grow-1">
-                                                            <div style="width:47%;height:45%;background:#e2e8f0;border-radius:2px;"></div>
-                                                            <div style="width:47%;height:45%;background:#e2e8f0;border-radius:2px;"></div>
+                                    <!-- 2A: Desktop Top Menu -->
+                                    <div class="sub-section-box">
+                                        <div class="sub-section-title">
+                                            <span><i class="fas fa-bars text-primary me-2"></i>Top Navigation Bar</span>
+                                            <span class="api-chip">type=inner</span>
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">3</span>Top Menu Status
+                                                </label>
+                                                <select name="desktop_menu_status" id="desktopMenuStatus" class="form-select api-watch">
+                                                    <option value="show" <?php echo curSel('desktop_menu_status', 'show', 'show'); ?>>Yes (Show)</option>
+                                                    <option value="hide" <?php echo curSel('desktop_menu_status', 'hide'); ?>>No (Hide)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold" for="desktopMenuOrder">
+                                                    <span class="field-num-badge">4</span>Top Menu Sort Order
+                                                </label>
+                                                <input type="number" class="form-control api-watch" name="desktop_menu_order" id="desktopMenuOrder" value="<?php echo curVal('desktop_menu_order', $nextOrder); ?>" min="1" max="<?php echo count($topMenuOrderList) + 1; ?>">
+                                                <div class="text-muted mt-1" style="font-size:11px;" id="desktopMenuOrderHint">
+                                                    Range 1&ndash;<?php echo count($topMenuOrderList) + 1; ?> (auto-shifts others)
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">5</span>Category View Design
+                                                </label>
+                                                <select name="desktop_menu_view" id="desktopMenuView" class="form-select api-watch">
+                                                    <option value="yes" <?php echo curSel('desktop_menu_view', 'yes'); ?>>Show</option>
+                                                    <option value="no"  <?php echo curSel('desktop_menu_view', 'no', 'no'); ?>>Hide</option>
+                                                </select>
+                                            </div>
+                                            <?php if (!empty($topMenuOrderList)): ?>
+                                                <div class="col-12">
+                                                    <div class="bg-white border rounded px-3 py-2" style="font-size:11.5px;">
+                                                        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
+                                                            <span class="fw-semibold text-dark"><i class="fas fa-sort-numeric-down me-1 text-primary"></i>Current Top Menu Order (<?php echo count($topMenuOrderList); ?> items)</span>
+                                                            <span class="badge bg-primary bg-opacity-10 text-primary" id="desktopMenuShiftPreview"></span>
+                                                        </div>
+                                                        <div class="d-flex flex-wrap gap-1" id="desktopMenuOrderChips">
+                                                            <?php foreach ($topMenuOrderList as $item): ?>
+                                                                <span class="badge bg-light text-dark border fw-normal" data-pos="<?php echo (int)$item['position']; ?>" style="font-size:11px;">
+                                                                    <strong><?php echo (int)$item['position']; ?>.</strong> <?php echo htmlspecialchars($item['name']); ?>
+                                                                </span>
+                                                            <?php endforeach; ?>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Design 1</span>
-                                                <div class="design-title">Featured Split Grid</div>
-                                                <p class="design-desc">Banner + dynamic product tiles.</p>
-                                            </label>
-                                        </div>
-
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="mobile_home_design" value="home_design_2" id="mhd_design_2" class="d-none"
-                                                   <?php echo (old('mobile_home_design') === 'home_design_2') ? 'checked' : ''; ?>>
-                                            <label for="mhd_design_2" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex align-items-center justify-content-between h-100 px-1 gap-1">
-                                                        <div style="width:30%;height:80%;background:#f1f5f9;border-radius:50%;border:1px solid #0284c7;"></div>
-                                                        <div style="width:30%;height:80%;background:#f1f5f9;border-radius:50%;border:1px solid #0284c7;"></div>
-                                                        <div style="width:30%;height:80%;background:#f1f5f9;border-radius:50%;border:1px solid #0284c7;"></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Design 2</span>
-                                                <div class="design-title">Icon Circle Carousel</div>
-                                                <p class="design-desc">Touch-friendly circular carousel.</p>
-                                            </label>
-                                        </div>
-
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="mobile_home_design" value="home_design_3" id="mhd_design_3" class="d-none"
-                                                   <?php echo (old('mobile_home_design') === 'home_design_3') ? 'checked' : ''; ?>>
-                                            <label for="mhd_design_3" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div class="d-flex flex-wrap gap-1 h-100 justify-content-between p-1">
-                                                        <div style="width:48%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:48%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:48%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="width:48%;height:45%;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Design 3</span>
-                                                <div class="design-title">Product Box Matrix</div>
-                                                <p class="design-desc">Compact touchable product matrix.</p>
-                                            </label>
-                                        </div>
-
-                                        <div class="col-12 col-sm-6 col-xl-3">
-                                            <input type="radio" name="mobile_home_design" value="home_design_4" id="mhd_design_4" class="d-none"
-                                                   <?php echo (old('mobile_home_design') === 'home_design_4') ? 'checked' : ''; ?>>
-                                            <label for="mhd_design_4" class="design-option-card">
-                                                <span class="check-badge"><i class="fas fa-check-circle"></i></span>
-                                                <div class="layout-wireframe">
-                                                    <div style="height:45%;background:#0284c7;border-radius:2px;margin-bottom:2px;"></div>
-                                                    <div class="d-flex gap-1 h-45">
-                                                        <div style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                        <div style="flex:1;background:#fff;border:1px solid #cbd5e1;border-radius:2px;"></div>
-                                                    </div>
-                                                </div>
-                                                <span class="design-tag bg-info bg-opacity-10 text-info mb-1">Design 4</span>
-                                                <div class="design-title">Mini Banner + Split</div>
-                                                <p class="design-desc">Mobile banner with bottom cards.</p>
-                                            </label>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
 
-                                    <div class="row">
-                                        <!-- 10. Home pages category image uploading Add > Box -->
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label fw-bold">
-                                                <span class="field-num-badge">10</span>Mobile Home Category Image
-                                            </label>
-                                            <input type="file" class="form-control" name="mobile_image" accept="image/*" onchange="previewImg(this,'prevMobHomeImg')">
-                                            <small class="text-muted">Featured/card image for mobile layout.</small>
-                                            <img id="prevMobHomeImg" class="image-preview-box mt-2">
+                                    <!-- 2B: Desktop Home Page Section -->
+                                    <div class="sub-section-box">
+                                        <div class="sub-section-title">
+                                            <span><i class="fas fa-home text-primary me-2"></i>Desktop Home Page Section</span>
+                                            <span class="api-chip">type=home&amp;device=desktop</span>
                                         </div>
 
-                                        <!-- 9. Home pages category background Colour Add and upload Add > Box -->
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label fw-bold">
-                                                <span class="field-num-badge">9</span>Mobile Background Colour
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold" for="desktopHomeShowSelect">
+                                                <span class="field-num-badge">6</span>Show on Home Pages Design
                                             </label>
-                                            <div class="input-group">
-                                                <input type="color" class="form-control form-control-color" id="mobileBgColorPicker" value="<?php echo old('mobile_bg_color', '#ffffff'); ?>" onchange="document.getElementById('mobileBgColorText').value=this.value">
-                                                <input type="text" class="form-control" name="mobile_bg_color" id="mobileBgColorText" value="<?php echo old('mobile_bg_color'); ?>" placeholder="#hex color (e.g. #f8fafc)">
+                                            <select name="desktop_home_show" class="form-select api-watch" id="desktopHomeShowSelect" style="max-width:380px;">
+                                                <option value="no"  <?php echo curSel('desktop_home_show', 'no', 'no'); ?>>No &mdash; Hide from Home Page</option>
+                                                <option value="yes" <?php echo curSel('desktop_home_show', 'yes'); ?>>Yes &mdash; Display on Home Page</option>
+                                            </select>
+                                        </div>
+
+                                        <div id="desktopHomeDesignFields" style="<?php echo $curDeskShow === 'yes' ? '' : 'display:none;'; ?>">
+                                            <!-- Child items rule notice -->
+                                            <div class="alert alert-light border py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size:12px;">
+                                                <i class="fas fa-sitemap text-primary"></i>
+                                                <span><strong>Auto-Content Rule:</strong> Main Category &rarr; shows its <strong>Sub-Categories</strong> inside &bull; Sub-Category &rarr; shows <strong>Sub-Sub Categories</strong> &bull; Sub-Sub Category &rarr; shows <strong>Products</strong>.</span>
                                             </div>
-                                            <small class="text-muted">Custom background color on mobile.</small>
+
+                                            <!-- 3 Confirmed Design Cards -->
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold mb-2">
+                                                    <span class="field-num-badge">7</span>Select Desktop Home Design (3 Types)
+                                                </label>
+                                                <div class="row g-2" id="desktopDesignCards">
+                                                    <?php foreach ($deskDesigns as $dKey => $dInfo): ?>
+                                                        <div class="col-md-4">
+                                                            <input type="radio" class="choice-card-input api-watch" name="desktop_home_design" id="dhd_<?php echo $dKey; ?>" value="<?php echo $dKey; ?>"
+                                                                   data-wf="<?php echo htmlspecialchars($dInfo['wf']); ?>"
+                                                                   data-upload-label="<?php echo htmlspecialchars($dInfo['upload_label']); ?>"
+                                                                   data-upload-left="<?php echo htmlspecialchars($dInfo['upload_left']); ?>"
+                                                                   data-upload-right="<?php echo htmlspecialchars($dInfo['upload_right']); ?>"
+                                                                   data-hint="<?php echo htmlspecialchars($dInfo['hint']); ?>"
+                                                                   data-formats="<?php echo htmlspecialchars(implode(',', $dInfo['formats'])); ?>"
+                                                                   data-default-format="<?php echo htmlspecialchars($dInfo['default_format']); ?>"
+                                                                   <?php echo ($curDeskDes === $dKey) ? 'checked' : ''; ?>>
+                                                            <label class="design-card" for="dhd_<?php echo $dKey; ?>">
+                                                                <i class="fas fa-check-circle design-check"></i>
+                                                                <?php echo renderDesignWireframeHtml($dInfo['wf']); ?>
+                                                                <div class="fw-bold" style="font-size:12px;line-height:1.25;"><?php echo htmlspecialchars($dInfo['label']); ?></div>
+                                                                <div class="text-muted" style="font-size:11px;"><?php echo htmlspecialchars($dInfo['sub']); ?></div>
+                                                            </label>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+
+                                            <!-- Format Step: Row Layout (3-Col / 2-Col + Large Image Left or Right) -->
+                                            <div class="mb-3" id="desktopHomeFormatBox" style="<?php echo $curDeskDes !== '' ? '' : 'display:none;'; ?>">
+                                                <label class="form-label fw-bold mb-2">
+                                                    <span class="field-num-badge">7B</span>Select Row Format (Columns &amp; Large Image Position)
+                                                </label>
+                                                <div class="row g-2" id="desktopFormatCards">
+                                                    <?php foreach ($homeFormats as $fKey => $fInfo): ?>
+                                                        <div class="col-md-4 fmt-opt" data-fmt="<?php echo $fKey; ?>">
+                                                            <input type="radio" class="choice-card-input api-watch" name="desktop_home_format" id="dfmt_<?php echo $fKey; ?>" value="<?php echo $fKey; ?>"
+                                                                   data-has-side="<?php echo $fInfo['has_side_image'] ? '1' : '0'; ?>"
+                                                                   data-side="<?php echo htmlspecialchars($fInfo['side']); ?>"
+                                                                   <?php echo ($curDeskFormat === $fKey) ? 'checked' : ''; ?>>
+                                                            <label class="choice-card text-center py-2 px-2" for="dfmt_<?php echo $fKey; ?>">
+                                                                <div class="fmt-wf-slot" data-fmt-wf="<?php echo htmlspecialchars($fInfo['wf']); ?>"><?php echo renderFormatWireframeHtml($fInfo['wf'], ($curDeskDes === 'home_design_3' ? 'spotlight' : 'quad-4')); ?></div>
+                                                                <div class="fw-bold fmt-title" style="font-size:11.5px;"><?php echo htmlspecialchars($fInfo['short']); ?></div>
+                                                                <div class="text-muted fmt-desc" style="font-size:10.5px;line-height:1.25;"><?php echo htmlspecialchars($fInfo['desc']); ?></div>
+                                                            </label>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+
+                                            <!-- Conditional Large Side Image Upload (Left / Right) -->
+                                            <div class="mb-3 upload-zone" id="desktopHomeImageBox" style="display:none;">
+                                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                                                    <label class="form-label fw-bold mb-0">
+                                                        <span class="field-num-badge">8</span><span id="desktopHomeImageLabel">Large Side Image Upload</span>
+                                                    </label>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="btn-group btn-group-sm" role="group" aria-label="Image Side Toggle" id="deskSideToggleGroup">
+                                                            <button type="button" class="btn btn-outline-primary" id="btnDeskSideLeft" data-set-side="left"><i class="fas fa-align-left me-1"></i>Left</button>
+                                                            <button type="button" class="btn btn-outline-primary" id="btnDeskSideRight" data-set-side="right">Right<i class="fas fa-align-right ms-1"></i></button>
+                                                        </div>
+                                                        <span class="badge bg-primary bg-opacity-10 text-primary">Max 5 MB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-muted small mb-2" id="desktopHomeImageHint">
+                                                    Upload the large featured image shown beside your category columns.
+                                                </div>
+                                                <input type="file" class="form-control" name="desktop_image" id="desktopImageInput" accept="image/*">
+                                                <img id="prevDeskHomeImg" class="image-preview-box mt-2" alt="Desktop home preview">
+                                            </div>
+
+                                            <div class="alert alert-secondary py-2 px-3 mb-3 small" id="desktopNoSideImgNote" style="display:none;">
+                                                <i class="fas fa-columns me-1"></i><strong>3-Column Format selected:</strong> No large side image slot is used &mdash; all 3 columns display category cards side-by-side. Switch to a <em>2 Columns + Image</em> format above to upload a Left or Right large image.
+                                            </div>
+
+                                            <!-- 9. Background Colour -->
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">9</span>Background Colour Design
+                                                </label>
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <div class="input-group" style="max-width:240px;">
+                                                        <input type="color" class="form-control form-control-color api-watch" id="desktopBgColorPicker" value="<?php echo curVal('desktop_bg_color', '#f8fafc'); ?>">
+                                                        <input type="text" class="form-control api-watch" name="desktop_bg_color" id="desktopBgColorText" value="<?php echo curVal('desktop_bg_color'); ?>" placeholder="#f8fafc">
+                                                    </div>
+                                                    <div class="d-flex flex-wrap gap-1">
+                                                        <?php foreach ($swatches as $hex): ?>
+                                                            <button type="button" class="swatch-btn" style="background:<?php echo $hex; ?>;" title="<?php echo $hex; ?>" data-target-text="desktopBgColorText" data-target-picker="desktopBgColorPicker" data-color="<?php echo $hex; ?>"></button>
+                                                        <?php endforeach; ?>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 10. Home Sort Order (home_sections) & 11. Home Category Slogan -->
+                                            <div class="row g-3 pt-2 border-top">
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold" for="desktopHomeOrder">
+                                                        <span class="field-num-badge">10</span>Home Sort Order <span class="text-muted fw-normal small">(home_sections)</span>
+                                                    </label>
+                                                    <input type="number" class="form-control api-watch" name="desktop_home_order" id="desktopHomeOrder" value="<?php echo curVal('desktop_home_order', $nextDeskHomeSecOrd); ?>" min="1" max="<?php echo $nextDeskHomeSecOrd; ?>">
+                                                    <div class="text-muted mt-1" style="font-size:11px;">Position 1&ndash;<?php echo $nextDeskHomeSecOrd; ?> in Desktop homepage layout</div>
+                                                </div>
+                                                <div class="col-md-8">
+                                                    <label class="form-label fw-bold" for="desktopHomeTag">
+                                                        <span class="field-num-badge">11</span>Home Category Slogan
+                                                    </label>
+                                                    <input type="text" class="form-control api-watch" name="desktop_home_tag" id="desktopHomeTag" value="<?php echo curVal('desktop_home_tag'); ?>" placeholder="e.g. Up to 40% Off | Best Corporate Picks">
+                                                </div>
+                                                <?php if (!empty($deskHomeSecList)): ?>
+                                                    <div class="col-12">
+                                                        <div class="bg-white border rounded px-3 py-2" style="font-size:11.5px;">
+                                                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                                                                <span class="fw-semibold text-dark"><i class="fas fa-layer-group me-1 text-primary"></i>Live Desktop <code>home_sections</code> Order (<?php echo count($deskHomeSecList); ?> sections)</span>
+                                                                <span class="badge bg-primary bg-opacity-10 text-primary" id="deskHomeSecPreview"></span>
+                                                            </div>
+                                                            <div class="d-flex flex-wrap gap-1" id="deskHomeSecChips" style="max-height:96px;overflow-y:auto;">
+                                                                <?php foreach ($deskHomeSecList as $hs): ?>
+                                                                    <span class="badge <?php echo $hs['status'] === 'active' ? 'bg-light text-dark border' : 'bg-secondary bg-opacity-10 text-muted border'; ?> fw-normal" data-pos="<?php echo (int)$hs['position']; ?>" style="font-size:10.5px;">
+                                                                        <strong><?php echo (int)$hs['position']; ?>.</strong> <?php echo htmlspecialchars($hs['label']); ?>
+                                                                    </span>
+                                                                <?php endforeach; ?>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
                                         </div>
 
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label fw-bold">Mobile Background Image</label>
-                                            <input type="file" class="form-control" name="mobile_bg_image" accept="image/*" onchange="previewImg(this,'prevMobBgImg')">
-                                            <small class="text-muted">Optional background texture on mobile.</small>
-                                            <img id="prevMobBgImg" class="image-preview-box mt-2">
+                                    </div>
+
+                                </div>
+                            </section>
+
+                            <!-- ================================================= -->
+                            <!-- STEP 3: MOBILE EXPERIENCE                         -->
+                            <!-- ================================================= -->
+                            <section class="builder-card" id="sec-mobile">
+                                <div class="builder-card-header">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="step-icon bg-info bg-opacity-10 text-info"><i class="fas fa-mobile-alt"></i></span>
+                                        <div>
+                                            <h5 class="fw-bold mb-0">3. Mobile Experience</h5>
+                                            <div class="text-muted small">Controls for Mobile Top Bar, Sidebar Drawer, and Home Page cards.</div>
+                                        </div>
+                                    </div>
+                                    <span class="api-chip">menu_api.php?device=mobile</span>
+                                </div>
+                                <div class="builder-card-body">
+
+                                    <!-- 3A: Mobile Navigation -->
+                                    <div class="sub-section-box">
+                                        <div class="sub-section-title">
+                                            <span><i class="fas fa-bars text-info me-2"></i>Top Bar &amp; Sidebar Menu</span>
+                                            <span class="api-chip">type=inner</span>
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">1</span>Top Bar Status
+                                                </label>
+                                                <select name="mobile_topbar_status" id="mobileTopbarStatus" class="form-select api-watch">
+                                                    <option value="show" <?php echo curSel('mobile_topbar_status', 'show', 'show'); ?>>Show</option>
+                                                    <option value="hide" <?php echo curSel('mobile_topbar_status', 'hide'); ?>>Hide</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">2</span>Top Bar Sort Order
+                                                </label>
+                                                <input type="number" class="form-control api-watch" name="mobile_topbar_order" id="mobileTopbarOrder" value="<?php echo curVal('mobile_topbar_order', $nextOrder); ?>" min="0">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">3</span>Main View Design
+                                                </label>
+                                                <select name="mobile_menu_view" id="mobileMenuView" class="form-select api-watch">
+                                                    <option value="yes" <?php echo curSel('mobile_menu_view', 'yes'); ?>>Show</option>
+                                                    <option value="no"  <?php echo curSel('mobile_menu_view', 'no', 'no'); ?>>Hide</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">4</span>Sidebar Category Status
+                                                </label>
+                                                <select name="mobile_sidebar_status" id="mobileSidebarStatus" class="form-select api-watch">
+                                                    <option value="yes" <?php echo curSel('mobile_sidebar_status', 'yes', 'yes'); ?>>Yes (Show)</option>
+                                                    <option value="no"  <?php echo curSel('mobile_sidebar_status', 'no'); ?>>No (Hide)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">5</span>Sidebar Sort Order
+                                                </label>
+                                                <input type="number" class="form-control api-watch" name="mobile_sidebar_order" id="mobileSidebarOrder" value="<?php echo curVal('mobile_sidebar_order', $nextOrder); ?>" min="0">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3B: Mobile Home Page Section -->
+                                    <div class="sub-section-box">
+                                        <div class="sub-section-title">
+                                            <span><i class="fas fa-th-large text-info me-2"></i>Mobile Home Page Section</span>
+                                            <span class="api-chip">type=home&amp;device=mobile</span>
+                                        </div>
+
+                                        <!-- Gate: Ask first whether to design Mobile Home View -->
+                                        <div class="mb-3 p-3 bg-white border rounded">
+                                            <label class="form-label fw-bold mb-1" for="mobileHomeShowSelect">
+                                                <span class="field-num-badge">6</span>Kya aap Mobile Home View design karna chahte hain?
+                                            </label>
+                                            <div class="small text-muted mb-2">Choose <strong>Yes</strong> to open vertical mobile designs, layouts, banner upload &amp; sort order.</div>
+                                            <select name="mobile_home_show" class="form-select api-watch" id="mobileHomeShowSelect" style="max-width:380px;">
+                                                <option value="no"  <?php echo curSel('mobile_home_show', 'no', 'no'); ?>>No &mdash; Skip Mobile Home View</option>
+                                                <option value="yes" <?php echo curSel('mobile_home_show', 'yes'); ?>>Yes &mdash; Design Mobile Home View</option>
+                                            </select>
+                                        </div>
+
+                                        <div id="mobileHomeDesignFields" style="<?php echo $curMobShow === 'yes' ? '' : 'display:none;'; ?>">
+                                            <!-- Vertical Mobile rule notice -->
+                                            <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size:12px;">
+                                                <i class="fas fa-arrows-alt-v"></i>
+                                                <span><strong>Mobile Vertical View:</strong> Cards stack <strong>vertically</strong> (e.g. Design 1: upar 1 badi image + neeche <strong>2-2 cards ke 3 rows = 6 cards</strong>). Inside boxes: <strong>Sub-Categories</strong> (Main) &bull; <strong>Sub-Sub</strong> (Sub) &bull; <strong>Products</strong> (Sub-Sub).</span>
+                                            </div>
+
+                                            <!-- 7. Mobile Design Cards (3 Types) -->
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold mb-2">
+                                                    <span class="field-num-badge">7</span>Select Mobile Home Design (3 Types)
+                                                </label>
+                                                <div class="row g-2" id="mobileDesignCards">
+                                                    <?php foreach ($mobDesigns as $dKey => $dInfo): ?>
+                                                        <div class="col-md-4">
+                                                            <input type="radio" class="choice-card-input api-watch" name="mobile_home_design" id="mhd_<?php echo $dKey; ?>" value="<?php echo $dKey; ?>"
+                                                                   data-layouts="<?php echo htmlspecialchars(implode(',', $dInfo['layouts'])); ?>"
+                                                                   data-default-layout="<?php echo htmlspecialchars($dInfo['default_layout']); ?>"
+                                                                   data-upload-label="<?php echo htmlspecialchars($dInfo['upload_label']); ?>"
+                                                                   data-upload-top="<?php echo htmlspecialchars($dInfo['upload_top']); ?>"
+                                                                   data-upload-bottom="<?php echo htmlspecialchars($dInfo['upload_bottom']); ?>"
+                                                                   data-hint="<?php echo htmlspecialchars($dInfo['hint']); ?>"
+                                                                   <?php echo ($curMobDes === $dKey) ? 'checked' : ''; ?>>
+                                                            <label class="design-card accent-info" for="mhd_<?php echo $dKey; ?>">
+                                                                <i class="fas fa-check-circle design-check"></i>
+                                                                <?php echo renderDesignWireframeHtml($dInfo['wf']); ?>
+                                                                <div class="fw-bold" style="font-size:12px;line-height:1.25;"><?php echo htmlspecialchars($dInfo['label']); ?></div>
+                                                                <div class="text-muted" style="font-size:11px;"><?php echo htmlspecialchars($dInfo['sub']); ?></div>
+                                                            </label>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+
+                                            <!-- 7B. Mobile Vertical Layout (Top/Bottom Big Image + 2×3 Grid / Vertical Stack) -->
+                                            <div class="mb-3" id="mobileHomeLayoutBox" style="<?php echo $curMobDes !== '' ? '' : 'display:none;'; ?>">
+                                                <label class="form-label fw-bold mb-2">
+                                                    <span class="field-num-badge">7B</span>Select Mobile Vertical Layout (Image Position: Top / Bottom)
+                                                </label>
+                                                <div class="row g-2" id="mobileLayoutCards">
+                                                    <?php foreach ($mobileLayouts as $lKey => $lInfo): ?>
+                                                        <div class="col-md-4 mlay-opt" data-layout="<?php echo $lKey; ?>">
+                                                            <input type="radio" class="choice-card-input api-watch" name="mobile_home_layout" id="mlay_<?php echo $lKey; ?>" value="<?php echo $lKey; ?>"
+                                                                   data-has-banner="<?php echo $lInfo['has_banner'] ? '1' : '0'; ?>"
+                                                                   data-pos="<?php echo htmlspecialchars($lInfo['pos']); ?>"
+                                                                   <?php echo ($curMobLayout === $lKey) ? 'checked' : ''; ?>>
+                                                            <label class="choice-card accent-info text-center py-2 px-2" for="mlay_<?php echo $lKey; ?>">
+                                                                <div class="mlay-wf-slot" data-mlay-wf="<?php echo htmlspecialchars($lInfo['wf']); ?>"><?php echo renderMobileLayoutWireframeHtml($lInfo['wf'], ($curMobDes === 'home_design_3' ? 'spotlight' : 'quad-4')); ?></div>
+                                                                <div class="fw-bold mlay-title" style="font-size:11.5px;"><?php echo htmlspecialchars($lInfo['short']); ?></div>
+                                                                <div class="text-muted mlay-desc" style="font-size:10.5px;line-height:1.25;"><?php echo htmlspecialchars($lInfo['desc']); ?></div>
+                                                            </label>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+
+                                            <!-- 8. Product Box Format (4 / 6 / 8) -->
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold mb-2">
+                                                    <span class="field-num-badge">8</span>Product / Item Box Count
+                                                </label>
+                                                <div class="row g-2">
+                                                    <?php foreach (['4' => '4 Image Box', '6' => '6 Image Box', '8' => '8 Image Box'] as $fmt => $fmtLabel): ?>
+                                                        <div class="col-4">
+                                                            <input type="radio" class="choice-card-input api-watch" name="mobile_home_format" id="mfmt_<?php echo $fmt; ?>" value="<?php echo $fmt; ?>" <?php echo curRadio('mobile_home_format', $fmt, '4'); ?>>
+                                                            <label class="choice-card accent-info text-center py-2" for="mfmt_<?php echo $fmt; ?>">
+                                                                <div class="format-grid-preview" style="grid-template-columns:repeat(<?php echo (int)$fmt / 2; ?>,1fr);width:<?php echo ((int)$fmt / 2) * 11; ?>px;">
+                                                                    <?php for ($i = 0; $i < (int)$fmt; $i++): ?><span></span><?php endfor; ?>
+                                                                </div>
+                                                                <div class="fw-bold" style="font-size:12px;"><?php echo $fmtLabel; ?></div>
+                                                            </label>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+
+                                            <!-- 9. Background Colour & Image -->
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">
+                                                    <span class="field-num-badge">9</span>Background Colour &amp; Background Image
+                                                </label>
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                                    <div class="input-group" style="max-width:240px;">
+                                                        <input type="color" class="form-control form-control-color api-watch" id="mobileBgColorPicker" value="<?php echo curVal('mobile_bg_color', '#f8fafc'); ?>">
+                                                        <input type="text" class="form-control api-watch" name="mobile_bg_color" id="mobileBgColorText" value="<?php echo curVal('mobile_bg_color'); ?>" placeholder="#f8fafc">
+                                                    </div>
+                                                    <div class="d-flex flex-wrap gap-1">
+                                                        <?php foreach ($swatches as $hex): ?>
+                                                            <button type="button" class="swatch-btn" style="background:<?php echo $hex; ?>;" title="<?php echo $hex; ?>" data-target-text="mobileBgColorText" data-target-picker="mobileBgColorPicker" data-color="<?php echo $hex; ?>"></button>
+                                                        <?php endforeach; ?>
+                                                    </div>
+                                                </div>
+                                                <input type="file" class="form-control" name="mobile_bg_image" id="mobileBgImageInput" accept="image/*">
+                                                <div class="text-muted mt-1" style="font-size:11.5px;">Optional background image overrides the solid colour.</div>
+                                                <img id="prevMobBgImg" class="image-preview-box mt-2" alt="Mobile background preview">
+                                            </div>
+
+                                            <!-- 10. Conditional Mobile Banner Image Upload (Top / Bottom) -->
+                                            <div class="mb-3 upload-zone" id="mobileHomeImageBox" style="display:none;">
+                                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                                                    <label class="form-label fw-bold mb-0">
+                                                        <span class="field-num-badge">10</span><span id="mobileHomeImageLabel">Mobile Banner Image Upload</span>
+                                                    </label>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <div class="btn-group btn-group-sm" role="group" aria-label="Mobile Banner Position">
+                                                            <button type="button" class="btn btn-outline-info" id="btnMobPosTop" data-set-mob-pos="top"><i class="fas fa-arrow-up me-1"></i>Top</button>
+                                                            <button type="button" class="btn btn-outline-info" id="btnMobPosBottom" data-set-mob-pos="bottom">Bottom<i class="fas fa-arrow-down ms-1"></i></button>
+                                                        </div>
+                                                        <span class="badge bg-info bg-opacity-10 text-info">Max 5 MB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-muted small mb-2" id="mobileHomeImageHint">
+                                                    Full-width big image displayed vertically above or below your mobile cards.
+                                                </div>
+                                                <input type="file" class="form-control" name="mobile_image" id="mobileImageInput" accept="image/*">
+                                                <img id="prevMobHomeImg" class="image-preview-box mt-2" alt="Mobile home preview">
+                                            </div>
+
+                                            <div class="alert alert-secondary py-2 px-3 mb-3 small" id="mobileNoBannerNote" style="display:none;">
+                                                <i class="fas fa-arrows-alt-v me-1"></i><strong>Vertical Stack Only selected:</strong> No banner image slot is used. Choose a <em>Top Banner</em> or <em>Bottom Banner</em> layout above to upload a banner.
+                                            </div>
+
+                                            <!-- 11. Mobile Home Sort Order (home_sections, below #10) -->
+                                            <div class="pt-2 border-top">
+                                                <label class="form-label fw-bold" for="mobileHomeOrder">
+                                                    <span class="field-num-badge">11</span>Mobile Home Sort Order <span class="text-muted fw-normal small">(home_sections)</span>
+                                                </label>
+                                                <input type="number" class="form-control api-watch" name="mobile_home_order" id="mobileHomeOrder" value="<?php echo curVal('mobile_home_order', $nextMobHomeSecOrd); ?>" min="1" max="<?php echo $nextMobHomeSecOrd; ?>" style="max-width:240px;">
+                                                <div class="text-muted mt-1 mb-2" style="font-size:11px;">Position 1&ndash;<?php echo $nextMobHomeSecOrd; ?> in Mobile homepage layout</div>
+                                                <?php if (!empty($mobHomeSecList)): ?>
+                                                    <div class="bg-white border rounded px-3 py-2" style="font-size:11.5px;">
+                                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                                                            <span class="fw-semibold text-dark"><i class="fas fa-mobile-alt me-1 text-info"></i>Live Mobile <code>home_sections</code> Order (<?php echo count($mobHomeSecList); ?> sections)</span>
+                                                            <span class="badge bg-info bg-opacity-10 text-info" id="mobHomeSecPreview"></span>
+                                                        </div>
+                                                        <div class="d-flex flex-wrap gap-1" id="mobHomeSecChips" style="max-height:96px;overflow-y:auto;">
+                                                            <?php foreach ($mobHomeSecList as $hs): ?>
+                                                                <span class="badge <?php echo $hs['status'] === 'active' ? 'bg-light text-dark border' : 'bg-secondary bg-opacity-10 text-muted border'; ?> fw-normal" data-pos="<?php echo (int)$hs['position']; ?>" style="font-size:10.5px;">
+                                                                    <strong><?php echo (int)$hs['position']; ?>.</strong> <?php echo htmlspecialchars($hs['label']); ?>
+                                                                </span>
+                                                            <?php endforeach; ?>
+                                                        </div>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            </section>
+
+                            <!-- ================================================= -->
+                            <!-- STEP 4: SEO & SEARCH PREVIEW                      -->
+                            <!-- ================================================= -->
+                            <section class="builder-card" id="sec-seo">
+                                <div class="builder-card-header">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="step-icon bg-warning bg-opacity-10 text-warning"><i class="fas fa-search"></i></span>
+                                        <div>
+                                            <h5 class="fw-bold mb-0">4. SEO &amp; Search Preview</h5>
+                                            <div class="text-muted small">Meta tags returned under the <code>seo</code> object in the category API.</div>
+                                        </div>
+                                    </div>
+                                    <span class="api-chip">category_api.php?slug=...</span>
+                                </div>
+                                <div class="builder-card-body">
+
+                                    <!-- Live Google SERP Preview -->
+                                    <div class="serp-box mb-4">
+                                        <div class="small text-muted fw-semibold mb-2"><i class="fab fa-google me-1"></i>Live Search Snippet Preview</div>
+                                        <div class="serp-url">printmont.com &rsaquo; category &rsaquo; <span id="serpSlug">your-category-slug</span></div>
+                                        <div class="serp-title" id="serpTitle">Category Title | Printmont</div>
+                                        <div class="serp-desc" id="serpDesc">Add a compelling meta description (150–160 chars) to improve search click-through rate.</div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold d-flex justify-content-between align-items-center" for="metaTitleInput">
+                                            <span><span class="field-num-badge">12</span>Meta Title Name</span>
+                                            <small class="text-muted fw-normal"><span id="metaTitleCount">0</span> / 60 chars</small>
+                                        </label>
+                                        <input type="text" class="form-control api-watch" name="meta_title" id="metaTitleInput" value="<?php echo curVal('meta_title'); ?>" placeholder="e.g. Custom Corporate Gifts Online | Printmont">
+                                        <div class="char-meter"><div id="metaTitleBar"></div></div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold d-flex justify-content-between align-items-center" for="metaDescInput">
+                                            <span><span class="field-num-badge">13</span>Meta Description</span>
+                                            <small class="text-muted fw-normal"><span id="metaDescCount">0</span> / 160 chars</small>
+                                        </label>
+                                        <textarea class="form-control api-watch" name="meta_description" id="metaDescInput" rows="3" placeholder="Brief search engine snippet describing products in this category..."><?php echo curVal('meta_description'); ?></textarea>
+                                        <div class="char-meter"><div id="metaDescBar"></div></div>
+                                    </div>
+
+                                    <div>
+                                        <label class="form-label fw-bold" for="metaKeywordsInput">
+                                            <span class="field-num-badge">14</span>Meta Keywords
+                                        </label>
+                                        <input type="text" class="form-control api-watch" name="meta_keywords" id="metaKeywordsInput" value="<?php echo curVal('meta_keywords'); ?>" placeholder="e.g. corporate gifts, custom mugs, engraved pens">
+                                        <div class="text-muted mt-1" style="font-size:11.5px;">Comma-separated keywords.</div>
+                                    </div>
+
+                                </div>
+                            </section>
+
+                        </div>
+
+                        <!-- RIGHT: Sticky Live API Readiness & Payload Panel -->
+                        <div class="col-xl-4">
+                            <div class="sidebar-sticky">
+
+                                <!-- Action & Publish Card -->
+                                <div class="builder-card">
+                                    <div class="builder-card-body">
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <span class="fw-bold small text-uppercase text-muted">Publish &amp; Save</span>
+                                            <span class="badge bg-light text-dark border" id="readinessBadge">0% Ready</span>
+                                        </div>
+                                        <div class="progress mb-3" style="height:6px;">
+                                            <div class="progress-bar bg-primary" id="readinessBar" style="width:0%;"></div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold text-muted mb-1" for="afterSaveSelect">After creating</label>
+                                            <select name="after_save" id="afterSaveSelect" class="form-select form-select-sm">
+                                                <option value="edit" <?php echo $curAfter === 'edit' ? 'selected' : ''; ?>>Open Edit Page (verify API fields)</option>
+                                                <option value="new"  <?php echo $curAfter === 'new' ? 'selected' : ''; ?>>Add Another Main Category</option>
+                                                <option value="list" <?php echo $curAfter === 'list' ? 'selected' : ''; ?>>Go to All Main Categories</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="d-grid gap-2">
+                                            <button type="submit" class="btn btn-primary btn-lg fw-semibold">
+                                                <i class="fas fa-check-circle me-1"></i> Create Main Category
+                                            </button>
+                                            <a href="view-categories.php?level=1" class="btn btn-outline-secondary btn-sm">
+                                                Cancel
+                                            </a>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                        </div>
+                                <!-- Live Home Card Mini Preview -->
+                                <div class="builder-card">
+                                    <div class="builder-card-header py-3">
+                                        <h6 class="fw-bold mb-0"><i class="fas fa-eye me-1 text-primary"></i>Live Card Preview</h6>
+                                        <span class="badge bg-light text-dark border" id="previewScopeBadge">Both</span>
+                                    </div>
+                                    <div class="builder-card-body py-3">
+                                        <div class="mini-tile-preview" id="miniTileBox" style="background:#f8fafc;">
+                                            <div>
+                                                <div class="fw-bold text-dark" id="miniTileName">Category Name</div>
+                                                <div class="text-muted small" id="miniTileSlogan">Your home slogan appears here</div>
+                                            </div>
+                                            <img id="miniTileImg" class="mini-tile-img" alt="Category card preview">
+                                            <div class="d-flex align-items-center justify-content-between" style="font-size:11px;">
+                                                <span class="text-muted" id="miniTileSlug">/category/slug</span>
+                                                <span class="badge bg-dark bg-opacity-75" id="miniTileDesign">No design</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
-                        <!-- TAB 4: SEO & METADATA -->
-                        <div class="tab-pane fade" id="tab-seo" role="tabpanel">
-                            <div class="section-header-box bg-warning bg-opacity-10 border border-warning border-opacity-25">
-                                <h5 class="fw-bold mb-1 text-dark"><i class="fas fa-search me-2 text-warning"></i>4. Search Engine Optimization (SEO) &amp; Metadata</h5>
-                                <p class="text-muted small mb-0">Optimize search engine snippet titles, keywords, and meta descriptions for this category page.</p>
-                            </div>
+                                <!-- Frontend API Visibility Checklist -->
+                                <div class="builder-card">
+                                    <div class="builder-card-header py-3">
+                                        <h6 class="fw-bold mb-0"><i class="fas fa-plug me-1 text-success"></i>Frontend API Visibility</h6>
+                                    </div>
+                                    <div class="builder-card-body py-3">
+                                        <div class="api-status-row">
+                                            <div>
+                                                <div class="fw-semibold">Categories API</div>
+                                                <div class="ep">category_api.php?action=categories</div>
+                                            </div>
+                                            <span class="badge bg-secondary" id="apiCatBadge">Need Name</span>
+                                        </div>
+                                        <div class="api-status-row">
+                                            <div>
+                                                <div class="fw-semibold">Header Top Menu</div>
+                                                <div class="ep">menu_api.php?type=inner</div>
+                                            </div>
+                                            <span class="badge bg-success" id="apiInnerBadge">Visible</span>
+                                        </div>
+                                        <div class="api-status-row">
+                                            <div>
+                                                <div class="fw-semibold">Desktop Home</div>
+                                                <div class="ep">type=home&amp;device=desktop</div>
+                                            </div>
+                                            <span class="badge bg-secondary" id="apiDeskHomeBadge">Hidden</span>
+                                        </div>
+                                        <div class="api-status-row">
+                                            <div>
+                                                <div class="fw-semibold">Mobile Home</div>
+                                                <div class="ep">type=home&amp;device=mobile</div>
+                                            </div>
+                                            <span class="badge bg-secondary" id="apiMobHomeBadge">Hidden</span>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <!-- Meta Title name Add > Box -->
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <span class="field-num-badge">10</span>Meta Title Name
-                                </label>
-                                <input type="text" class="form-control form-control-lg" name="meta_title" value="<?php echo old('meta_title'); ?>" placeholder="e.g. Personalized Corporate Gifts & Custom Products Online | Printmont">
-                                <small class="text-muted">Target length: 50–60 characters.</small>
-                            </div>
+                                <!-- Live API JSON Payload Preview -->
+                                <div class="builder-card">
+                                    <div class="builder-card-header py-3">
+                                        <h6 class="fw-bold mb-0"><i class="fas fa-code me-1 text-secondary"></i>API JSON Payload</h6>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="copyJsonBtn" style="font-size:11px;">
+                                            <i class="fas fa-copy me-1"></i>Copy
+                                        </button>
+                                    </div>
+                                    <div class="builder-card-body py-3">
+                                        <pre class="json-preview" id="jsonPayloadPreview">{}</pre>
+                                    </div>
+                                </div>
 
-                            <!-- Meta Keyword Add > Box -->
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <span class="field-num-badge">11</span>Meta Keyword
-                                </label>
-                                <input type="text" class="form-control" name="meta_keywords" value="<?php echo old('meta_keywords'); ?>" placeholder="e.g. custom corporate gifts, promotional items, personalized mugs, engraved pens">
-                                <small class="text-muted">Comma-separated target SEO keywords.</small>
-                            </div>
-
-                            <!-- Meta Descriptions Add > Box -->
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <span class="field-num-badge">12</span>Meta Descriptions
-                                </label>
-                                <textarea class="form-control" name="meta_description" rows="4" placeholder="Brief search engine meta snippet description..."><?php echo old('meta_description'); ?></textarea>
-                                <small class="text-muted">Target length: 150–160 characters snippet.</small>
                             </div>
                         </div>
 
                     </div>
-
-                    <!-- Bottom Action Buttons -->
-                    <div class="d-flex align-items-center justify-content-between p-3 bg-white rounded border shadow-sm">
-                        <a href="view-categories.php" class="btn btn-secondary px-3">
-                            <i class="fas fa-times me-1"></i> Cancel
-                        </a>
-                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
-                            <i class="fas fa-plus me-1"></i> Create Main Category
-                        </button>
-                    </div>
-
                 </form>
 
             </div>
@@ -1171,57 +1120,619 @@ unset($_SESSION['success_message']);
 
 <script src="js/app.js"></script>
 <script>
-// Auto slug generator
-const catName = document.getElementById('catName');
-const catSlug = document.getElementById('catSlug');
-if (catName && catSlug) {
-    catName.addEventListener('input', function() {
+(function () {
+    const $ = id => document.getElementById(id);
+
+    // State & small UI helpers (declared before any event listener calls refreshPreview)
+    let hasDeskImgFile = false;
+    let hasMobImgFile = false;
+    let previewReady = false;
+
+    const setBadge = (id, text, cls) => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'badge ' + cls;
+    };
+
+    const updateMeter = (len, idealMin, idealMax, countId, barId) => {
+        const cnt = $(countId);
+        const bar = $(barId);
+        if (!cnt || !bar) return;
+        cnt.textContent = len;
+        const pct = Math.min(100, Math.round((len / idealMax) * 100));
+        bar.style.width = pct + '%';
+        if (len === 0) bar.style.backgroundColor = '#cbd5e1';
+        else if (len >= idealMin && len <= idealMax) bar.style.backgroundColor = '#16a34a';
+        else if (len > idealMax) bar.style.backgroundColor = '#dc2626';
+        else bar.style.backgroundColor = '#f59e0b';
+    };
+
+    // Slug generator
+    const catName = $('catName');
+    const catSlug = $('catSlug');
+    const slugPreview = $('slugPreview');
+    const resetSlugBtn = $('resetSlugBtn');
+    const toSlug = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+    catName.addEventListener('input', () => {
         if (!catSlug.dataset.manual) {
-            catSlug.value = this.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            catSlug.value = toSlug(catName.value);
         }
+        slugPreview.textContent = catSlug.value || 'your-category-slug';
+        refreshPreview();
     });
-    catSlug.addEventListener('input', function() {
-        this.dataset.manual = 'true';
+    catSlug.addEventListener('input', () => {
+        catSlug.dataset.manual = catSlug.value.trim() !== '' ? 'true' : '';
+        slugPreview.textContent = catSlug.value || 'your-category-slug';
+        refreshPreview();
     });
-}
+    resetSlugBtn.addEventListener('click', () => {
+        catSlug.dataset.manual = '';
+        catSlug.value = toSlug(catName.value);
+        slugPreview.textContent = catSlug.value || 'your-category-slug';
+        refreshPreview();
+    });
 
-// Image previewer
-function previewImg(input, targetId) {
-    const preview = document.getElementById(targetId);
-    if (!preview) return;
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            preview.src = e.target.result;
-            preview.style.display = 'block';
+    // Home section show/hide toggles
+    const toggleSection = (selId, boxId) => {
+        const sel = $(selId), box = $(boxId);
+        if (!sel || !box) return;
+        const sync = () => { box.style.display = sel.value === 'yes' ? '' : 'none'; refreshPreview(); };
+        sel.addEventListener('change', sync);
+        sync();
+    };
+    toggleSection('desktopHomeShowSelect', 'desktopHomeDesignFields');
+    toggleSection('mobileHomeShowSelect', 'mobileHomeDesignFields');
+
+    // Design -> Format (3-col / 2-col + Left/Right Large Image) -> Upload Box syncing
+    const syncDesktopUploadUI = (designInput) => {
+        const imgBox = $('desktopHomeImageBox');
+        const noImgNote = $('desktopNoSideImgNote');
+        const lbl = $('desktopHomeImageLabel');
+        const hint = $('desktopHomeImageHint');
+        const btnL = $('btnDeskSideLeft');
+        const btnR = $('btnDeskSideRight');
+        if (!imgBox) return;
+
+        const fmtRadio = document.querySelector('input[name="desktop_home_format"]:checked');
+        if (!designInput || !fmtRadio) {
+            imgBox.style.display = 'none';
+            if (noImgNote) noImgNote.style.display = 'none';
+            return;
+        }
+        const hasSide = fmtRadio.dataset.hasSide === '1';
+        const side = fmtRadio.dataset.side || 'none';
+        if (hasSide) {
+            imgBox.style.display = '';
+            if (noImgNote) noImgNote.style.display = 'none';
+            if (lbl) {
+                lbl.textContent = side === 'right'
+                    ? (designInput.dataset.uploadRight || 'Right Side Large Image Upload')
+                    : (designInput.dataset.uploadLeft || 'Left Side Large Image Upload');
+            }
+            if (hint && designInput.dataset.hint) hint.textContent = designInput.dataset.hint;
+            if (btnL && btnR) {
+                btnL.className = side === 'left' ? 'btn btn-primary active' : 'btn btn-outline-primary';
+                btnR.className = side === 'right' ? 'btn btn-primary active' : 'btn btn-outline-primary';
+            }
+        } else {
+            imgBox.style.display = 'none';
+            if (noImgNote) noImgNote.style.display = '';
+        }
+    };
+
+    const buildMiniCardHtml = (cardType) => cardType === 'spotlight'
+        ? '<div class="dwf-card dwf-spot"><span class="dwf-c-tall"></span><div class="dwf-stack"><span></span><span></span></div></div>'
+        : '<div class="dwf-card dwf-quad4"><span></span><span></span><span></span><span></span></div>';
+
+    const syncFormatVisuals = (designKey) => {
+        const isSpot = designKey === 'home_design_3';
+        const cardType = isSpot ? 'spotlight' : 'quad-4';
+        const copyMap = isSpot ? {
+            '3_col':              ['3 Columns (3+3+3)',     '3 spotlight cards (1 tall + 2 stacked each)'],
+            '2_col_banner_left':  ['Img Left + 2 Col (3+3)', 'Large image Left + 2 spotlight cards Right'],
+            '2_col_banner_right': ['2 Col (3+3) + Img Right','2 spotlight cards Left + large image Right'],
+        } : designKey === 'home_design_2' ? {
+            '3_col':              ['3 Columns (4+4+4)',     '3 quad cards (2×2 = 4 boxes each)'],
+            '2_col_banner_left':  ['Img Left + 2 Col (4+4)', 'Large image Left + 2 quad cards Right'],
+            '2_col_banner_right': ['2 Col (4+4) + Img Right','2 quad cards Left + large image Right'],
+        } : {
+            'banner_left':        ['Img Left + Grid Right', 'Large image on Left, 6/8 child boxes on Right'],
+            'banner_right':       ['Grid Left + Img Right', '6/8 child boxes on Left, large image on Right'],
         };
-        reader.readAsDataURL(input.files[0]);
-    } else {
-        preview.src = '';
-        preview.style.display = 'none';
-    }
-}
 
-// Dynamic Conditional Display for Yes/No selects
-function toggleConditionalBlocks() {
-    // Desktop Menu View Design
-    const dMenuSelect = document.getElementById('desktopMenuViewSelect');
-    const dMenuBlock  = document.getElementById('desktopMenuViewDesignBlock');
-    if (dMenuSelect && dMenuBlock) {
-        dMenuBlock.style.display = (dMenuSelect.value === 'yes') ? 'block' : 'none';
+        document.querySelectorAll('#desktopFormatCards .fmt-opt').forEach(card => {
+            const fmt = card.dataset.fmt;
+            const slot = card.querySelector('.fmt-wf-slot');
+            if (slot) {
+                const wf = slot.dataset.fmtWf;
+                if (wf === '3-col') {
+                    slot.innerHTML = `<div class="dwf dwf-mini dwf-3col">${buildMiniCardHtml(cardType)}${buildMiniCardHtml(cardType)}${buildMiniCardHtml(cardType)}</div>`;
+                } else if (wf === '2col-left') {
+                    slot.innerHTML = `<div class="dwf dwf-mini dwf-2col-left"><span class="dwf-tall"></span>${buildMiniCardHtml(cardType)}${buildMiniCardHtml(cardType)}</div>`;
+                } else if (wf === '2col-right') {
+                    slot.innerHTML = `<div class="dwf dwf-mini dwf-2col-right">${buildMiniCardHtml(cardType)}${buildMiniCardHtml(cardType)}<span class="dwf-tall"></span></div>`;
+                }
+            }
+            if (copyMap[fmt]) {
+                const titleEl = card.querySelector('.fmt-title');
+                const descEl = card.querySelector('.fmt-desc');
+                if (titleEl) titleEl.textContent = copyMap[fmt][0];
+                if (descEl) descEl.textContent = copyMap[fmt][1];
+            }
+        });
+    };
+
+    const syncDesktopFormats = (designInput, userChanged) => {
+        const box = $('desktopHomeFormatBox');
+        const cards = document.querySelectorAll('#desktopFormatCards .fmt-opt');
+        if (!box || !cards.length) return;
+        if (!designInput) {
+            box.style.display = 'none';
+            syncDesktopUploadUI(null);
+            return;
+        }
+        box.style.display = '';
+        syncFormatVisuals(designInput.value);
+        const allowed = designInput.dataset.formats
+            ? designInput.dataset.formats.split(',').filter(Boolean)
+            : [];
+        cards.forEach(card => {
+            const visible = allowed.length === 0 || allowed.includes(card.dataset.fmt);
+            card.classList.toggle('fmt-pill-hidden', !visible);
+        });
+        const checkedFmt = document.querySelector('input[name="desktop_home_format"]:checked');
+        const curAllowed = checkedFmt && (allowed.length === 0 || allowed.includes(checkedFmt.value));
+        if ((userChanged || !curAllowed) && designInput.dataset.defaultFormat) {
+            const defRadio = document.getElementById('dfmt_' + designInput.dataset.defaultFormat);
+            if (defRadio) defRadio.checked = true;
+        }
+        syncDesktopUploadUI(designInput);
+    };
+
+    document.querySelectorAll('input[name="desktop_home_format"]').forEach(r => {
+        r.addEventListener('change', () => {
+            const des = document.querySelector('input[name="desktop_home_design"]:checked');
+            syncDesktopUploadUI(des);
+            refreshPreview();
+        });
+    });
+
+    // Quick Left / Right side buttons inside the upload box
+    document.querySelectorAll('[data-set-side]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const des = document.querySelector('input[name="desktop_home_design"]:checked');
+            if (!des) return;
+            const side = btn.dataset.setSide;
+            const targetKey = des.value === 'home_design_1'
+                ? (side === 'right' ? 'banner_right' : 'banner_left')
+                : (side === 'right' ? '2_col_banner_right' : '2_col_banner_left');
+            const targetRadio = document.getElementById('dfmt_' + targetKey);
+            if (targetRadio) {
+                targetRadio.checked = true;
+                syncDesktopUploadUI(des);
+                refreshPreview();
+            }
+        });
+    });
+
+    const bindDesignRadios = (name, boxId, labelId, hintId, onSync) => {
+        const radios = document.querySelectorAll(`input[name="${name}"]`);
+        const box = $(boxId), lbl = $(labelId), hint = $(hintId);
+        const sync = (userChanged) => {
+            const checked = document.querySelector(`input[name="${name}"]:checked`);
+            if (onSync) {
+                onSync(checked, userChanged === true);
+            } else if (box) {
+                if (checked) {
+                    box.style.display = '';
+                    if (lbl) lbl.textContent = checked.dataset.uploadLabel || 'Home Category Image';
+                    if (hint) hint.textContent = checked.dataset.hint || '';
+                } else {
+                    box.style.display = 'none';
+                }
+            }
+            refreshPreview();
+        };
+        radios.forEach(r => r.addEventListener('change', () => sync(true)));
+        sync(false);
+    };
+    bindDesignRadios('desktop_home_design', 'desktopHomeImageBox', 'desktopHomeImageLabel', 'desktopHomeImageHint', syncDesktopFormats);
+
+    // Mobile: Design -> Horizontal Layout (Top/Bottom Banner / Swipe Only) -> Conditional Banner Upload
+    const syncMobileUploadUI = (designInput) => {
+        const imgBox = $('mobileHomeImageBox');
+        const noNote = $('mobileNoBannerNote');
+        const lbl = $('mobileHomeImageLabel');
+        const hint = $('mobileHomeImageHint');
+        const btnT = $('btnMobPosTop');
+        const btnB = $('btnMobPosBottom');
+        if (!imgBox) return;
+
+        const layRadio = document.querySelector('input[name="mobile_home_layout"]:checked');
+        if (!designInput || !layRadio) {
+            imgBox.style.display = 'none';
+            if (noNote) noNote.style.display = 'none';
+            return;
+        }
+        const hasBanner = layRadio.dataset.hasBanner === '1';
+        const pos = layRadio.dataset.pos || 'none';
+        if (hasBanner) {
+            imgBox.style.display = '';
+            if (noNote) noNote.style.display = 'none';
+            if (lbl) {
+                lbl.textContent = pos === 'bottom'
+                    ? (designInput.dataset.uploadBottom || 'Bottom Banner Image Upload (Mobile)')
+                    : (designInput.dataset.uploadTop || 'Top Banner Image Upload (Mobile)');
+            }
+            if (hint && designInput.dataset.hint) hint.textContent = designInput.dataset.hint;
+            if (btnT && btnB) {
+                btnT.className = pos === 'top' ? 'btn btn-info text-white active' : 'btn btn-outline-info';
+                btnB.className = pos === 'bottom' ? 'btn btn-info text-white active' : 'btn btn-outline-info';
+            }
+        } else {
+            imgBox.style.display = 'none';
+            if (noNote) noNote.style.display = '';
+        }
+    };
+
+    const syncMobileLayoutVisuals = (designKey) => {
+        const isSpot = designKey === 'home_design_3';
+        const vCard = isSpot
+            ? '<div class="mwf-vcard mwf-spot"><span class="mwf-tall"></span><div class="mwf-stk"><span></span><span></span></div></div>'
+            : '<div class="mwf-vcard mwf-quad"><span></span><span></span><span></span><span></span></div>';
+        document.querySelectorAll('#mobileLayoutCards .mlay-opt').forEach(card => {
+            const slot = card.querySelector('.mlay-wf-slot');
+            if (!slot) return;
+            const wf = slot.dataset.mlayWf;
+            if (wf === 'm-vstack') slot.innerHTML = `<div class="mwf mwf-v mwf-center">${vCard}</div>`;
+            else if (wf === 'm-vstack-top') slot.innerHTML = `<div class="mwf mwf-v"><span class="mwf-banner"></span>${vCard}</div>`;
+            else if (wf === 'm-vstack-bottom') slot.innerHTML = `<div class="mwf mwf-v">${vCard}<span class="mwf-banner"></span></div>`;
+        });
+    };
+
+    const syncMobileLayouts = (designInput, userChanged) => {
+        const box = $('mobileHomeLayoutBox');
+        const cards = document.querySelectorAll('#mobileLayoutCards .mlay-opt');
+        if (!box || !cards.length) return;
+        if (!designInput) {
+            box.style.display = 'none';
+            syncMobileUploadUI(null);
+            return;
+        }
+        box.style.display = '';
+        syncMobileLayoutVisuals(designInput.value);
+        const allowed = designInput.dataset.layouts ? designInput.dataset.layouts.split(',').filter(Boolean) : [];
+        cards.forEach(card => {
+            const visible = allowed.length === 0 || allowed.includes(card.dataset.layout);
+            card.classList.toggle('fmt-pill-hidden', !visible);
+        });
+        const checkedLay = document.querySelector('input[name="mobile_home_layout"]:checked');
+        const curAllowed = checkedLay && (allowed.length === 0 || allowed.includes(checkedLay.value));
+        if ((userChanged || !curAllowed) && designInput.dataset.defaultLayout) {
+            const defRadio = document.getElementById('mlay_' + designInput.dataset.defaultLayout);
+            if (defRadio) defRadio.checked = true;
+        }
+        syncMobileUploadUI(designInput);
+    };
+
+    document.querySelectorAll('input[name="mobile_home_layout"]').forEach(r => {
+        r.addEventListener('change', () => {
+            syncMobileUploadUI(document.querySelector('input[name="mobile_home_design"]:checked'));
+            refreshPreview();
+        });
+    });
+    document.querySelectorAll('[data-set-mob-pos]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const des = document.querySelector('input[name="mobile_home_design"]:checked');
+            if (!des) return;
+            const pos = btn.dataset.setMobPos;
+            const targetKey = des.value === 'home_design_1'
+                ? (pos === 'bottom' ? 'banner_bottom' : 'banner_top')
+                : (pos === 'bottom' ? 'vertical_banner_bottom' : 'vertical_banner_top');
+            const targetRadio = document.getElementById('mlay_' + targetKey);
+            if (targetRadio) {
+                targetRadio.checked = true;
+                syncMobileUploadUI(des);
+                refreshPreview();
+            }
+        });
+    });
+
+    bindDesignRadios('mobile_home_design', 'mobileHomeImageBox', 'mobileHomeImageLabel', 'mobileHomeImageHint', syncMobileLayouts);
+
+    // Color picker + hex + preset swatches sync
+    const syncColorPair = (pickerId, textId) => {
+        const picker = $(pickerId), txt = $(textId);
+        picker.addEventListener('input', () => { txt.value = picker.value; refreshPreview(); });
+        txt.addEventListener('input', () => {
+            if (/^#[0-9a-fA-F]{6}$/.test(txt.value.trim())) picker.value = txt.value.trim();
+            refreshPreview();
+        });
+    };
+    syncColorPair('desktopBgColorPicker', 'desktopBgColorText');
+    syncColorPair('mobileBgColorPicker', 'mobileBgColorText');
+
+    document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const txt = $(btn.dataset.targetText);
+            const pick = $(btn.dataset.targetPicker);
+            txt.value = btn.dataset.color;
+            pick.value = btn.dataset.color;
+            refreshPreview();
+        });
+    });
+
+    // Image previews (also updates mini card preview for desktop image)
+    const bindFilePreview = (inputId, imgId, cb) => {
+        const inp = $(inputId), img = $(imgId);
+        inp.addEventListener('change', () => {
+            if (inp.files && inp.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    if (cb) cb(e.target.result);
+                };
+                reader.readAsDataURL(inp.files[0]);
+            } else {
+                img.src = '';
+                img.style.display = 'none';
+                if (cb) cb('');
+            }
+        });
+    };
+    bindFilePreview('desktopImageInput', 'prevDeskHomeImg', src => {
+        hasDeskImgFile = !!src;
+        const mini = $('miniTileImg');
+        mini.src = src;
+        mini.style.display = src ? 'block' : 'none';
+        refreshPreview();
+    });
+    bindFilePreview('mobileBgImageInput', 'prevMobBgImg');
+    bindFilePreview('mobileImageInput', 'prevMobHomeImg', src => {
+        hasMobImgFile = !!src;
+        refreshPreview();
+    });
+
+    // Refresh Live Preview, API Readiness & JSON Payload
+    function refreshPreview() {
+        if (!previewReady) return;
+        const name = catName.value.trim();
+        const slug = catSlug.value.trim();
+        const scope = document.querySelector('input[name="page_target"]:checked')?.value || 'both';
+        const status = $('catStatus').value;
+        const displayOrder = parseInt($('displayOrder').value || '0', 10);
+
+        const deskMenuStatus = $('desktopMenuStatus').value;
+        const deskMenuOrder = parseInt($('desktopMenuOrder').value || '0', 10);
+        const deskMenuView = $('desktopMenuView').value === 'yes';
+
+        const deskHomeShow = $('desktopHomeShowSelect').value === 'yes';
+        const deskHomeOrder = parseInt($('desktopHomeOrder').value || '0', 10);
+        const deskHomeTag = $('desktopHomeTag').value.trim();
+        const deskHomeDesign = document.querySelector('input[name="desktop_home_design"]:checked')?.value || '';
+        const deskFmtRadio = document.querySelector('input[name="desktop_home_format"]:checked');
+        const deskHomeFormat = deskFmtRadio?.value || '3_col';
+        const deskImgPos = deskFmtRadio?.dataset.hasSide === '1' ? (deskFmtRadio.dataset.side || null) : null;
+        const deskBgColor = $('desktopBgColorText').value.trim();
+
+        const mobTopStatus = $('mobileTopbarStatus').value;
+        const mobTopOrder = parseInt($('mobileTopbarOrder').value || '0', 10);
+        const mobMenuView = $('mobileMenuView').value === 'yes';
+        const mobSideStatus = $('mobileSidebarStatus').value;
+        const mobSideOrder = parseInt($('mobileSidebarOrder').value || '0', 10);
+
+        const mobHomeShow = $('mobileHomeShowSelect').value === 'yes';
+        const mobHomeOrder = parseInt($('mobileHomeOrder').value || '0', 10);
+        const mobHomeDesign = document.querySelector('input[name="mobile_home_design"]:checked')?.value || '';
+        const mobHomeFormat = document.querySelector('input[name="mobile_home_format"]:checked')?.value || '4';
+        const mobHomeLayout = document.querySelector('input[name="mobile_home_layout"]:checked')?.value || 'vertical_stack';
+        const mobBgColor = $('mobileBgColorText').value.trim();
+
+        const metaTitle = $('metaTitleInput').value.trim();
+        const metaDesc = $('metaDescInput').value.trim();
+        const metaKeywords = $('metaKeywordsInput').value.trim();
+
+        // Update SERP snippet + char meters
+        $('serpSlug').textContent = slug || 'your-category-slug';
+        $('serpTitle').textContent = metaTitle || (name ? name + ' | Printmont' : 'Category Title | Printmont');
+        $('serpDesc').textContent = metaDesc || 'Add a compelling meta description (150–160 chars) to improve search click-through rate.';
+        updateMeter(metaTitle.length, 45, 60, 'metaTitleCount', 'metaTitleBar');
+        updateMeter(metaDesc.length, 120, 160, 'metaDescCount', 'metaDescBar');
+
+        // Update Mini Card
+        const scopeMap = { both: 'Both', home_page: 'Home Only', other_pages: 'Other Pages' };
+        $('previewScopeBadge').textContent = scopeMap[scope] || 'Both';
+        $('miniTileName').textContent = name || 'Category Name';
+        $('miniTileSlogan').textContent = deskHomeTag || 'Your home slogan appears here';
+        $('miniTileSlug').textContent = '/category/' + (slug || 'slug');
+        const fmtShortMap = { banner_left: 'Img-L', banner_right: 'Img-R', '3_col': '3-Col', '2_col_banner_left': '2C+Img-L', '2_col_banner_right': '2C+Img-R' };
+        const deskFmtShort = fmtShortMap[deskHomeFormat] || deskHomeFormat;
+        $('miniTileDesign').textContent = deskHomeDesign
+            ? deskHomeDesign.replace('home_design_', 'D') + ' • ' + deskFmtShort
+            : 'No design';
+        $('miniTileBox').style.backgroundColor = /^#[0-9a-fA-F]{3,6}$/.test(deskBgColor) ? deskBgColor : '#f8fafc';
+
+        // API Visibility Indicators (matches ApiCategoryController & ApiMenuController rules)
+        const isActive = status === 'active';
+        if (!name || !slug) setBadge('apiCatBadge', 'Need Name/Slug', 'bg-danger');
+        else if (!isActive) setBadge('apiCatBadge', 'Draft (Hidden)', 'bg-warning text-dark');
+        else setBadge('apiCatBadge', 'Live', 'bg-success');
+
+        const innerVisible = isActive && !(deskMenuStatus === 'hide' && mobTopStatus === 'hide');
+        if (!isActive) setBadge('apiInnerBadge', 'Draft (Hidden)', 'bg-warning text-dark');
+        else if (innerVisible) setBadge('apiInnerBadge', 'Visible', 'bg-success');
+        else setBadge('apiInnerBadge', 'Hidden', 'bg-secondary');
+
+        if (!isActive || !deskHomeShow) setBadge('apiDeskHomeBadge', 'Hidden', 'bg-secondary');
+        else if (!deskHomeDesign) setBadge('apiDeskHomeBadge', 'Pick Design', 'bg-warning text-dark');
+        else setBadge('apiDeskHomeBadge', 'Live • D' + deskHomeDesign.replace('home_design_', '') + '/' + deskFmtShort, 'bg-success');
+
+        if (!isActive || !mobHomeShow) setBadge('apiMobHomeBadge', 'Hidden', 'bg-secondary');
+        else if (!mobHomeDesign) setBadge('apiMobHomeBadge', 'Pick Design', 'bg-warning text-dark');
+        else setBadge('apiMobHomeBadge', 'Live • D' + mobHomeDesign.replace('home_design_', '') + '/' + mobHomeFormat + 'x', 'bg-success');
+
+        // Readiness Score
+        let score = 0;
+        if (name) score += 25;
+        if (slug) score += 15;
+        if (isActive) score += 10;
+        if (!deskHomeShow || (deskHomeDesign && hasDeskImgFile)) score += 15;
+        else if (deskHomeDesign) score += 8;
+        if (!mobHomeShow || (mobHomeDesign && hasMobImgFile)) score += 15;
+        else if (mobHomeDesign) score += 8;
+        if (metaTitle) score += 10;
+        if (metaDesc) score += 10;
+        $('readinessBadge').textContent = score + '% Ready';
+        $('readinessBar').style.width = score + '%';
+        $('readinessBar').className = 'progress-bar ' + (score >= 80 ? 'bg-success' : (score >= 45 ? 'bg-primary' : 'bg-warning'));
+
+        // Live JSON Payload (mirrors ApiCategoryController::formatCategory)
+        const payload = {
+            name: name || null,
+            slug: slug || null,
+            level: 1,
+            parent_id: 0,
+            inner_content_type: 'subcategories',
+            page_target: scope,
+            status,
+            display_order: displayOrder,
+            desktop_menu: {
+                status: deskMenuStatus,
+                order: deskMenuOrder,
+                view_design_enabled: deskMenuView,
+                home_show: deskHomeShow,
+                home_design: deskHomeDesign,
+                home_format: deskHomeFormat,
+                home_image_position: deskImgPos,
+                home_order: deskHomeOrder,
+                home_tag: deskHomeTag,
+                bg_color: deskBgColor,
+                home_image: hasDeskImgFile ? '(file selected)' : null
+            },
+            mobile_menu: {
+                topbar_status: mobTopStatus,
+                topbar_order: mobTopOrder,
+                view_design_enabled: mobMenuView,
+                sidebar_status: mobSideStatus,
+                sidebar_order: mobSideOrder,
+                home_show: mobHomeShow,
+                home_design: mobHomeDesign,
+                home_format: mobHomeFormat,
+                home_layout: mobHomeLayout,
+                home_order: mobHomeOrder,
+                bg_color: mobBgColor,
+                home_image: hasMobImgFile ? '(file selected)' : null
+            },
+            seo: {
+                meta_title: metaTitle,
+                meta_description: metaDesc,
+                meta_keywords: metaKeywords
+            }
+        };
+        $('jsonPayloadPreview').textContent = JSON.stringify(payload, null, 2);
     }
 
-    // Mobile Menu View Design
-    const mMenuSelect = document.getElementById('mobileMenuViewSelect');
-    const mMenuBlock  = document.getElementById('mobileMenuViewDesignBlock');
-    if (mMenuSelect && mMenuBlock) {
-        mMenuBlock.style.display = (mMenuSelect.value === 'yes') ? 'block' : 'none';
-    }
-}
+    document.querySelectorAll('.api-watch').forEach(el => {
+        el.addEventListener('input', refreshPreview);
+        el.addEventListener('change', refreshPreview);
+    });
+    previewReady = true;
+    refreshPreview();
 
-document.getElementById('desktopMenuViewSelect')?.addEventListener('change', toggleConditionalBlocks);
-document.getElementById('mobileMenuViewSelect')?.addEventListener('change', toggleConditionalBlocks);
-toggleConditionalBlocks();
+    // Live Top Menu Sort Order shift preview
+    const topMenuSiblings = <?php echo json_encode($topMenuOrderList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const updateOrderShiftPreview = () => {
+        const inp = $('desktopMenuOrder');
+        const msg = $('desktopMenuShiftPreview');
+        if (!inp || !msg) return;
+        const total = topMenuSiblings.length + 1;
+        let raw = parseInt(inp.value || '0', 10);
+        if (isNaN(raw) || raw <= 0 || raw > total) raw = total;
+        if (raw >= total) {
+            const last = topMenuSiblings[topMenuSiblings.length - 1];
+            msg.textContent = last ? `Appends at #${total} (after "${last.name}")` : `First item (#1)`;
+        } else {
+            const displaced = topMenuSiblings[raw - 1];
+            const shiftCount = topMenuSiblings.length - (raw - 1);
+            msg.textContent = `Inserts at #${raw} — "${displaced.name}" → #${raw + 1} (${shiftCount} shifted)`;
+        }
+        document.querySelectorAll('#desktopMenuOrderChips [data-pos]').forEach(chip => {
+            const p = parseInt(chip.dataset.pos, 10);
+            chip.className = p >= raw
+                ? 'badge bg-warning bg-opacity-25 text-dark border border-warning fw-normal'
+                : 'badge bg-light text-dark border fw-normal';
+        });
+    };
+    if ($('desktopMenuOrder')) {
+        $('desktopMenuOrder').addEventListener('input', updateOrderShiftPreview);
+        $('desktopMenuOrder').addEventListener('change', updateOrderShiftPreview);
+        updateOrderShiftPreview();
+    }
+
+    // Live home_sections shift previews (Desktop & Mobile)
+    const bindHomeSecPreview = (inputId, previewId, chipsId, list) => {
+        const inp = $(inputId), msg = $(previewId);
+        if (!inp || !msg || !Array.isArray(list)) return;
+        const update = () => {
+            const total = list.length + 1;
+            let raw = parseInt(inp.value || '0', 10);
+            if (isNaN(raw) || raw <= 0 || raw > total) raw = total;
+            if (raw >= total) {
+                const last = list[list.length - 1];
+                msg.textContent = last ? `Appends at #${total} (after "${last.label}")` : 'First section (#1)';
+            } else {
+                const displaced = list[raw - 1];
+                const shifted = list.length - (raw - 1);
+                msg.textContent = `Inserts at #${raw} — "${displaced.label}" → #${raw + 1} (${shifted} shifted)`;
+            }
+            document.querySelectorAll(`#${chipsId} [data-pos]`).forEach(chip => {
+                const p = parseInt(chip.dataset.pos, 10);
+                chip.className = p >= raw
+                    ? 'badge bg-warning bg-opacity-25 text-dark border border-warning fw-normal'
+                    : 'badge bg-light text-dark border fw-normal';
+            });
+        };
+        inp.addEventListener('input', update);
+        inp.addEventListener('change', update);
+        update();
+    };
+    bindHomeSecPreview('desktopHomeOrder', 'deskHomeSecPreview', 'deskHomeSecChips', <?php echo json_encode($deskHomeSecList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>);
+    bindHomeSecPreview('mobileHomeOrder', 'mobHomeSecPreview', 'mobHomeSecChips', <?php echo json_encode($mobHomeSecList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>);
+
+    // Copy JSON button
+    $('copyJsonBtn').addEventListener('click', () => {
+        const text = $('jsonPayloadPreview').textContent;
+        navigator.clipboard?.writeText(text).then(() => {
+            const btn = $('copyJsonBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check me-1"></i>Copied';
+            setTimeout(() => { btn.innerHTML = orig; }, 1400);
+        });
+    });
+
+    // Smooth step highlight on scroll
+    const pills = document.querySelectorAll('.step-pill');
+    const sections = Array.from(document.querySelectorAll('section.builder-card[id]'));
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(entries => {
+            const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length) {
+                const id = visible[0].target.id;
+                pills.forEach(p => p.classList.toggle('active', p.dataset.step === id));
+            }
+        }, { rootMargin: '-20% 0px -65% 0px' });
+        sections.forEach(s => io.observe(s));
+    }
+    pills.forEach(p => {
+        p.addEventListener('click', () => {
+            pills.forEach(x => x.classList.remove('active'));
+            p.classList.add('active');
+        });
+    });
+})();
 </script>
 </body>
 </html>

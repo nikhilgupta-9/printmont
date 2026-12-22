@@ -327,12 +327,12 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
             --vp-text-2: #1e293b;
             --vp-muted: #64748b;
             --vp-muted-2: #94a3b8;
-            --vp-primary: #0d6efd;
+            --vp-primary: #0A54A0;
 
             --vp-green-bg: #dcfce7; --vp-green-fg: #166534; --vp-green-bd: #86efac;
             --vp-amber-bg: #fef3c7; --vp-amber-fg: #92400e; --vp-amber-bd: #fde68a;
             --vp-red-bg:   #fee2e2; --vp-red-fg:   #991b1b; --vp-red-bd:   #fca5a5;
-            --vp-blue-bg:  #e0f2fe; --vp-blue-fg:  #0369a1; --vp-blue-bd:  #bae6fd;
+            --vp-blue-bg:  #EAF2FA; --vp-blue-fg:  #0A54A0; --vp-blue-bd:  #B8D0E8;
             --vp-indigo-bg:#e0e7ff; --vp-indigo-fg:#4338ca; --vp-indigo-bd:#a5b4fc;
 
             --vp-radius-sm: 6px;
@@ -526,8 +526,32 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
             .filter-card .form-control:focus,
             .filter-card .form-select:focus {
                 border-color: var(--vp-primary);
-                box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.12);
+                box-shadow: 0 0 0 3px rgba(10, 84, 160, 0.12);
             }
+        }
+
+        @media (max-width: 767.98px) {
+            .content > .container-fluid { padding-left: 12px; padding-right: 12px; }
+            .content .container-fluid > .d-flex.align-items-center.justify-content-between.mb-3 {
+                align-items: flex-start !important;
+                flex-direction: column;
+                gap: 12px;
+            }
+            .content .container-fluid > .d-flex.align-items-center.justify-content-between.mb-3 > .d-flex {
+                width: 100%;
+            }
+            .content .container-fluid > .d-flex.align-items-center.justify-content-between.mb-3 > .d-flex .btn {
+                flex: 1;
+                justify-content: center;
+                white-space: nowrap;
+            }
+            .kpi-card { padding: 12px; min-height: 108px; }
+            .kpi-icon-wrap { width: 36px; height: 36px; font-size: 15px; }
+            .filter-card .row > [class*="col-"] { margin-bottom: 4px; }
+            .card-header { gap: 8px; }
+            #productsPaginationWrap .card-footer { gap: 12px; }
+            #productsPaginationWrap nav { max-width: 100%; overflow-x: auto; }
+            #productsPaginationWrap .pagination { flex-wrap: nowrap; }
         }
     </style>
 </head>

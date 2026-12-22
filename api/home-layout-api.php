@@ -628,8 +628,148 @@ if ($method === 'GET') {
 
             $section['reviews'] = $loadedReviews;
             $section['banners'] = [];
+        } elseif ($section['section_type'] === 'category_home_section' && !empty($section['category_ids'])) {
+            $catId = (int)explode(',', (string)$section['category_ids'])[0];
+            $catRow = $catId > 0 ? $db->fetch("SELECT * FROM categories WHERE id = ? LIMIT 1", [$catId]) : null;
+            if ($catRow) {
+                $level = (int)($catRow['level'] ?? 1);
+                $limit = max(1, (int)($section['product_limit'] ?? 8));
+                $isMob = ($target === 'mobile');
+                $design = $isMob ? ($catRow['mobile_home_design'] ?? '') : ($catRow['desktop_home_design'] ?? '');
+                $format = $isMob ? ($catRow['mobile_home_format'] ?? '4') : ($catRow['desktop_home_format'] ?? '3_col');
+                $layout = $isMob ? ($catRow['mobile_home_layout'] ?? 'vertical_stack') : null;
+                $rawImg = $isMob ? ($catRow['mobile_image'] ?? '') : ($catRow['desktop_image'] ?? '');
+                $rawBgImg = $isMob ? ($catRow['mobile_bg_image'] ?? '') : ($catRow['desktop_bg_image'] ?? '');
+                $imgUrl = $rawImg ? (preg_match('/^https?:\/\//i', $rawImg) ? $rawImg : (BASE_URL . ltrim($rawImg, '/'))) : null;
+                $bgImgUrl = $rawBgImg ? (preg_match('/^https?:\/\//i', $rawBgImg) ? $rawBgImg : (BASE_URL . ltrim($rawBgImg, '/'))) : null;
+
+                $imgPos = null;
+                if ($isMob) {
+                    if ($layout === 'banner_top' || $layout === 'vertical_banner_top') $imgPos = 'top';
+                    elseif ($layout === 'banner_bottom' || $layout === 'vertical_banner_bottom') $imgPos = 'bottom';
+                } else {
+                    if ($format === 'banner_left' || $format === '2_col_banner_left' || $format === 'left') $imgPos = 'left';
+                    elseif ($format === 'banner_right' || $format === '2_col_banner_right' || $format === 'right') $imgPos = 'right';
+                }
+
+                // Auto-populate child items: Main -> Sub-Cats | Sub -> Sub-Sub | Sub-Sub -> Products
+                if ($level === 1) {
+                    $innerType = 'subcategories';
+                    $items = $db->fetchAll(
+                        "SELECT id, name, slug, image, desktop_image, mobile_image, desktop_home_tag AS tag, display_order
+                         FROM categories
+                         WHERE level = 2 AND status = 'active'
+                           AND (parent_id = ? OR FIND_IN_SET(?, COALESCE(additional_parent_ids, '')))
+                         ORDER BY display_order ASC, id ASC LIMIT $limit",
+                        [$catId, $catId]
+                    );
+                    foreach ($items as &$it) {
+                        $pick = $isMob
+                            ? ($it['mobile_image'] ?: ($it['image'] ?: $it['desktop_image']))
+                            : ($it['desktop_image'] ?: ($it['image'] ?: $it['mobile_image']));
+                        $it['item_type'] = 'category';
+                        $it['url'] = '/category/' . $it['slug'];
+                        $it['offer_label'] = $it['tag'] ?: '';
+                        $it['image'] = $pick ? (preg_match('/^https?:\/\//i', $pick) ? $pick : (BASE_URL . ltrim($pick, '/'))) : null;
+                    }
+                    unset($it);
+                } elseif ($level === 2) {
+                    $innerType = 'subsubcategories';
+                    $items = $db->fetchAll(
+                        "SELECT id, name, slug, image, desktop_image, mobile_image, desktop_home_tag AS tag, display_order
+                         FROM categories
+                         WHERE level = 3 AND status = 'active'
+                           AND (parent_id = ? OR FIND_IN_SET(?, COALESCE(additional_parent_ids, '')))
+                         ORDER BY display_order ASC, id ASC LIMIT $limit",
+                        [$catId, $catId]
+                    );
+                    foreach ($items as &$it) {
+                        $pick = $isMob
+                            ? ($it['mobile_image'] ?: ($it['image'] ?: $it['desktop_image']))
+                            : ($it['desktop_image'] ?: ($it['image'] ?: $it['mobile_image']));
+                        $it['item_type'] = 'category';
+                        $it['url'] = '/category/' . $it['slug'];
+                        $it['offer_label'] = $it['tag'] ?: '';
+                        $it['image'] = $pick ? (preg_match('/^https?:\/\//i', $pick) ? $pick : (BASE_URL . ltrim($pick, '/'))) : null;
+                    }
+                    unset($it);
+                } else {
+                    $innerType = 'products';
+                    $items = $db->fetchAll(
+                        "SELECT DISTINCT p.id, p.name, p.product_slug AS slug, p.thumbnail_image AS image,
+                                p.price, p.discount_price, p.regular_price, p.offer_price,
+                                p.enable_customizer, p.show_customization_label, p.sort_order
+                         FROM products p
+                         LEFT JOIN product_categories pc ON pc.product_id = p.id
+                         WHERE p.status = 'active'
+                           AND (
+                               p.sub_sub_category_id = ?
+                               OR FIND_IN_SET(?, COALESCE(p.additional_sub_sub_category_ids, ''))
+                               OR p.category_id = ?
+                               OR pc.category_id = ?
+                           )
+                         ORDER BY p.sort_order ASC, p.id DESC LIMIT $limit",
+                        [$catId, $catId, $catId, $catId]
+                    );
+                    foreach ($items as &$it) {
+                        $reg  = (float)($it['regular_price'] ?? 0);
+                        $sale = (float)($it['offer_price'] ?: ($it['discount_price'] ?: ($it['price'] ?? 0)));
+                        $pct  = ($reg > 0 && $sale > 0 && $sale < $reg) ? (int)round((($reg - $sale) / $reg) * 100) : 0;
+                        $it['item_type']        = 'product';
+                        $it['url']              = '/product/' . ($it['slug'] ?: $it['id']);
+                        $it['price']            = $sale;
+                        $it['regular_price']    = $reg;
+                        $it['discount_percent'] = $pct;
+                        $it['offer_label']      = $pct > 0 ? ($pct . '% Off') : 'Top Offer';
+                        $it['customizable']     = ((int)($it['enable_customizer'] ?? 0) === 1 || (int)($it['show_customization_label'] ?? 0) === 1);
+                        if (!empty($it['image']) && !preg_match('/^https?:\/\//i', $it['image'])) {
+                            $it['image'] = BASE_URL . ltrim($it['image'], '/');
+                        }
+                    }
+                    unset($it);
+                }
+
+                $section['category_layout'] = [
+                    'category_id'        => $catId,
+                    'name'               => $catRow['name'],
+                    'slug'               => $catRow['slug'],
+                    'url'                => '/category/' . $catRow['slug'],
+                    'level'              => $level,
+                    'inner_content_type' => $innerType,
+                    'design'             => $design,
+                    'format'             => $format,
+                    'layout'             => $layout,
+                    'image_position'     => $imgPos,
+                    'image'              => $imgUrl,
+                    'bg_color'           => $isMob ? ($catRow['mobile_bg_color'] ?? '') : ($catRow['desktop_bg_color'] ?? ''),
+                    'bg_image'           => $bgImgUrl,
+                    'slogan'             => $isMob ? '' : ($catRow['desktop_home_tag'] ?? ''),
+                    'items'              => $items,
+                ];
+            }
+            $section['banners'] = [];
         } else {
             $section['banners'] = [];
+        }
+
+        // Attach SEO-friendly category slug & view_all_url for sections referencing categories
+        if (!empty($section['category_ids']) && empty($section['category_slug'])) {
+            $primaryCatId = (int)explode(',', (string)$section['category_ids'])[0];
+            if ($primaryCatId > 0) {
+                $catMeta = $db->fetch(
+                    "SELECT id, name, slug FROM categories WHERE id = ? LIMIT 1",
+                    [$primaryCatId]
+                );
+                if ($catMeta && !empty($catMeta['slug'])) {
+                    $section['category_slug'] = $catMeta['slug'];
+                    $section['category_name'] = $catMeta['name'];
+                    $section['view_all_url']  = '/category/' . $catMeta['slug'];
+                }
+            }
+        }
+        if (empty($section['view_all_url']) && !empty($section['category_layout']['url'])) {
+            $section['category_slug'] = $section['category_layout']['slug'] ?? null;
+            $section['view_all_url']  = $section['category_layout']['url'];
         }
     }
 

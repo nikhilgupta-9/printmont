@@ -23,6 +23,20 @@ function cmRedirect() {
     exit();
 }
 
+// Saved mockup_url values are root-relative ("/mockups/...") so the
+// customer-facing frontend (served from its own origin) can resolve them.
+// This admin page is served from printmont-backend/ instead, where
+// "/mockups/..." points at the server's webroot and 404s. A local copy of
+// the mockup SVGs lives in printmont-backend/mockups/, so resolve to that
+// instead of changing the stored value (the frontend still needs the
+// original root-relative path).
+function cmMockupSrc($url) {
+    if (is_string($url) && strpos($url, '/mockups/') === 0) {
+        return 'mockups/' . substr($url, strlen('/mockups/'));
+    }
+    return $url;
+}
+
 // -------------------------------------------------------------
 // POST ACTIONS
 // -------------------------------------------------------------
@@ -193,7 +207,10 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="shortcut icon" href="img/icons/icon-48x48.png" />
     <title>Master Design Customizer | Printmont Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Inter: admin UI chrome. The rest: previews in the "Curated Fonts" tab below —
+         without loading them too, all 9 non-Inter samples silently fall back to the
+         browser's default font instead of showing what the customer actually sees. -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;600;700&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@400;500;700&family=Bebas+Neue&family=Pacifico&family=Oswald:wght@400;500;600&family=Dancing+Script:wght@400;500;700&family=Courier+Prime&display=swap" rel="stylesheet">
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="js/settings.js"></script>
@@ -293,7 +310,7 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                                                 <?php 
                                                                     $firstMockup = $t['views'][0]['mockup_url'] ?? '/mockups/general_gift.svg';
                                                                 ?>
-                                                                <img src="<?php echo htmlspecialchars($firstMockup); ?>" alt="Mockup" onerror="this.src='/mockups/general_gift.svg'">
+                                                                <img src="<?php echo htmlspecialchars(cmMockupSrc($firstMockup)); ?>" alt="Mockup" onerror="this.src='mockups/general_gift.svg'">
                                                             </div>
                                                         </td>
                                                         <td>
@@ -625,7 +642,8 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                             <span class="small">Y: <input type="number" name="view_py[]" class="form-control form-control-sm d-inline-block p-box-y" style="width: 60px;" value="${py}" onchange="updateRowPreview(this)">%</span>
                             <span class="small">Width: <input type="number" name="view_pw[]" class="form-control form-control-sm d-inline-block p-box-w" style="width: 60px;" value="${pw}" onchange="updateRowPreview(this)">%</span>
                             <span class="small">Height: <input type="number" name="view_ph[]" class="form-control form-control-sm d-inline-block p-box-h" style="width: 60px;" value="${ph}" onchange="updateRowPreview(this)">%</span>
-                            <label class="form-check ms-3 small mb-0"><input class="form-check-input" type="checkbox" name="view_tint[]" value="1" ${tint}> Allow Color Tinting</label>
+                            <input type="hidden" name="view_tint[]" class="view-tint-hidden" value="${v?.tintable ? '1' : '0'}">
+                            <label class="form-check ms-3 small mb-0"><input class="form-check-input" type="checkbox" ${tint} onchange="this.closest('.view-editor-row').querySelector('.view-tint-hidden').value = this.checked ? '1' : '0'"> Allow Color Tinting</label>
                         </div>
                     </div>
                 </div>

@@ -28,6 +28,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
+// Handle AJAX bestseller sort order update
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'update_bestseller_order') {
+    header('Content-Type: application/json');
+    $productId = intval($_POST['product_id'] ?? 0);
+    $sortOrder = intval($_POST['sort_order'] ?? 0);
+    $result = $productController->reorderBestseller($productId, $sortOrder);
+    echo json_encode($result);
+    exit;
+}
+
 // -------------------------------------------------------------
 // FILTER & PAGINATION PARAMETERS
 // -------------------------------------------------------------
@@ -93,7 +103,10 @@ $sql = "SELECT p.*, c.name as category_name,
         FROM products p
         LEFT JOIN categories c ON p.category_id = c.id
         WHERE $whereClause
-        ORDER BY p.our_bestseller DESC, p.created_at DESC
+        ORDER BY p.our_bestseller DESC,
+                 CASE WHEN p.bestseller_sort_order > 0 THEN p.bestseller_sort_order ELSE 999999 END ASC,
+                 p.created_at DESC,
+                 p.id ASC
         LIMIT ? OFFSET ?";
 $fetchParams = array_merge($params, [$limit, $offset]);
 $products = $database->fetchAll($sql, $fetchParams) ?: [];
@@ -247,6 +260,65 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
             bottom: 20px;
             right: 20px;
             z-index: 9999;
+        }
+        .sort-order-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .sort-order-input {
+            width: 58px;
+            text-align: center;
+            font-weight: 600;
+            padding: 0.25rem 0.3rem;
+            border-radius: 6px;
+        }
+        .sort-order-input::-webkit-inner-spin-button,
+        .sort-order-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .sort-order-input {
+            -moz-appearance: textfield;
+        }
+        .sort-step-stack {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .sort-step-btn {
+            width: 20px;
+            height: 15px;
+            padding: 0;
+            line-height: 1;
+            font-size: 9px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .sort-step-btn:hover:not(:disabled) {
+            background: #f59e0b;
+            color: #fff;
+            border-color: #f59e0b;
+        }
+        .sort-step-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .sort-save-btn {
+            width: 28px;
+            height: 30px;
+            padding: 0;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
     </style>
 </head>
@@ -405,15 +477,20 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                 <strong><?php echo min($offset + $limit, $total_products); ?></strong> of 
                                 <strong><?php echo $total_products; ?></strong> products
                             </span>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="text-muted small">Show:</span>
-                                <select class="form-select form-select-sm" style="width: 75px;" onchange="location.href=this.value;">
-                                    <?php foreach ([10, 15, 25, 50, 100] as $lim): ?>
-                                        <option value="<?php echo buildBestsellerQuery(['limit' => $lim, 'page' => 1]); ?>" <?php echo ($limit == $lim) ? 'selected' : ''; ?>>
-                                            <?php echo $lim; ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="text-muted small d-none d-md-inline">
+                                    <i class="fas fa-arrow-up-short-wide me-1 text-warning"></i>Changing sort order auto-shifts others (1–<?php echo max(1, (int)$stats['bestseller_count']); ?>)
+                                </span>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted small">Show:</span>
+                                    <select class="form-select form-select-sm" style="width: 75px;" onchange="location.href=this.value;">
+                                        <?php foreach ([10, 15, 25, 50, 100] as $lim): ?>
+                                            <option value="<?php echo buildBestsellerQuery(['limit' => $lim, 'page' => 1]); ?>" <?php echo ($limit == $lim) ? 'selected' : ''; ?>>
+                                                <?php echo $lim; ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -421,6 +498,7 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light text-uppercase text-secondary" style="font-size: 0.75rem; letter-spacing: 0.05em;">
                                     <tr>
+                                        <th style="width: 140px;">Sort Order</th>
                                         <th style="width: 70px;">Image</th>
                                         <th>Product Details</th>
                                         <th>Category</th>
@@ -434,7 +512,7 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                 <tbody>
                                     <?php if (empty($products)): ?>
                                         <tr>
-                                            <td colspan="8" class="text-center py-5 text-muted">
+                                            <td colspan="9" class="text-center py-5 text-muted">
                                                 <div class="py-4">
                                                     <i class="fas fa-fire fa-3x text-warning mb-3 opacity-50"></i>
                                                     <h5>No Bestseller Products Found</h5>
@@ -446,12 +524,55 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                             </td>
                                         </tr>
                                     <?php else: ?>
-                                        <?php foreach ($products as $prod): 
+                                        <?php
+                                        $bestsellerTotal = (int)$stats['bestseller_count'];
+                                        foreach ($products as $prod): 
                                             $isBestseller = !empty($prod['our_bestseller']);
+                                            $bsOrder = (int)($prod['bestseller_sort_order'] ?? 0);
                                             $imgUrl = !empty($prod['primary_image']) ? $prod['primary_image'] : 'img/icons/icon-48x48.png';
                                             $stock = (int)($prod['stock_quantity'] ?? $prod['product_quantity'] ?? $prod['stock'] ?? 0);
                                         ?>
-                                            <tr id="row-prod-<?php echo $prod['id']; ?>">
+                                            <tr id="row-prod-<?php echo $prod['id']; ?>" data-product-id="<?php echo $prod['id']; ?>">
+                                                <td class="sort-order-cell-<?php echo $prod['id']; ?>">
+                                                    <?php if ($isBestseller): ?>
+                                                        <div class="sort-order-control">
+                                                            <div class="sort-step-stack">
+                                                                <button type="button"
+                                                                        class="sort-step-btn sort-move-btn"
+                                                                        data-product-id="<?php echo $prod['id']; ?>"
+                                                                        data-target-order="<?php echo max(1, $bsOrder - 1); ?>"
+                                                                        title="Move Up"
+                                                                        <?php echo ($bsOrder <= 1) ? 'disabled' : ''; ?>>
+                                                                    <i class="fas fa-chevron-up"></i>
+                                                                </button>
+                                                                <button type="button"
+                                                                        class="sort-step-btn sort-move-btn"
+                                                                        data-product-id="<?php echo $prod['id']; ?>"
+                                                                        data-target-order="<?php echo min(max(1, $bestsellerTotal), $bsOrder + 1); ?>"
+                                                                        title="Move Down"
+                                                                        <?php echo ($bsOrder >= $bestsellerTotal && $bestsellerTotal > 0) ? 'disabled' : ''; ?>>
+                                                                    <i class="fas fa-chevron-down"></i>
+                                                                </button>
+                                                            </div>
+                                                            <input type="number"
+                                                                   min="1"
+                                                                   max="<?php echo max(1, $bestsellerTotal); ?>"
+                                                                   value="<?php echo $bsOrder > 0 ? $bsOrder : ''; ?>"
+                                                                   class="form-control form-control-sm sort-order-input"
+                                                                   data-product-id="<?php echo $prod['id']; ?>"
+                                                                   data-original-order="<?php echo $bsOrder; ?>"
+                                                                   aria-label="Sort order for <?php echo htmlspecialchars((string)($prod['name'] ?? '')); ?>">
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-outline-warning sort-save-btn"
+                                                                    data-product-id="<?php echo $prod['id']; ?>"
+                                                                    title="Save Order">
+                                                                <i class="fas fa-check"></i>
+                                                            </button>
+                                                        </div>
+                                                    <?php else: ?>
+                                                        <span class="text-muted small">—</span>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td>
                                                     <div class="product-thumb-box cursor-pointer" onclick="showImageModal('<?php echo htmlspecialchars($imgUrl); ?>', '<?php echo htmlspecialchars(addslashes($prod['name'])); ?>')">
                                                         <img src="<?php echo htmlspecialchars($imgUrl); ?>" 
@@ -630,16 +751,86 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
         function showToast(message, isSuccess = true) {
             const toastEl = document.getElementById('liveToast');
             const toastBody = document.getElementById('toastMessage');
+            toastBody.innerHTML = '';
+            const icon = document.createElement('i');
             if (isSuccess) {
-                toastBody.innerHTML = `<i class="fas fa-check-circle text-success me-2"></i> ${message}`;
+                icon.className = 'fas fa-check-circle text-success me-2';
                 toastEl.className = 'toast align-items-center text-white bg-dark border-0';
             } else {
-                toastBody.innerHTML = `<i class="fas fa-exclamation-circle text-danger me-2"></i> ${message}`;
+                icon.className = 'fas fa-exclamation-circle text-danger me-2';
                 toastEl.className = 'toast align-items-center text-white bg-danger border-0';
             }
+            const text = document.createElement('span');
+            text.textContent = message;
+            toastBody.appendChild(icon);
+            toastBody.appendChild(text);
             const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
             toast.show();
         }
+
+        // Bestseller Sort Order AJAX handler
+        function submitBestsellerOrder(productId, targetOrder) {
+            const row = document.getElementById(`row-prod-${productId}`);
+            const parsedOrder = parseInt(targetOrder, 10);
+            if (isNaN(parsedOrder) || parsedOrder < 1) {
+                showToast('Please enter a valid sort order (1 or higher).', false);
+                return;
+            }
+
+            const controls = row ? row.querySelectorAll('.sort-order-control button, .sort-order-control input') : [];
+            controls.forEach(el => el.disabled = true);
+
+            const formData = new FormData();
+            formData.append('action', 'update_bestseller_order');
+            formData.append('product_id', productId);
+            formData.append('sort_order', parsedOrder);
+
+            fetch('besteseller-prodcuts.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message || `Moved to position #${data.position}`);
+                    setTimeout(() => window.location.reload(), 350);
+                } else {
+                    controls.forEach(el => el.disabled = false);
+                    showToast(data.message || 'Failed to update sort order', false);
+                }
+            })
+            .catch(() => {
+                controls.forEach(el => el.disabled = false);
+                showToast('Network error while updating sort order', false);
+            });
+        }
+
+        document.querySelectorAll('.sort-save-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const productId = this.getAttribute('data-product-id');
+                const input = document.querySelector(`.sort-order-input[data-product-id="${productId}"]`);
+                if (!input) return;
+                submitBestsellerOrder(productId, input.value);
+            });
+        });
+
+        document.querySelectorAll('.sort-order-input').forEach(input => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const productId = this.getAttribute('data-product-id');
+                    submitBestsellerOrder(productId, this.value);
+                }
+            });
+        });
+
+        document.querySelectorAll('.sort-move-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const productId = this.getAttribute('data-product-id');
+                const targetOrder = this.getAttribute('data-target-order');
+                submitBestsellerOrder(productId, targetOrder);
+            });
+        });
 
         // Live Toggle AJAX for Bestseller Switch
         document.querySelectorAll('.bestseller-toggle').forEach(toggle => {
@@ -662,11 +853,12 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                         const newStatus = data.is_bestseller;
                         if (newStatus) {
                             label.innerHTML = '<span class="text-warning fw-semibold"><i class="fas fa-fire me-1"></i>Bestseller</span>';
-                            showToast('Product marked as Bestseller');
+                            showToast(`Product marked as Bestseller (#${data.sort_order || '—'})`);
                         } else {
                             label.innerHTML = '<span class="text-muted">Standard</span>';
                             showToast('Product removed from Bestsellers');
                         }
+                        setTimeout(() => window.location.reload(), 500);
                     } else {
                         // revert
                         this.checked = !isChecked;

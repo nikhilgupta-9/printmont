@@ -1016,11 +1016,11 @@ if (empty($sampleCategories)) {
                     <div class="main-tab-bar">
                         <button type="button" class="main-tab-btn active" id="tabHomeBtn" onclick="switchMainTab('home')">
                             <i class="fas fa-home"></i>
-                            <span>1. Home Page Menu Bar (होम पेज मेनू बार)</span>
+                            <span>1. Home Page Menu Bar</span>
                         </button>
                         <button type="button" class="main-tab-btn" id="tabInnerBtn" onclick="switchMainTab('inner')">
                             <i class="fas fa-file-lines"></i>
-                            <span>2. Inner Pages Menu Bar (इनर पेज मेनू बार)</span>
+                            <span>2. Inner Pages Menu Bar</span>
                         </button>
                         <button type="button" class="main-tab-btn" id="tabGlobalBtn" onclick="switchMainTab('global')">
                             <i class="fas fa-sliders"></i>
@@ -1040,7 +1040,7 @@ if (empty($sampleCategories)) {
                                     <span class="badge bg-warning bg-opacity-10 text-warning p-2 rounded-3">
                                         <i class="fas fa-shapes"></i>
                                     </span>
-                                    Home Page Mega Menu &bull; Category Image Appearance (छवि आकार व माप)
+                                    Home Page Mega Menu &bull; Category Image Appearance
                                 </h4>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="badge bg-light text-dark border px-2.5 py-1.5" style="font-size:12px;">
@@ -1055,7 +1055,7 @@ if (empty($sampleCategories)) {
                                     <!-- Shape Selection (3 Interactive Radio Cards) -->
                                     <div class="col-lg-5">
                                         <label class="form-label fw-bold text-dark mb-2 d-flex align-items-center gap-2">
-                                            <i class="fas fa-vector-square text-primary"></i> 1. Select Thumbnail Image Shape (छवि का आकार)
+                                            <i class="fas fa-vector-square text-primary"></i> 1. Select Thumbnail Image Shape
                                         </label>
                                         <p class="text-muted small mb-3">Admin can choose whether the category images on the homepage appear in Circle, Square, or Rounded Square shape.</p>
                                         
@@ -1067,7 +1067,7 @@ if (empty($sampleCategories)) {
                                                     <i class="fas fa-circle"></i>
                                                 </div>
                                                 <div class="flex-grow-1">
-                                                    <strong class="text-dark d-block" style="font-size:13.5px;">Circle (सर्कल / गोल)</strong>
+                                                    <strong class="text-dark d-block" style="font-size:13.5px;">Circle</strong>
                                                     <span class="text-muted small">Border-radius: 50% (Standard Flipkart style circular badge)</span>
                                                 </div>
                                                 <span class="shape-check"><i class="fas fa-check"></i></span>
@@ -1080,7 +1080,7 @@ if (empty($sampleCategories)) {
                                                     <i class="fas fa-square"></i>
                                                 </div>
                                                 <div class="flex-grow-1">
-                                                    <strong class="text-dark d-block" style="font-size:13.5px;">Square (स्क्वायर / चौकोर)</strong>
+                                                    <strong class="text-dark d-block" style="font-size:13.5px;">Square</strong>
                                                     <span class="text-muted small">Border-radius: 0px (Sharp 1:1 square modern photo card)</span>
                                                 </div>
                                                 <span class="shape-check"><i class="fas fa-check"></i></span>
@@ -1093,7 +1093,7 @@ if (empty($sampleCategories)) {
                                                     <i class="fas fa-square-full"></i>
                                                 </div>
                                                 <div class="flex-grow-1">
-                                                    <strong class="text-dark d-block" style="font-size:13.5px;">Rounded Square (राउंडेड स्क्वायर / सॉफ्ट कॉर्नर)</strong>
+                                                    <strong class="text-dark d-block" style="font-size:13.5px;">Rounded Square</strong>
                                                     <span class="text-muted small">Border-radius: 10px (Modern mobile app icon aesthetic)</span>
                                                 </div>
                                                 <span class="shape-check"><i class="fas fa-check"></i></span>
@@ -1104,7 +1104,7 @@ if (empty($sampleCategories)) {
                                     <!-- Size Selection & Presets -->
                                     <div class="col-lg-3 border-start ps-lg-4">
                                         <label class="form-label fw-bold text-dark mb-2 d-flex align-items-center gap-2">
-                                            <i class="fas fa-up-right-and-down-left-from-center text-primary"></i> 2. Select Image Size (छवि का माप)
+                                            <i class="fas fa-up-right-and-down-left-from-center text-primary"></i> 2. Select Image Size
                                         </label>
                                         <p class="text-muted small mb-3">Adjust thumbnail width &amp; height in pixels (36px to 100px).</p>
 
@@ -1147,7 +1147,7 @@ if (empty($sampleCategories)) {
                                     <div class="col-lg-4 border-start ps-lg-4 d-flex flex-column">
                                         <label class="form-label fw-bold text-dark mb-2 d-flex align-items-center justify-content-between">
                                             <span class="d-flex align-items-center gap-2">
-                                                <i class="fas fa-eye text-success"></i> 3. Live Preview (लाइव प्रिव्यू)
+                                                <i class="fas fa-eye text-success"></i> 3. Live Preview
                                             </span>
                                             <span class="badge bg-success bg-opacity-10 text-success fw-bold" style="font-size:10px;">Instant Feedback</span>
                                         </label>
@@ -1210,7 +1210,7 @@ if (empty($sampleCategories)) {
                                     <span class="badge bg-primary bg-opacity-10 text-primary p-2 rounded-3">
                                         <i class="fas fa-desktop"></i>
                                     </span>
-                                    Home Page &bull; Desktop View Layout (डेस्कटॉप व्यू मेनू)
+                                    Home Page &bull; Desktop View Layout
                                 </h4>
                                 <span class="badge bg-primary">Applies to <code>/</code> on Screens &ge; 992px</span>
                             </div>
@@ -1423,7 +1423,7 @@ if (empty($sampleCategories)) {
                                     <span class="badge bg-success bg-opacity-10 text-success p-2 rounded-3">
                                         <i class="fas fa-mobile-alt"></i>
                                     </span>
-                                    Home Page &bull; Mobile View Layout (मोबाइल व्यू मेनू)
+                                    Home Page &bull; Mobile View Layout
                                 </h4>
                                 <span class="badge bg-success">Applies to <code>/</code> on Mobile Devices &lt; 992px</span>
                             </div>
@@ -1635,7 +1635,7 @@ if (empty($sampleCategories)) {
                                     <span class="badge bg-primary bg-opacity-10 text-primary p-2 rounded-3">
                                         <i class="fas fa-desktop"></i>
                                     </span>
-                                    Inner Pages &bull; Desktop View Layout (इनर पेज डेस्कटॉप)
+                                    Inner Pages &bull; Desktop View Layout
                                 </h4>
                                 <span class="badge bg-primary">Applies to Catalog, Categories &amp; Product Details Pages</span>
                             </div>
@@ -1807,7 +1807,7 @@ if (empty($sampleCategories)) {
                                     <span class="badge bg-success bg-opacity-10 text-success p-2 rounded-3">
                                         <i class="fas fa-mobile-alt"></i>
                                     </span>
-                                    Inner Pages &bull; Mobile View Layout (इनर पेज मोबाइल)
+                                    Inner Pages &bull; Mobile View Layout
                                 </h4>
                                 <span class="badge bg-success">Applies to Inner Pages on Mobile (&lt; 992px)</span>
                             </div>

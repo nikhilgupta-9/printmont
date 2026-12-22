@@ -202,11 +202,11 @@ class CategoryController
                  'desktop_menu_url_1','desktop_menu_url_2','desktop_menu_url_3',
                  'desktop_menu_order_1','desktop_menu_order_2','desktop_menu_order_3',
                  'desktop_menu_desc','desktop_menu_desc_status',
-                 'desktop_home_show','desktop_home_design','desktop_home_order','desktop_home_tag','home_featured_product_ids','desktop_bg_color','desktop_bg_image','desktop_image',
+                 'desktop_home_show','desktop_home_design','desktop_home_format','desktop_home_order','desktop_home_tag','home_featured_product_ids','desktop_bg_color','desktop_bg_image','desktop_image',
                  'mobile_topbar_title','mobile_topbar_status','mobile_topbar_order','mobile_menu_view','mobile_menu_design','mobile_sidebar_status','mobile_sidebar_order',
                  'mobile_sidebar_title','mobile_sidebar_image',
                  'mobile_menu_desc','mobile_menu_desc_status',
-                 'mobile_home_show','mobile_home_design','mobile_home_format','mobile_home_order','mobile_bg_color','mobile_bg_image','mobile_image',
+                 'mobile_home_show','mobile_home_design','mobile_home_format','mobile_home_layout','mobile_home_order','mobile_bg_color','mobile_bg_image','mobile_image',
                  'meta_title','meta_keywords','meta_description'];
 
         $intCols = ['parent_id','display_order','is_featured','level',
@@ -245,18 +245,347 @@ class CategoryController
     // Next display_order for a new category: end of the list within its level/parent scope
     public function getNextDisplayOrder($level, $parentId = 0)
     {
+        return $this->getNextOrderForColumn('display_order', $level, $parentId);
+    }
+
+    // Allowed order columns for safe dynamic queries.
+    private function isAllowedOrderColumn(string $column): bool
+    {
+        $allowed = [
+            'display_order',
+            'desktop_menu_order',
+            'desktop_home_order',
+            'mobile_topbar_order',
+            'mobile_sidebar_order',
+            'mobile_home_order',
+        ];
+        return in_array($column, $allowed, true);
+    }
+
+    // Next sequential position (1..N+1) for any category order column.
+    public function getNextOrderForColumn(string $column, int $level, int $parentId = 0): int
+    {
+        if (!$this->isAllowedOrderColumn($column)) {
+            return 1;
+        }
         $level = (int) $level;
         $parentId = (int) $parentId;
+        $scope = ($level === 1) ? "level = 1" : "level = $level AND parent_id = $parentId";
 
-        if ($level == 1) {
-            $sql = "SELECT COALESCE(MAX(display_order), 0) + 1 AS next_order FROM categories WHERE level = 1";
-        } else {
-            $sql = "SELECT COALESCE(MAX(display_order), 0) + 1 AS next_order FROM categories WHERE level = $level AND parent_id = $parentId";
-        }
-
+        $sql = "SELECT COUNT(*) AS cnt, COALESCE(MAX(`$column`), 0) AS max_ord FROM categories WHERE $scope";
         $result = $this->db->query($sql);
         $row = $result ? $result->fetch_assoc() : null;
-        return $row ? (int) $row['next_order'] : 1;
+        if (!$row) {
+            return 1;
+        }
+        return max((int) $row['cnt'], (int) $row['max_ord']) + 1;
+    }
+
+    // Current sibling ordering for UI preview (0s placed at the end using display_order).
+    public function getOrderList(string $column, int $level, int $parentId = 0, int $excludeId = 0): array
+    {
+        if (!$this->isAllowedOrderColumn($column)) {
+            return [];
+        }
+        $level = (int) $level;
+        $parentId = (int) $parentId;
+        $excludeId = (int) $excludeId;
+        $scope = ($level === 1) ? "level = 1" : "level = $level AND parent_id = $parentId";
+        if ($excludeId > 0) {
+            $scope .= " AND id != $excludeId";
+        }
+
+        $sql = "SELECT id, name, `$column` AS sort_order, display_order
+                FROM categories
+                WHERE $scope
+                ORDER BY CASE WHEN `$column` > 0 THEN `$column` ELSE 999999 END ASC, display_order ASC, id ASC";
+        $result = $this->db->query($sql);
+        $rows = [];
+        $pos = 1;
+        if ($result) {
+            while ($r = $result->fetch_assoc()) {
+                $rows[] = [
+                    'id'         => (int) $r['id'],
+                    'name'       => $r['name'],
+                    'sort_order' => (int) $r['sort_order'],
+                    'position'   => $pos++,
+                ];
+            }
+        }
+        return $rows;
+    }
+
+    // Check whether another sibling already holds this exact order value.
+    public function hasOrderCollision(string $column, int $order, int $level, int $parentId = 0, int $excludeId = 0): bool
+    {
+        if (!$this->isAllowedOrderColumn($column) || $order <= 0) {
+            return false;
+        }
+        $level = (int) $level;
+        $parentId = (int) $parentId;
+        $excludeId = (int) $excludeId;
+        $scope = ($level === 1) ? "level = 1" : "level = $level AND parent_id = $parentId";
+
+        $sql = "SELECT id FROM categories WHERE $scope AND `$column` = $order AND id != $excludeId LIMIT 1";
+        $result = $this->db->query($sql);
+        return $result && $result->num_rows > 0;
+    }
+
+    /**
+     * Place $categoryId at 1-based position $desiredOrder within its level/parent scope
+     * and atomically shift/renumber siblings to clean gap-free 1..N values.
+     *
+     * @return int The final clamped 1-based position assigned to $categoryId.
+     */
+    public function reorderField(string $column, int $categoryId, int $desiredOrder, int $level, int $parentId = 0): int
+    {
+        if (!$this->isAllowedOrderColumn($column) || $categoryId <= 0) {
+            return $desiredOrder;
+        }
+
+        $siblings = $this->getOrderList($column, $level, $parentId, $categoryId);
+        $total = count($siblings) + 1;
+
+        // 0 or beyond list length -> append cleanly at the end
+        if ($desiredOrder <= 0 || $desiredOrder > $total) {
+            $targetPos = $total;
+        } else {
+            $targetPos = $desiredOrder;
+        }
+
+        $ordered = array_column($siblings, 'id');
+        array_splice($ordered, $targetPos - 1, 0, [$categoryId]);
+
+        $this->db->begin_transaction();
+        try {
+            $stmt = $this->db->prepare("UPDATE categories SET `$column` = ? WHERE id = ?");
+            if (!$stmt) {
+                throw new Exception("Failed to prepare reorder statement");
+            }
+            foreach ($ordered as $idx => $id) {
+                $pos = $idx + 1;
+                $cid = (int) $id;
+                $stmt->bind_param("ii", $pos, $cid);
+                if (!$stmt->execute()) {
+                    throw new Exception("Failed to update sort order for category #$cid");
+                }
+            }
+            $stmt->close();
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            return $desiredOrder;
+        }
+
+        return $targetPos;
+    }
+
+    // =========================================================================
+    // home_sections Integration (Single source of truth for homepage sort order)
+    // =========================================================================
+
+    public function getHomeSectionsOrderList(string $target, int $excludeCategoryId = 0): array
+    {
+        $target = ($target === 'mobile') ? 'mobile' : 'desktop';
+        $excludeKey = $excludeCategoryId > 0 ? "cat_home_{$target}_{$excludeCategoryId}" : '';
+        $tEsc = $this->db->real_escape_string($target);
+        $sql = "SELECT id, section_key, section_type, label, display_order, status
+                FROM home_sections
+                WHERE page_target = '$tEsc'"
+                . ($excludeKey !== '' ? " AND section_key != '" . $this->db->real_escape_string($excludeKey) . "'" : "")
+                . " ORDER BY display_order ASC, id ASC";
+        $result = $this->db->query($sql);
+        $rows = [];
+        $pos = 1;
+        if ($result) {
+            while ($r = $result->fetch_assoc()) {
+                $rows[] = [
+                    'id'            => (int) $r['id'],
+                    'section_key'   => $r['section_key'],
+                    'section_type'  => $r['section_type'],
+                    'label'         => $r['label'] ?: $r['section_key'],
+                    'display_order' => (int) $r['display_order'],
+                    'status'        => $r['status'],
+                    'position'      => $pos++,
+                ];
+            }
+        }
+        return $rows;
+    }
+
+    public function getNextHomeSectionOrder(string $target): int
+    {
+        return count($this->getHomeSectionsOrderList($target)) + 1;
+    }
+
+    public function getCategoryHomeSectionOrder(int $categoryId, string $target): ?int
+    {
+        $target = ($target === 'mobile') ? 'mobile' : 'desktop';
+        $key = "cat_home_{$target}_{$categoryId}";
+        $stmt = $this->db->prepare("SELECT display_order FROM home_sections WHERE page_target = ? AND section_key = ? LIMIT 1");
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param("ss", $target, $key);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $row ? (int) $row['display_order'] : null;
+    }
+
+    /**
+     * Insert/update this category's layout entry inside `home_sections` and
+     * atomically shift sibling `home_sections.display_order` values into gap-free 1..N.
+     *
+     * @return int|null Final display_order in home_sections, or null if skipped (not shown & no row).
+     */
+    public function syncCategoryToHomeSections(int $categoryId, string $target, array $catRow, int $desiredOrder = 0): ?int
+    {
+        $target = ($target === 'mobile') ? 'mobile' : 'desktop';
+        if ($categoryId <= 0) {
+            return null;
+        }
+
+        $sectionKey = "cat_home_{$target}_{$categoryId}";
+        $isCatActive = (($catRow['status'] ?? 'active') === 'active');
+        $showOnHome = (($catRow["{$target}_home_show"] ?? 'no') === 'yes');
+        $shouldBeActive = $isCatActive && $showOnHome;
+
+        // Check if row already exists in home_sections
+        $find = $this->db->prepare("SELECT id, display_order FROM home_sections WHERE page_target = ? AND section_key = ? LIMIT 1");
+        if (!$find) {
+            return null;
+        }
+        $find->bind_param("ss", $target, $sectionKey);
+        $find->execute();
+        $existing = $find->get_result()->fetch_assoc();
+        $find->close();
+
+        // Don't create noise rows for categories not shown on home
+        if (!$existing && !$shouldBeActive) {
+            return null;
+        }
+
+        $sectionType = 'category_home_section';
+        $apiAction   = 'category_home';
+        $label       = trim((string)($catRow['name'] ?? "Category #$categoryId"));
+        $catIdsStr   = (string) $categoryId;
+        $badgeText   = ($target === 'desktop') ? trim((string)($catRow['desktop_home_tag'] ?? '')) : '';
+        $bgImgUrl    = ($target === 'desktop')
+            ? trim((string)($catRow['desktop_image'] ?? ''))
+            : trim((string)($catRow['mobile_image'] ?? ''));
+
+        if ($target === 'desktop') {
+            $deskDesign = $catRow['desktop_home_design'] ?? '';
+            $deskFormat = $catRow['desktop_home_format'] ?? '3_col';
+            $colsPerRow = ($deskFormat === '3_col') ? 3 : 2;
+            $isSlider   = 0;
+            $prodLimit  = ($deskDesign === 'home_design_1') ? 8 : (($deskDesign === 'home_design_3') ? 3 : 4);
+        } else {
+            $mobLayout  = $catRow['mobile_home_layout'] ?? 'vertical_stack';
+            $colsPerRow = 2;
+            $isSlider   = 0;
+            $prodLimit  = max(1, (int)($catRow['mobile_home_format'] ?? 6));
+        }
+
+        $statusStr = $shouldBeActive ? 'active' : 'inactive';
+
+        $this->db->begin_transaction();
+        try {
+            if ($existing) {
+                $sectionId = (int) $existing['id'];
+                $upd = $this->db->prepare(
+                    "UPDATE home_sections SET
+                     section_type = ?, label = ?, columns_per_row = ?, is_slider = ?,
+                     api_action = ?, category_ids = ?, product_limit = ?, badge_text = ?,
+                     background_image_url = ?, status = ?, updated_at = NOW()
+                     WHERE id = ?"
+                );
+                if (!$upd) {
+                    throw new Exception("Failed to prepare home_sections update");
+                }
+                $upd->bind_param(
+                    "ssiississsi",
+                    $sectionType, $label, $colsPerRow, $isSlider,
+                    $apiAction, $catIdsStr, $prodLimit, $badgeText,
+                    $bgImgUrl, $statusStr, $sectionId
+                );
+                if (!$upd->execute()) {
+                    throw new Exception("Failed to update home_sections row");
+                }
+                $upd->close();
+                $fallbackOrder = (int) $existing['display_order'];
+            } else {
+                $fallbackOrder = 0;
+                $ins = $this->db->prepare(
+                    "INSERT INTO home_sections
+                     (page_target, section_type, section_key, label, columns_per_row, is_slider,
+                      api_action, category_ids, product_limit, badge_text, background_image_url, display_order, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                );
+                if (!$ins) {
+                    throw new Exception("Failed to prepare home_sections insert");
+                }
+                $tempOrder = 99999;
+                $ins->bind_param(
+                    "ssssiississis",
+                    $target, $sectionType, $sectionKey, $label, $colsPerRow, $isSlider,
+                    $apiAction, $catIdsStr, $prodLimit, $badgeText, $bgImgUrl, $tempOrder, $statusStr
+                );
+                if (!$ins->execute()) {
+                    throw new Exception("Failed to insert home_sections row");
+                }
+                $sectionId = (int) $ins->insert_id;
+                $ins->close();
+            }
+
+            // Reorder all home_sections for this page_target into gap-free 1..N
+            $targetPos = $desiredOrder > 0 ? $desiredOrder : $fallbackOrder;
+            $tEsc = $this->db->real_escape_string($target);
+            $res = $this->db->query(
+                "SELECT id FROM home_sections
+                 WHERE page_target = '$tEsc' AND id != $sectionId
+                 ORDER BY display_order ASC, id ASC"
+            );
+            $otherIds = [];
+            if ($res) {
+                while ($r = $res->fetch_assoc()) {
+                    $otherIds[] = (int) $r['id'];
+                }
+            }
+            $total = count($otherIds) + 1;
+            $clampedPos = ($targetPos <= 0 || $targetPos > $total) ? $total : $targetPos;
+
+            array_splice($otherIds, $clampedPos - 1, 0, [$sectionId]);
+
+            $ordStmt = $this->db->prepare("UPDATE home_sections SET display_order = ? WHERE id = ?");
+            if (!$ordStmt) {
+                throw new Exception("Failed to prepare home_sections reorder");
+            }
+            foreach ($otherIds as $idx => $sid) {
+                $pos = $idx + 1;
+                $ordStmt->bind_param("ii", $pos, $sid);
+                if (!$ordStmt->execute()) {
+                    throw new Exception("Failed to reorder home_sections #$sid");
+                }
+            }
+            $ordStmt->close();
+
+            // Mirror final display_order back onto categories.*_home_order
+            $catCol = ($target === 'mobile') ? 'mobile_home_order' : 'desktop_home_order';
+            $catUpd = $this->db->prepare("UPDATE categories SET `$catCol` = ? WHERE id = ?");
+            if ($catUpd) {
+                $catUpd->bind_param("ii", $clampedPos, $categoryId);
+                $catUpd->execute();
+                $catUpd->close();
+            }
+
+            $this->db->commit();
+            return $clampedPos;
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            return null;
+        }
     }
 
 }

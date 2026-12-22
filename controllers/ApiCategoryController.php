@@ -97,8 +97,9 @@ class ApiCategoryController {
             'name'          => $c['name'],
             'slug'          => $c['slug'],
             'description'   => $c['description'],
-            'level'         => (int) $c['level'],
-            'parent_id'     => (int) $c['parent_id'],
+            'level'              => (int) $c['level'],
+            'inner_content_type' => ((int) $c['level'] === 1 ? 'subcategories' : ((int) $c['level'] === 2 ? 'subsubcategories' : 'products')),
+            'parent_id'          => (int) $c['parent_id'],
             'status'        => $c['status'],
             'display_order' => (int) $c['display_order'],
             'is_featured'   => (bool) $c['is_featured'],
@@ -116,6 +117,8 @@ class ApiCategoryController {
                 'image'               => $img($c['desktop_menu_image'] ?? ''),
                 'home_show'           => ($c['desktop_home_show'] ?? 'no') === 'yes',
                 'home_design'         => $c['desktop_home_design'] ?? '',
+                'home_format'         => $c['desktop_home_format'] ?? '3_col',
+                'home_image_position' => $this->imagePosition($c['desktop_home_format'] ?? ''),
                 'home_order'          => (int) ($c['desktop_home_order'] ?? 0),
                 'home_tag'            => $c['desktop_home_tag'] ?? '',
                 'bg_color'            => $c['desktop_bg_color'] ?? '',
@@ -136,6 +139,7 @@ class ApiCategoryController {
                 'home_show'           => ($c['mobile_home_show'] ?? 'no') === 'yes',
                 'home_design'         => $c['mobile_home_design'] ?? '',
                 'home_format'         => $c['mobile_home_format'] ?? '4',
+                'home_layout'         => $c['mobile_home_layout'] ?? 'vertical_stack',
                 'home_order'          => (int) ($c['mobile_home_order'] ?? 0),
                 'bg_color'            => $c['mobile_bg_color'] ?? '',
                 'bg_image'            => $img($c['mobile_bg_image'] ?? ''),
@@ -172,6 +176,12 @@ class ApiCategoryController {
         header('Access-Control-Allow-Origin: *');
         header('Access-Control-Allow-Methods: GET, OPTIONS');
         header('Access-Control-Allow-Headers: Content-Type, Authorization');
+    }
+
+    private function imagePosition(string $format): ?string {
+        if ($format === 'banner_left' || $format === '2_col_banner_left' || $format === 'left') return 'left';
+        if ($format === 'banner_right' || $format === '2_col_banner_right' || $format === 'right') return 'right';
+        return null;
     }
 
     private function baseUrl(): string {

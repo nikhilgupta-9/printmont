@@ -18,7 +18,7 @@ class ProductModel
         'price', 'regular_price', 'offer_price', 'discount_price', 'sort_order',
         'stock_quantity', 'product_quantity', 'out_of_stock_status', 'minimum_quantity',
         'bulk_price_variance', 'sku', 'status', 'featured',
-        'top_selection', 'our_bestseller', 'top_rated', 'top_deal_by_categories', 'top_deal', 'view_count',
+        'top_selection', 'our_bestseller', 'bestseller_sort_order', 'top_rated', 'top_deal_by_categories', 'top_deal', 'view_count',
         // SEO
         'meta_title', 'meta_keywords', 'meta_description',
         // Visibility / Status toggles
@@ -330,17 +330,140 @@ class ProductModel
 
     public function toggleBestseller($productId)
     {
-        return $this->db->execute("UPDATE products SET our_bestseller = NOT our_bestseller, updated_at = NOW() WHERE id = ?", [$productId]);
+        $product = $this->db->fetch("SELECT id, our_bestseller FROM products WHERE id = ?", [(int)$productId]);
+        if (!$product) {
+            return false;
+        }
+        $newStatus = empty($product['our_bestseller']) ? 1 : 0;
+        return $this->setBestsellerStatus((int)$productId, $newStatus);
     }
 
     public function setBestsellerStatus($productId, $status)
     {
-        return $this->db->execute("UPDATE products SET our_bestseller = ?, updated_at = NOW() WHERE id = ?", [$status, $productId]);
+        $productId = (int)$productId;
+        $status = $status ? 1 : 0;
+
+        $this->db->beginTransaction();
+        try {
+            if ($status === 1) {
+                $existing = $this->db->fetch("SELECT bestseller_sort_order FROM products WHERE id = ?", [$productId]);
+                if (!$existing) {
+                    $this->db->rollback();
+                    return false;
+                }
+                $currentOrder = (int)($existing['bestseller_sort_order'] ?? 0);
+                if ($currentOrder <= 0) {
+                    $maxRow = $this->db->fetch("SELECT COALESCE(MAX(bestseller_sort_order), 0) AS max_order FROM products WHERE our_bestseller = 1");
+                    $currentOrder = (int)($maxRow['max_order'] ?? 0) + 1;
+                }
+                $this->db->execute(
+                    "UPDATE products SET our_bestseller = 1, bestseller_sort_order = ?, updated_at = NOW() WHERE id = ?",
+                    [$currentOrder, $productId]
+                );
+            } else {
+                $this->db->execute(
+                    "UPDATE products SET our_bestseller = 0, bestseller_sort_order = 0, updated_at = NOW() WHERE id = ?",
+                    [$productId]
+                );
+            }
+
+            $this->reindexBestsellers();
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+    }
+
+    private function reindexBestsellers()
+    {
+        $rows = $this->db->fetchAll(
+            "SELECT id, bestseller_sort_order FROM products
+             WHERE our_bestseller = 1
+             ORDER BY CASE WHEN bestseller_sort_order > 0 THEN bestseller_sort_order ELSE 999999 END ASC,
+                      created_at DESC, id ASC"
+        );
+        $pos = 1;
+        foreach ($rows as $row) {
+            if ((int)$row['bestseller_sort_order'] !== $pos) {
+                $this->db->execute(
+                    "UPDATE products SET bestseller_sort_order = ? WHERE id = ?",
+                    [$pos, (int)$row['id']]
+                );
+            }
+            $pos++;
+        }
+        return count($rows);
+    }
+
+    public function reorderBestseller($productId, $desiredOrder)
+    {
+        $productId = (int)$productId;
+        $desiredOrder = (int)$desiredOrder;
+
+        $product = $this->db->fetch("SELECT id, our_bestseller FROM products WHERE id = ?", [$productId]);
+        if (!$product) {
+            throw new Exception("Product not found.");
+        }
+        if (empty($product['our_bestseller'])) {
+            throw new Exception("Only bestseller products can be reordered.");
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $rows = $this->db->fetchAll(
+                "SELECT id, bestseller_sort_order FROM products
+                 WHERE our_bestseller = 1 AND id != ?
+                 ORDER BY CASE WHEN bestseller_sort_order > 0 THEN bestseller_sort_order ELSE 999999 END ASC,
+                          created_at DESC, id ASC",
+                [$productId]
+            );
+
+            $orderedIds = array_map(fn($r) => (int)$r['id'], $rows);
+            $currentMap = [];
+            foreach ($rows as $r) {
+                $currentMap[(int)$r['id']] = (int)$r['bestseller_sort_order'];
+            }
+            $orig = $this->db->fetch("SELECT bestseller_sort_order FROM products WHERE id = ?", [$productId]);
+            $currentMap[$productId] = (int)($orig['bestseller_sort_order'] ?? 0);
+
+            $total = count($orderedIds) + 1;
+            $position = ($desiredOrder <= 0 || $desiredOrder > $total) ? $total : $desiredOrder;
+
+            array_splice($orderedIds, $position - 1, 0, [$productId]);
+
+            foreach ($orderedIds as $idx => $id) {
+                $newOrder = $idx + 1;
+                if (($currentMap[$id] ?? 0) !== $newOrder) {
+                    $this->db->execute(
+                        "UPDATE products SET bestseller_sort_order = ?, updated_at = NOW() WHERE id = ?",
+                        [$newOrder, $id]
+                    );
+                }
+            }
+
+            $this->db->commit();
+            return [
+                'position' => $position,
+                'total'    => $total,
+            ];
+        } catch (Exception $e) {
+            $this->db->rollback();
+            throw $e;
+        }
     }
 
     public function getBestsellerProducts()
     {
-        $products = $this->db->fetchAll("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.our_bestseller = 1 AND p.status = 'active' ORDER BY p.created_at DESC");
+        $products = $this->db->fetchAll(
+            "SELECT p.*, c.name as category_name
+             FROM products p
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.our_bestseller = 1 AND p.status = 'active'
+             ORDER BY CASE WHEN p.bestseller_sort_order > 0 THEN p.bestseller_sort_order ELSE 999999 END ASC,
+                      p.created_at DESC, p.id ASC"
+        );
         foreach ($products as &$product) {
             $product['images'] = $this->getProductImages($product['id']);
         }

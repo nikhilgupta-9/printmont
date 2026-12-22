@@ -153,10 +153,19 @@ function pmImgSrc($path) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
     <script src="js/settings.js"></script>
     <style>
         body { opacity: 1 !important; }
+        :root { --pm-primary: #0A54A0; --pm-primary-dark: #08427D; --pm-primary-light: #EAF2FA; }
+        .ql-toolbar.ql-snow { border-radius: 6px 6px 0 0; border-color: #ced4da; }
+        .ql-container.ql-snow { border-radius: 0 0 6px 6px; border-color: #ced4da; font: inherit; }
+        .ql-editor { min-height: 140px; }
+        .ql-snow .ql-picker.ql-expanded .ql-picker-options { z-index: 20; }
+        .ql-snow .ql-stroke { stroke: var(--pm-primary); }
+        .ql-snow .ql-fill { fill: var(--pm-primary); }
+        .ql-snow .ql-picker { color: var(--pm-primary); }
 
         /* ── Sticky Quick Navigation Bar ── */
         .product-sticky-header {
@@ -200,15 +209,15 @@ function pmImgSrc($path) {
         }
         .quick-pill:hover {
             background: #e9ecef;
-            color: #0d6efd;
+            color: #0A54A0;
             text-decoration: none;
         }
         .quick-pill.active {
-            background: #0d6efd !important;
+            background: #0A54A0 !important;
             color: #ffffff !important;
-            border-color: #0d6efd !important;
+            border-color: #0A54A0 !important;
             font-weight: 600;
-            box-shadow: 0 2px 6px rgba(13, 110, 253, 0.35);
+            box-shadow: 0 2px 6px rgba(10, 84, 160, 0.28);
         }
         .quick-pill .pill-num {
             width: 18px;
@@ -272,7 +281,7 @@ function pmImgSrc($path) {
             transition: all 0.2s;
         }
         .product-section-card:focus-within .product-section-badge {
-            background: #0d6efd;
+            background: #0A54A0;
             color: #fff;
         }
         .product-section-body {
@@ -321,7 +330,7 @@ function pmImgSrc($path) {
             position: relative;
             background: #fafafa;
         }
-        .upload-zone:hover, .upload-zone.dragover { border-color: #0d6efd; background: #f0f4ff; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #0A54A0; background: #EAF2FA; }
         .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
         .upload-zone-icon { font-size: 32px; color: #adb5bd; margin-bottom: 6px; }
         .upload-zone p { margin: 0; color: #6c757d; font-size: 13px; }
@@ -380,18 +389,18 @@ function pmImgSrc($path) {
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background: #0d6efd;
+            background: #0A54A0;
             color: #fff;
             border: none;
             display: none;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.35);
+            box-shadow: 0 4px 12px rgba(10, 84, 160, 0.28);
             cursor: pointer;
             transition: transform 0.2s, background 0.2s;
         }
         .btn-back-to-top:hover {
-            background: #0b5ed7;
+            background: #08427D;
             transform: translateY(-2px);
             color: #fff;
         }
@@ -411,11 +420,25 @@ function pmImgSrc($path) {
         .kv-preview .kv-chip:first-child { background: #5b2a86; border-color: #5b2a86; color: #fff; }
         .kv-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
         @media (max-width: 767px) { .kv-row { grid-template-columns: 1fr; } .kv-tools { flex-direction: row; justify-content: space-between; align-items: center; } }
+        @media (max-width: 767.98px) {
+            .product-sticky-header { top: 52px; padding: 10px 12px; margin-bottom: 14px; }
+            .product-sticky-header > .d-flex { align-items: flex-start !important; flex-direction: column; gap: 10px; }
+            .product-sticky-header > .d-flex > .d-flex { width: 100%; margin-left: 0 !important; flex-wrap: wrap; }
+            .product-sticky-header > .d-flex > .d-flex .btn { flex: 1 1 auto; }
+            .section-quick-pills { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+            .section-quick-pills .quick-pill { flex: 0 0 auto; }
+            .product-section-header { align-items: flex-start; gap: 10px; padding: 12px; }
+            .product-section-body { padding: 16px 12px; }
+            .product-bottom-bar { padding: 10px 12px; flex-wrap: wrap; }
+            .product-bottom-bar .btn { flex: 1 1 auto; }
+            .ql-toolbar.ql-snow .ql-formats { margin-right: 8px; }
+            .ql-editor { min-height: 120px; }
+        }
 
         /* ── Customization library picker (section 7) ── */
         .custom-library-list { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow-y: auto; padding-right: 4px; }
         .cl-card { border: 1px solid #dee2e6; border-radius: 8px; background: #fff; }
-        .cl-card.is-on { border-color: #3b7ddd; box-shadow: 0 0 0 1px #3b7ddd inset; }
+        .cl-card.is-on { border-color: #0A54A0; box-shadow: 0 0 0 1px #0A54A0 inset; }
         .cl-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
         .cl-head .cl-use { width: 18px; height: 18px; margin: 0; cursor: pointer; flex-shrink: 0; }
         .cl-name { font-weight: 600; flex: 1; min-width: 0; cursor: pointer; margin: 0; }
@@ -2628,16 +2651,37 @@ function prefillProductForm(p) {
 }
 
 // ─── CKEditor & Form Init ───────────────────────────────────────────────────
-function initCKEditors() {
-    if (typeof CKEDITOR === 'undefined') return;
+const productRichEditors = {};
+function initRichTextEditors() {
+    if (typeof Quill === 'undefined') return;
     ['description', 'long_description', 'instructions', 'delivery_info'].forEach(id => {
         const el = document.getElementById(id);
-        if (el && !CKEDITOR.instances[id]) {
-            try {
-                CKEDITOR.replace(id);
-            } catch (e) {
-                console.warn('CKEditor init warning for ' + id, e);
-            }
+        if (!el || productRichEditors[id]) return;
+        const editorHost = document.createElement('div');
+        editorHost.className = 'product-rich-editor';
+        editorHost.id = id + '_editor';
+        el.insertAdjacentElement('afterend', editorHost);
+        el.classList.add('d-none');
+        const editor = new Quill(editorHost, {
+            theme: 'snow',
+            modules: { toolbar: [
+                [{ header: [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ list: 'ordered' }, { list: 'bullet' }],
+                ['link', 'blockquote', 'clean']
+            ] }
+        });
+        if (el.value.trim()) editor.clipboard.dangerouslyPasteHTML(el.value);
+        productRichEditors[id] = editor;
+    });
+}
+
+function syncRichTextEditors() {
+    Object.keys(productRichEditors).forEach(id => {
+        const textarea = document.getElementById(id);
+        if (textarea) {
+            const editor = productRichEditors[id];
+            textarea.value = editor.getText().trim() ? editor.root.innerHTML : '';
         }
     });
 }
@@ -2647,7 +2691,7 @@ function initAddProductPage() {
     // Fill the form before CKEditor takes over the textareas
     if (EDIT_PRODUCT) prefillProductForm(EDIT_PRODUCT);
     if (!document.querySelector('#customKvList .kv-row')) addKvRow();
-    initCKEditors();
+    initRichTextEditors();
 
     // Populate live summary initially
     populateSummary();
@@ -2671,14 +2715,8 @@ function initAddProductPage() {
             serializeCustomOptions();
             serializeAttrKvRows();
 
-            // 1. Sync CKEditors
-            if (typeof CKEDITOR !== 'undefined') {
-                for (const instanceName in CKEDITOR.instances) {
-                    if (CKEDITOR.instances[instanceName]) {
-                        CKEDITOR.instances[instanceName].updateElement();
-                    }
-                }
-            }
+            // 1. Sync rich text fields before validation and submission.
+            syncRichTextEditors();
 
             // 2. Draft submission handling
             if (e.submitter && e.submitter.value === 'draft') {

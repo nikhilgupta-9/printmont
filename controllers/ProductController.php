@@ -1544,18 +1544,34 @@ class ProductController
             $result = $this->productModel->toggleBestseller($productId);
 
             if ($result) {
-                // Get updated product to return current status
+                // Get updated product to return current status and sort order
                 $product = $this->productModel->getProductById($productId);
                 return [
                     'success' => true,
                     'message' => 'Bestseller status updated successfully',
-                    'is_bestseller' => $product['our_bestseller']
+                    'is_bestseller' => (int)($product['our_bestseller'] ?? 0),
+                    'sort_order' => (int)($product['bestseller_sort_order'] ?? 0),
                 ];
             } else {
                 throw new Exception("Failed to update bestseller status");
             }
         } catch (Exception $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+            return ['success' => false, 'message' => $e->getMessage(), 'error' => $e->getMessage()];
+        }
+    }
+
+    public function reorderBestseller($productId, $desiredOrder)
+    {
+        try {
+            $result = $this->productModel->reorderBestseller((int)$productId, (int)$desiredOrder);
+            return [
+                'success'  => true,
+                'position' => $result['position'],
+                'total'    => $result['total'],
+                'message'  => "Bestseller moved to position #{$result['position']} of {$result['total']}",
+            ];
+        } catch (Exception $e) {
+            return ['success' => false, 'message' => $e->getMessage(), 'error' => $e->getMessage()];
         }
     }
 

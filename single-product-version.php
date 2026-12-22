@@ -1,18 +1,16 @@
 <?php
 ob_start();
-if (session_status() == PHP_SESSION_NONE) {
+if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-require_once(__DIR__ . '/config/database.php');
-require_once(__DIR__ . '/controllers/AuthController.php');
-require_once(__DIR__ . '/controllers/ProductController.php');
-require_once(__DIR__ . '/controllers/CategoryController.php');
+require_once __DIR__ . '/config/constants.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/controllers/AuthController.php';
+require_once __DIR__ . '/controllers/ProductController.php';
 
-// Create database connection
 $database = new Database();
 $db = $database->getConnection();
 
-// Auth check
 $auth = new AuthController($db);
 if (!$auth->isLoggedIn()) {
     header('Location: index.php');
@@ -20,13 +18,21 @@ if (!$auth->isLoggedIn()) {
 }
 
 $productController = new ProductController($db);
-$categoryController = new CategoryController($db);
 
-$productId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$productId   = isset($_GET['id']) && is_numeric($_GET['id']) ? (int)$_GET['id'] : 0;
+$productSlug = trim($_GET['slug'] ?? '');
 
-// If no ID supplied (e.g. clicked from sidebar), pick the first active product
+if ($productId <= 0 && $productSlug !== '') {
+    $found = $database->fetch("SELECT id FROM products WHERE product_slug = ? LIMIT 1", [$productSlug]);
+    if ($found) {
+        $productId = (int)$found['id'];
+    }
+}
+
+// Default to the latest active product when neither id nor slug is supplied
 if ($productId <= 0) {
-    $firstProd = $database->fetch("SELECT id FROM products ORDER BY id DESC LIMIT 1");
+    $firstProd = $database->fetch("SELECT id FROM products WHERE status = 'active' ORDER BY id DESC LIMIT 1")
+        ?: $database->fetch("SELECT id FROM products ORDER BY id DESC LIMIT 1");
     if ($firstProd) {
         $productId = (int)$firstProd['id'];
     }
@@ -34,19 +40,14 @@ if ($productId <= 0) {
 
 $product = $productId > 0 ? $productController->getProductById($productId) : null;
 
-// Get all products for quick switcher dropdown
-$allProductsList = $database->fetchAll("SELECT id, name, sku FROM products ORDER BY name ASC LIMIT 100") ?: [];
+// Load ALL products for the quick switcher (previously truncated at LIMIT 100)
+$allProductsList = $database->fetchAll("SELECT id, name, sku, product_slug, status FROM products ORDER BY name ASC") ?: [];
 
-// Get product images
-$images = [];
-if ($product) {
-    $images = $database->fetchAll("SELECT * FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, display_order ASC", [$productId]) ?: [];
-    if (empty($images) && !empty($product['thumbnail_image'])) {
-        $images[] = ['image_url' => $product['thumbnail_image'], 'is_primary' => 1];
-    }
-}
+$slug = $product ? trim((string)($product['product_slug'] ?? '')) : '';
+$frontendBase = rtrim(FRONTEND_URL, '/');
+$liveProductUrl = $slug !== '' ? ($frontendBase . '/product/' . rawurlencode($slug)) : '';
+$status = strtolower((string)($product['status'] ?? 'active'));
 
-// Check for messages
 $success_message = $_SESSION['success_message'] ?? '';
 $error_message = $_SESSION['error_message'] ?? '';
 unset($_SESSION['success_message'], $_SESSION['error_message']);
@@ -57,342 +58,318 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <link rel="shortcut icon" href="img/icons/icon-48x48.png" />
-    <title><?php echo $product ? htmlspecialchars($product['name']) : 'Single Product Preview'; ?> | Printmont Admin</title>
+    <link rel="shortcut icon" href="favicon.png" />
+    <title><?php echo $product ? htmlspecialchars($product['name']) : 'Single Product Preview'; ?> | Live Frontend Preview</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="js/settings.js"></script>
     <style>
-        body { opacity: 0; }
-        .main-gallery-frame {
-            background: #f8fafc;
+        body { opacity: 1 !important; font-family: 'Inter', sans-serif; background: #f4f6f9; }
+        .preview-toolbar {
+            background: #fff;
             border: 1px solid #e2e8f0;
             border-radius: 12px;
-            padding: 1.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 380px;
-            max-height: 480px;
-            overflow: hidden;
-            position: relative;
+            padding: 12px 16px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
-        .main-gallery-frame img {
-            max-width: 100%;
-            max-height: 420px;
-            object-fit: contain;
-            transition: transform 0.3s ease;
-        }
-        .thumbnail-strip {
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
-            padding-bottom: 6px;
-        }
-        .thumb-preview-card {
-            width: 70px;
-            height: 70px;
-            border-radius: 8px;
-            border: 2px solid #e2e8f0;
-            background: #fff;
-            padding: 4px;
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: all 0.2s;
-        }
-        .thumb-preview-card.active, .thumb-preview-card:hover {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-        }
-        .thumb-preview-card img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-        .spec-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 0.6rem 0;
-            border-bottom: 1px dashed #e2e8f0;
-            font-size: 0.9rem;
-        }
-        .spec-item:last-child {
-            border-bottom: none;
-        }
-        .badge-pill-soft {
-            padding: 0.35rem 0.75rem;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-        }
-        .price-hero {
+        .url-bar {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+        }
+        .url-bar .url-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+        .preview-stage {
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 760px;
+            position: relative;
+            overflow-x: auto;
+        }
+        .iframe-shell {
+            width: 100%;
+            height: 78vh;
+            min-height: 720px;
+            background: #fff;
             border-radius: 10px;
-            padding: 1.25rem;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+            overflow: hidden;
+            position: relative;
+            transition: width 0.25s ease;
+        }
+        .iframe-shell.vp-desktop { width: 100%; }
+        .iframe-shell.vp-tablet  { width: 768px; max-width: 100%; }
+        .iframe-shell.vp-mobile  { width: 390px; max-width: 100%; }
+        .iframe-shell iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+            background: #fff;
+        }
+        .iframe-loader {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.92);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            z-index: 5;
+            transition: opacity 0.2s ease;
+        }
+        .iframe-loader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .switcher-wrap {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
         }
     </style>
 </head>
 <body data-theme="default" data-layout="fluid" data-sidebar-position="left" data-sidebar-layout="default">
-    <div class="wrapper">
-        <?php include_once "includes/side-navbar.php"; ?>
-        <div class="main">
-            <?php include_once "includes/top-navbar.php"; ?>
-            
-            <main class="content">
-                <div class="container-fluid p-0">
-                    
-                    <!-- Header Bar -->
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                        <div>
-                            <h1 class="h3 mb-1 text-gray-800"><strong>Single Product</strong> Preview</h1>
-                            <nav aria-label="breadcrumb">
-                                <ol class="breadcrumb mb-0" style="font-size: 0.85rem;">
-                                    <li class="breadcrumb-item"><a href="dashboard.php">Dashboard</a></li>
-                                    <li class="breadcrumb-item"><a href="view-products.php">Products</a></li>
-                                    <li class="breadcrumb-item active"><?php echo $product ? htmlspecialchars($product['name']) : 'Preview'; ?></li>
-                                </ol>
-                            </nav>
-                        </div>
+<div class="wrapper">
+    <?php include_once "includes/side-navbar.php"; ?>
+    <div class="main">
+        <?php include_once "includes/top-navbar.php"; ?>
 
-                        <!-- Actions & Quick Switcher -->
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <div class="d-flex align-items-center">
-                                <select class="form-select form-select-sm" style="max-width: 250px;" onchange="if(this.value) location.href='single-product-version.php?id=' + this.value;">
-                                    <option value="">Switch Product...</option>
-                                    <?php foreach ($allProductsList as $pItem): ?>
-                                        <option value="<?php echo $pItem['id']; ?>" <?php echo ($productId == $pItem['id']) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars(mb_strimwidth($pItem['name'], 0, 30, '...')); ?> (SKU: <?php echo htmlspecialchars($pItem['sku'] ?: 'N/A'); ?>)
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+        <main class="content">
+            <div class="container-fluid p-0">
 
-                            <a href="view-products.php" class="btn btn-outline-secondary btn-sm">
-                                <i class="fas fa-list me-1"></i> All Products
-                            </a>
+                <!-- Header -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-primary">Live Storefront Preview</span>
                             <?php if ($product): ?>
-                                <a href="edit-product.php?id=<?php echo $product['id']; ?>" class="btn btn-primary btn-sm">
-                                    <i class="fas fa-pen me-1"></i> Edit Product
-                                </a>
+                                <span class="badge <?php echo $status === 'active' ? 'bg-success' : 'bg-warning text-dark'; ?>">
+                                    <?php echo strtoupper(htmlspecialchars($status)); ?>
+                                </span>
+                                <span class="badge bg-light text-dark border">ID #<?php echo (int)$product['id']; ?></span>
                             <?php endif; ?>
                         </div>
+                        <h2 class="h3 fw-bold mb-0"><?php echo $product ? htmlspecialchars($product['name']) : 'Single Product Preview'; ?></h2>
                     </div>
 
-                    <?php if (!$product): ?>
-                        <div class="card p-5 text-center">
-                            <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
-                            <h4>No Product Found</h4>
-                            <p class="text-muted">Please add products or select a valid product from the list.</p>
-                            <div>
-                                <a href="product.php" class="btn btn-primary">Add New Product</a>
-                            </div>
-                        </div>
-                    <?php else: 
-                        $primaryImg = !empty($images[0]['image_url']) ? $images[0]['image_url'] : 'img/icons/icon-48x48.png';
-                        $price = (float)$product['price'];
-                        $discountPrice = (float)($product['discount_price'] ?? 0);
-                        $finalPrice = ($discountPrice > 0) ? $discountPrice : $price;
-                        $hasDiscount = ($discountPrice > 0 && $discountPrice < $price);
-                        $discountPercent = $hasDiscount ? round((($price - $discountPrice) / $price) * 100) : 0;
-                        $stock = (int)($product['stock_quantity'] ?? $product['product_quantity'] ?? $product['stock'] ?? 0);
-                    ?>
-                        <div class="row g-4">
-                            <!-- Left: Gallery Section -->
-                            <div class="col-lg-5">
-                                <div class="card border-0 shadow-sm">
-                                    <div class="card-body p-3">
-                                        <div class="main-gallery-frame mb-3">
-                                            <img id="mainProductImg" src="<?php echo htmlspecialchars($primaryImg); ?>" 
-                                                 alt="<?php echo htmlspecialchars($product['name']); ?>"
-                                                 onerror="this.src='img/icons/icon-48x48.png'">
-                                        </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="view-products.php" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-list me-1"></i> All Products
+                        </a>
+                        <?php if ($product): ?>
+                            <a href="product.php?id=<?php echo (int)$product['id']; ?>" class="btn btn-primary btn-sm">
+                                <i class="fas fa-pen me-1"></i> Edit Product
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($liveProductUrl): ?>
+                            <a href="<?php echo htmlspecialchars($liveProductUrl); ?>" target="_blank" rel="noopener" class="btn btn-success btn-sm">
+                                <i class="fas fa-external-link-alt me-1"></i> Open Live Page
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
 
-                                        <!-- Thumbnails Strip -->
-                                        <?php if (!empty($images) && count($images) > 1): ?>
-                                            <div class="thumbnail-strip">
-                                                <?php foreach ($images as $idx => $img): ?>
-                                                    <div class="thumb-preview-card <?php echo $idx === 0 ? 'active' : ''; ?>" 
-                                                         onclick="switchMainImage(this, '<?php echo htmlspecialchars($img['image_url']); ?>')">
-                                                        <img src="<?php echo htmlspecialchars($img['image_url']); ?>" alt="Thumbnail">
-                                                    </div>
-                                                <?php endforeach; ?>
-                                            </div>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
+                <?php if ($success_message): ?>
+                    <div class="alert alert-success alert-dismissible fade show"><?php echo htmlspecialchars($success_message); ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                <?php endif; ?>
+                <?php if ($error_message): ?>
+                    <div class="alert alert-danger alert-dismissible fade show"><?php echo htmlspecialchars($error_message); ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                <?php endif; ?>
 
-                                <!-- Highlights / Flags Card -->
-                                <div class="card border-0 shadow-sm mt-3">
-                                    <div class="card-body p-3">
-                                        <h6 class="fw-bold mb-3 text-secondary text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em;">Catalog Flags</h6>
-                                        <div class="d-flex flex-wrap gap-2">
-                                            <?php if (!empty($product['our_bestseller'])): ?>
-                                                <span class="badge-pill-soft" style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a;">
-                                                    <i class="fas fa-fire"></i> Bestseller Product
-                                                </span>
-                                            <?php endif; ?>
+                <?php if (!$product): ?>
+                    <div class="card p-5 text-center border-0 shadow-sm">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                        <h4>No Product Found</h4>
+                        <p class="text-muted">Please add a product or pick one from All Products.</p>
+                        <div><a href="product.php" class="btn btn-primary">Add New Product</a></div>
+                    </div>
+                <?php else: ?>
 
-                                            <?php if (!empty($product['top_selection'])): ?>
-                                                <span class="badge-pill-soft" style="background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;">
-                                                    <i class="fas fa-crown"></i> Top Selection
-                                                </span>
-                                            <?php endif; ?>
-
-                                            <?php if (!empty($product['featured'])): ?>
-                                                <span class="badge-pill-soft" style="background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8;">
-                                                    <i class="fas fa-star"></i> Featured
-                                                </span>
-                                            <?php endif; ?>
-
-                                            <?php if ($product['status'] === 'active'): ?>
-                                                <span class="badge-pill-soft" style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;">
-                                                    <i class="fas fa-circle-check"></i> Active in Store
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="badge-pill-soft" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;">
-                                                    <i class="fas fa-circle-xmark"></i> <?php echo ucfirst($product['status']); ?>
-                                                </span>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Right: Product Information -->
-                            <div class="col-lg-7">
-                                <div class="card border-0 shadow-sm mb-3">
-                                    <div class="card-body p-4">
-                                        
-                                        <!-- Brand & Category -->
-                                        <div class="d-flex align-items-center justify-content-between mb-2">
-                                            <span class="text-uppercase fw-semibold text-primary" style="font-size: 0.8rem; letter-spacing: 0.05em;">
-                                                <?php echo htmlspecialchars($product['brand'] ?: 'Printmont Signature'); ?>
-                                            </span>
-                                            <span class="badge bg-light text-secondary border">
-                                                <i class="fas fa-folder me-1"></i> <?php echo htmlspecialchars($product['category_name'] ?? 'General'); ?>
-                                            </span>
-                                        </div>
-
-                                        <!-- Product Title -->
-                                        <h2 class="h4 fw-bold text-gray-900 mb-2">
-                                            <?php echo htmlspecialchars($product['name']); ?>
-                                        </h2>
-
-                                        <!-- SKU & Stock -->
-                                        <div class="d-flex align-items-center gap-3 mb-3 text-muted small">
-                                            <span>SKU: <strong class="text-dark font-monospace"><?php echo htmlspecialchars($product['sku'] ?: 'N/A'); ?></strong></span>
-                                            <span>•</span>
-                                            <span>Stock: 
-                                                <?php if ($stock > 10): ?>
-                                                    <strong class="text-success"><?php echo $stock; ?> Available</strong>
-                                                <?php elseif ($stock > 0): ?>
-                                                    <strong class="text-warning"><?php echo $stock; ?> Low Stock</strong>
-                                                <?php else: ?>
-                                                    <strong class="text-danger">Out of Stock</strong>
-                                                <?php endif; ?>
-                                            </span>
-                                        </div>
-
-                                        <!-- Price Block (Indian Rupees ₹) -->
-                                        <div class="price-hero mb-4">
-                                            <div class="d-flex align-items-baseline gap-2 mb-1">
-                                                <span class="h2 fw-bold text-dark mb-0">₹<?php echo number_format($finalPrice, 2); ?></span>
-                                                <?php if ($hasDiscount): ?>
-                                                    <span class="h5 text-muted text-decoration-line-through mb-0">₹<?php echo number_format($price, 2); ?></span>
-                                                    <span class="badge bg-danger rounded-pill px-2 py-1 ms-2 font-weight-bold">
-                                                        <?php echo $discountPercent; ?>% OFF
-                                                    </span>
-                                                <?php endif; ?>
-                                            </div>
-                                            <div class="text-muted small">
-                                                <i class="fas fa-info-circle me-1"></i> Inclusive of GST and all statutory taxes.
-                                            </div>
-                                        </div>
-
-                                        <!-- Short Description -->
-                                        <?php if (!empty($product['short_description'])): ?>
-                                            <div class="mb-4">
-                                                <h6 class="fw-bold text-dark mb-2">Overview</h6>
-                                                <p class="text-secondary leading-relaxed mb-0">
-                                                    <?php echo nl2br(htmlspecialchars($product['short_description'])); ?>
-                                                </p>
-                                            </div>
-                                        <?php endif; ?>
-
-                                        <!-- Specifications Table -->
-                                        <div class="mb-4">
-                                            <h6 class="fw-bold text-dark mb-2">Product Specifications</h6>
-                                            <div class="bg-light p-3 rounded-3 border">
-                                                <div class="spec-item">
-                                                    <span class="text-muted">Product ID</span>
-                                                    <span class="fw-medium text-dark">#<?php echo $product['id']; ?></span>
-                                                </div>
-                                                <div class="spec-item">
-                                                    <span class="text-muted">Brand / Collection</span>
-                                                    <span class="fw-medium text-dark"><?php echo htmlspecialchars($product['brand'] ?: 'Printmont'); ?></span>
-                                                </div>
-                                                <div class="spec-item">
-                                                    <span class="text-muted">Status</span>
-                                                    <span class="fw-medium text-dark"><?php echo ucfirst($product['status']); ?></span>
-                                                </div>
-                                                <div class="spec-item">
-                                                    <span class="text-muted">Added On</span>
-                                                    <span class="fw-medium text-dark"><?php echo date('M d, Y', strtotime($product['created_at'])); ?></span>
-                                                </div>
-                                                <?php if (!empty($product['updated_at'])): ?>
-                                                    <div class="spec-item">
-                                                        <span class="text-muted">Last Modified</span>
-                                                        <span class="fw-medium text-dark"><?php echo date('M d, Y H:i', strtotime($product['updated_at'])); ?></span>
-                                                    </div>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-
-                                        <!-- Full Description / Content -->
-                                        <?php if (!empty($product['description'])): ?>
-                                            <div class="mb-4">
-                                                <h6 class="fw-bold text-dark mb-2">Full Description</h6>
-                                                <div class="text-secondary border rounded p-3 bg-white" style="font-size: 0.92rem; line-height: 1.6;">
-                                                    <?php echo $product['description']; ?>
-                                                </div>
-                                            </div>
-                                        <?php endif; ?>
-
-                                        <!-- Quick Action Controls -->
-                                        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
-                                            <a href="edit-product.php?id=<?php echo $product['id']; ?>" class="btn btn-primary">
-                                                <i class="fas fa-pen me-1"></i> Edit Product Details
-                                            </a>
-                                            <a href="view-products.php" class="btn btn-outline-secondary">
-                                                <i class="fas fa-arrow-left me-1"></i> Back to Product List
-                                            </a>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
+                    <?php if ($status !== 'active'): ?>
+                        <div class="alert alert-warning py-2 px-3 small mb-3">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            This product is currently <strong><?php echo htmlspecialchars($status); ?></strong>. The live storefront only displays active products.
                         </div>
                     <?php endif; ?>
 
-                </div>
-            </main>
+                    <?php if ($liveProductUrl === ''): ?>
+                        <div class="alert alert-danger py-2 px-3 small mb-3">
+                            <i class="fas fa-unlink me-1"></i>
+                            This product has no <code>product_slug</code> yet. <a href="product.php?id=<?php echo (int)$product['id']; ?>">Edit it</a> to generate a URL slug before previewing.
+                        </div>
+                    <?php else: ?>
 
-            <?php include_once "includes/footer.php"; ?>
-        </div>
+                        <!-- Preview Controls Toolbar -->
+                        <div class="preview-toolbar mb-3">
+                            <div class="row g-2 align-items-center mb-2">
+                                <!-- Product Search + Switcher (All Products, no LIMIT 100) -->
+                                <div class="col-lg-6">
+                                    <div class="switcher-wrap">
+                                        <input type="search" id="productFilterInput" class="form-control form-control-sm" placeholder="Filter <?php echo count($allProductsList); ?> products..." style="max-width:170px;">
+                                        <select id="productSwitcher" class="form-select form-select-sm flex-grow-1" style="min-width:200px;" onchange="if(this.value) location.href='single-product-version.php?id=' + this.value;">
+                                            <?php foreach ($allProductsList as $pItem): ?>
+                                                <option value="<?php echo (int)$pItem['id']; ?>" data-search="<?php echo htmlspecialchars(strtolower(($pItem['name'] ?? '') . ' ' . ($pItem['sku'] ?? '') . ' ' . ($pItem['product_slug'] ?? ''))); ?>" <?php echo ($productId === (int)$pItem['id']) ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars(mb_strimwidth($pItem['name'], 0, 42, '...')); ?> (SKU: <?php echo htmlspecialchars($pItem['sku'] ?: 'N/A'); ?>)<?php echo ($pItem['status'] ?? 'active') !== 'active' ? ' [' . strtoupper($pItem['status']) . ']' : ''; ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Viewport Switcher + Reload -->
+                                <div class="col-lg-6 d-flex flex-wrap justify-content-lg-end gap-2 align-items-center">
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="Viewport size">
+                                        <button type="button" class="btn btn-primary active" data-vp="vp-desktop"><i class="fas fa-desktop me-1"></i>Desktop</button>
+                                        <button type="button" class="btn btn-outline-primary" data-vp="vp-tablet"><i class="fas fa-tablet-alt me-1"></i>Tablet</button>
+                                        <button type="button" class="btn btn-outline-primary" data-vp="vp-mobile"><i class="fas fa-mobile-alt me-1"></i>Mobile</button>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="reloadPreviewBtn" title="Reload iframe">
+                                        <i class="fas fa-sync-alt me-1"></i>Reload
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Embedded URL bar -->
+                            <div class="url-bar">
+                                <i class="fas fa-lock text-success"></i>
+                                <span class="url-text" id="previewUrlText"><?php echo htmlspecialchars($liveProductUrl); ?></span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="copyUrlBtn" title="Copy URL">
+                                    <i class="fas fa-copy me-1"></i>Copy
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Frontend Iframe Stage -->
+                        <div class="preview-stage">
+                            <div class="iframe-shell vp-desktop" id="iframeShell">
+                                <div class="iframe-loader" id="iframeLoader">
+                                    <div class="spinner-border text-primary" role="status"></div>
+                                    <div class="small text-muted fw-semibold">Loading live storefront page...</div>
+                                    <div class="small text-muted d-none text-center px-3" id="iframeSlowHint">
+                                        Taking longer than expected? Make sure your frontend server is running at
+                                        <code><?php echo htmlspecialchars($frontendBase); ?></code> or
+                                        <a href="<?php echo htmlspecialchars($liveProductUrl); ?>" target="_blank" rel="noopener">open the page directly</a>.
+                                    </div>
+                                </div>
+                                <iframe
+                                    id="liveProductIframe"
+                                    src="<?php echo htmlspecialchars($liveProductUrl); ?>"
+                                    title="Live Frontend Product Preview: <?php echo htmlspecialchars($product['name']); ?>"
+                                    loading="eager"
+                                    allowfullscreen>
+                                </iframe>
+                            </div>
+                        </div>
+
+                    <?php endif; ?>
+                <?php endif; ?>
+
+            </div>
+        </main>
+        <?php include_once "includes/footer.php"; ?>
     </div>
+</div>
 
-    <script src="js/app.js"></script>
-    <script>
-        function switchMainImage(thumbElement, imgUrl) {
-            document.getElementById('mainProductImg').src = imgUrl;
-            document.querySelectorAll('.thumb-preview-card').forEach(card => card.classList.remove('active'));
-            thumbElement.classList.add('active');
-        }
-    </script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+    const iframe = document.getElementById('liveProductIframe');
+    const loader = document.getElementById('iframeLoader');
+    const slowHint = document.getElementById('iframeSlowHint');
+    const shell = document.getElementById('iframeShell');
+    const reloadBtn = document.getElementById('reloadPreviewBtn');
+    const copyBtn = document.getElementById('copyUrlBtn');
+    const urlText = document.getElementById('previewUrlText');
+    const filterInput = document.getElementById('productFilterInput');
+    const switcher = document.getElementById('productSwitcher');
+
+    // Iframe load handling
+    let slowTimer = null;
+    const startLoad = () => {
+        if (!loader) return;
+        loader.classList.remove('hidden');
+        if (slowHint) slowHint.classList.add('d-none');
+        clearTimeout(slowTimer);
+        slowTimer = setTimeout(() => {
+            if (slowHint) slowHint.classList.remove('d-none');
+        }, 4500);
+    };
+    if (iframe) {
+        startLoad();
+        iframe.addEventListener('load', () => {
+            clearTimeout(slowTimer);
+            if (loader) loader.classList.add('hidden');
+        });
+    }
+
+    // Reload button
+    if (reloadBtn && iframe) {
+        reloadBtn.addEventListener('click', () => {
+            startLoad();
+            const base = iframe.getAttribute('src').split('?')[0];
+            iframe.setAttribute('src', base + '?_pv=' + Date.now());
+        });
+    }
+
+    // Viewport toggle (Desktop / Tablet / Mobile)
+    document.querySelectorAll('[data-vp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-vp]').forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-primary');
+            });
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-primary', 'active');
+            if (shell) {
+                shell.classList.remove('vp-desktop', 'vp-tablet', 'vp-mobile');
+                shell.classList.add(btn.dataset.vp);
+            }
+        });
+    });
+
+    // Copy URL button
+    if (copyBtn && urlText) {
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(urlText.textContent.trim()).then(() => {
+                const orig = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check me-1 text-success"></i>Copied';
+                setTimeout(() => { copyBtn.innerHTML = orig; }, 1400);
+            });
+        });
+    }
+
+    // Quick search filter for all products dropdown
+    if (filterInput && switcher) {
+        filterInput.addEventListener('input', () => {
+            const q = filterInput.value.trim().toLowerCase();
+            Array.from(switcher.options).forEach(opt => {
+                const hay = opt.dataset.search || opt.textContent.toLowerCase();
+                opt.hidden = q !== '' && !hay.includes(q) && !opt.selected;
+            });
+        });
+    }
+})();
+</script>
 </body>
 </html>

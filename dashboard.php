@@ -208,9 +208,9 @@ if ($hour < 12) {
 
 	<style>
 		:root {
-			--pm-primary: #1f509a;
-			--pm-primary-dark: #163a70;
-			--pm-primary-light: #eef4fc;
+			--pm-primary: #0A54A0;
+			--pm-primary-dark: #08427D;
+			--pm-primary-light: #EAF2FA;
 			--pm-accent: #ff6b35;
 			--pm-accent-light: #fff3ee;
 			--pm-success: #10b981;

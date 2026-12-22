@@ -52,6 +52,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        :root { --hlm-primary: #0A54A0; --hlm-primary-dark: #08427D; }
         body {
             opacity: 1 !important;
             background-color: #f1f5f9;
@@ -400,6 +401,75 @@ $isMobileActive = ($activeTabParam === 'mobile');
             right: 25px;
             z-index: 9999;
         }
+
+        .home-layout-page-header .dropdown-menu {
+            width: min(360px, calc(100vw - 24px));
+            max-height: min(70vh, 520px) !important;
+            overflow-y: auto;
+        }
+        .drag-handle:hover,
+        .source-tab-btn.active,
+        .subcat-chip.selected {
+            background-color: var(--hlm-primary);
+            border-color: var(--hlm-primary);
+        }
+        .drag-handle:hover { color: #fff; }
+        .sortable-item.sortable-ghost { border-color: var(--hlm-primary); }
+        .layout-tab-help { max-width: 720px; }
+        .layout-tab-summary { white-space: nowrap; }
+
+        @media (max-width: 767.98px) {
+            main.content { padding: 12px !important; }
+            .home-layout-page-header { align-items: stretch !important; margin-bottom: 16px !important; }
+            .home-layout-page-header h1 { font-size: 1.35rem; line-height: 1.25; }
+            .home-layout-page-header p { font-size: 0.88rem; line-height: 1.5; }
+            .home-layout-actions { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px !important; }
+            .home-layout-actions > .dropdown { grid-column: 1 / -1; }
+            .home-layout-actions > .dropdown > .btn,
+            .home-layout-actions > a { width: 100%; min-height: 44px; justify-content: center; }
+            .home-layout-actions > a { grid-column: 1 / -1; }
+            .home-layout-page-header .dropdown-menu { min-width: 0 !important; width: min(360px, calc(100vw - 24px)); }
+
+            .quick-preset-toolbar .card-body { padding: 12px !important; }
+            .quick-preset-toolbar .card-body > .d-flex:first-child { align-items: flex-start !important; flex-direction: column; gap: 6px; }
+            .quick-preset-toolbar .card-body > .d-flex:last-child { gap: 6px !important; }
+            .quick-preset-toolbar .card-body > .d-flex:last-child .btn { flex: 1 1 auto; min-height: 38px; }
+
+            .layout-manager-card > .card-header { padding: 12px !important; }
+            .layout-manager-card > .card-header .row { --bs-gutter-y: 8px; }
+            #layoutTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+            #layoutTabs .nav-item { margin: 0 !important; min-width: 0; }
+            #layoutTabs .nav-link { width: 100%; padding: 9px 6px !important; font-size: 0.8rem; }
+            #layoutTabs .nav-link i { margin-right: 4px !important; }
+            .layout-manager-card > .card-body { padding: 12px !important; }
+            .layout-tab-intro { align-items: flex-start !important; flex-direction: column; gap: 8px; }
+            .layout-tab-summary { white-space: normal; }
+
+            .sortable-item { align-items: stretch !important; gap: 10px; padding: 12px !important; }
+            .sortable-item > div:first-child { align-items: flex-start !important; width: 100%; margin: 0 !important; gap: 8px !important; }
+            .sortable-item > div:first-child > .drag-handle { padding: 10px 8px; margin: 0 !important; flex: 0 0 auto; }
+            .sortable-item > div:first-child > .order-badge { width: 28px; height: 28px; margin: 6px 0 0 !important; flex: 0 0 auto; }
+            .sortable-item > div:first-child > .flex-grow-1 { min-width: 0; }
+            .sortable-item > div:first-child .fs-5 { font-size: 1rem !important; overflow-wrap: anywhere; }
+            .sortable-item > div:last-child { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px !important; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+            .sortable-item > div:last-child .switch { margin-right: auto !important; }
+            .sortable-item > div:last-child .btn { min-height: 38px; }
+            .meta-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+            .meta-tag code { overflow-wrap: anywhere; }
+
+            .modal-dialog { margin: 8px; max-width: calc(100% - 16px); }
+            .modal-content { max-height: calc(100dvh - 16px); }
+            .modal-header, .modal-footer { padding: 12px; }
+            .modal-body { overflow-y: auto; padding: 12px !important; }
+            .toast-container-custom { left: 12px; right: 12px; bottom: 12px; }
+        }
+
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            main.content { padding: 16px !important; }
+            .sortable-item { align-items: flex-start !important; gap: 12px; }
+            .sortable-item > div:first-child { min-width: 0; }
+            .sortable-item > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
+        }
     </style>
 </head>
 
@@ -414,7 +484,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 <div class="container-fluid p-0">
                     
                     <!-- Page Header & Actions -->
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+                    <div class="home-layout-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
                         <div>
                             <h1 class="h3 mb-1 fw-bold text-dark">
                                 <i class="fas fa-layer-group text-primary me-2"></i>Homepage Layout & Product Manager
@@ -423,7 +493,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 Complete CMS control over desktop and mobile sections: rearrange order, switch between Carousel / Vertical Grid, handpick products, and manage banner slots.
                             </p>
                         </div>
-                        <div class="d-flex gap-2">
+                        <div class="home-layout-actions d-flex gap-2">
                             <div class="dropdown">
                                 <button class="btn btn-primary px-3 shadow-sm dropdown-toggle fw-semibold" type="button" data-bs-toggle="dropdown">
                                     <i class="fas fa-plus me-1"></i> Add Section / Banner
@@ -476,7 +546,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     </div>
 
                     <!-- Quick Preset Cards Toolbar -->
-                    <div class="card border-0 shadow-sm rounded-3 mb-4 bg-white">
+                    <div class="quick-preset-toolbar card border-0 shadow-sm rounded-3 mb-4 bg-white">
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <div class="fw-bold text-dark small">
@@ -601,7 +671,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     </div>
 
                     <!-- Layout Manager Card with Tabs & Live Search -->
-                    <div class="card shadow-sm border-0 rounded-3">
+                    <div class="layout-manager-card card shadow-sm border-0 rounded-3">
                         <div class="card-header bg-white border-bottom p-3">
                             <div class="row g-3 align-items-center">
                                 <!-- Layout Tabs -->
@@ -654,12 +724,12 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 
                                 <!-- ================= DESKTOP TAB PANE ================= -->
                                 <div class="tab-pane fade <?php echo !$isMobileActive ? 'show active' : ''; ?>" id="desktop-pane" role="tabpanel">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <div class="text-muted small">
+                                    <div class="layout-tab-intro d-flex justify-content-between align-items-center mb-3">
+                                        <div class="layout-tab-help text-muted small">
                                             <i class="fas fa-arrows-up-down me-1 text-primary"></i>
                                             Drag & drop using the handle <i class="fas fa-grip-vertical text-muted"></i> to reorder. Changes save instantly.
                                         </div>
-                                        <div class="badge bg-light text-dark border px-3 py-2">
+                                        <div class="layout-tab-summary badge bg-light text-dark border px-3 py-2">
                                             Showing <span id="desktop-count"><?php echo $desktopCount; ?></span> sections
                                         </div>
                                     </div>
@@ -668,17 +738,25 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                         <?php foreach ($desktopSections as $index => $sec): ?>
                                             <?php renderSectionItem($sec, $index + 1); ?>
                                         <?php endforeach; ?>
+                                        <?php if (empty($desktopSections)): ?>
+                                            <div class="layout-empty-state text-center p-4 border rounded-3 bg-white">
+                                                <i class="fas fa-layer-group text-primary fs-3 mb-2"></i>
+                                                <div class="fw-semibold text-dark">No desktop sections yet</div>
+                                                <div class="text-muted small mb-3">Add a banner, product row, or category section to start building the desktop homepage.</div>
+                                                <button type="button" class="btn btn-primary btn-sm" onclick="openCreateModal()"><i class="fas fa-plus me-1"></i>Add first section</button>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
 
                                 <!-- ================= MOBILE TAB PANE ================= -->
                                 <div class="tab-pane fade <?php echo $isMobileActive ? 'show active' : ''; ?>" id="mobile-pane" role="tabpanel">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <div class="text-muted small">
+                                    <div class="layout-tab-intro d-flex justify-content-between align-items-center mb-3">
+                                        <div class="layout-tab-help text-muted small">
                                             <i class="fas fa-arrows-up-down me-1 text-success"></i>
                                             Drag & drop using the handle <i class="fas fa-grip-vertical text-muted"></i> to reorder. Changes save instantly.
                                         </div>
-                                        <div class="badge bg-light text-dark border px-3 py-2">
+                                        <div class="layout-tab-summary badge bg-light text-dark border px-3 py-2">
                                             Showing <span id="mobile-count"><?php echo $mobileCount; ?></span> sections
                                         </div>
                                     </div>
@@ -687,6 +765,14 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                         <?php foreach ($mobileSections as $index => $sec): ?>
                                             <?php renderSectionItem($sec, $index + 1); ?>
                                         <?php endforeach; ?>
+                                        <?php if (empty($mobileSections)): ?>
+                                            <div class="layout-empty-state text-center p-4 border rounded-3 bg-white">
+                                                <i class="fas fa-mobile-alt text-primary fs-3 mb-2"></i>
+                                                <div class="fw-semibold text-dark">No mobile sections yet</div>
+                                                <div class="text-muted small mb-3">Add a mobile banner, product row, or category section to start building the mobile homepage.</div>
+                                                <button type="button" class="btn btn-primary btn-sm" onclick="openCreateModal()"><i class="fas fa-plus me-1"></i>Add first section</button>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
 
@@ -1273,6 +1359,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     handle: '.drag-handle',
                     animation: 200,
                     ghostClass: 'sortable-ghost',
+                    delay: 120,
+                    delayOnTouchOnly: true,
+                    touchStartThreshold: 5,
                     onEnd: function () {
                         saveOrder('desktop');
                         updateOrderBadges('desktop-list');
@@ -1285,6 +1374,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     handle: '.drag-handle',
                     animation: 200,
                     ghostClass: 'sortable-ghost',
+                    delay: 120,
+                    delayOnTouchOnly: true,
+                    touchStartThreshold: 5,
                     onEnd: function () {
                         saveOrder('mobile');
                         updateOrderBadges('mobile-list');
@@ -2810,19 +2902,22 @@ function renderSectionItem($sec, $orderNum) {
             <?php endif; ?>
 
             <!-- Edit Button -->
-            <button class="btn btn-sm btn-outline-primary px-3 fw-semibold"
+            <button type="button" class="btn btn-sm btn-outline-primary px-3 fw-semibold"
+                aria-label="Edit <?php echo htmlspecialchars($sec['label'] ?: 'Untitled Section'); ?>"
                 onclick="openEditModal(<?php echo htmlspecialchars(json_encode($sec)); ?>)">
                 <i class="fas fa-edit me-1"></i> Edit
             </button>
 
             <!-- Duplicate Button -->
-            <button class="btn btn-sm btn-outline-secondary px-2"
+            <button type="button" class="btn btn-sm btn-outline-secondary px-2"
+                aria-label="Duplicate <?php echo htmlspecialchars($sec['label'] ?: 'Untitled Section'); ?>"
                 onclick="duplicateSection(<?php echo $sec['id']; ?>)" title="Duplicate / Clone Section">
                 <i class="fas fa-copy"></i>
             </button>
 
             <!-- Delete Button -->
-            <button class="btn btn-sm btn-outline-danger px-2"
+            <button type="button" class="btn btn-sm btn-outline-danger px-2"
+                aria-label="Delete <?php echo htmlspecialchars($sec['label'] ?: 'Untitled Section'); ?>"
                 onclick="deleteSection(<?php echo $sec['id']; ?>)" title="Delete Section">
                 <i class="fas fa-trash-alt"></i>
             </button>

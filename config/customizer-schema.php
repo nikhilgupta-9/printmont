@@ -45,6 +45,48 @@ if (!function_exists('ensureCustomizerTables')) {
             $db->query("ALTER TABLE products ADD COLUMN enable_customizer TINYINT(1) NOT NULL DEFAULT 1 AFTER customizer_template_id");
         }
 
+        // Backward-compatible addition: per-template background color swatch options
+        // (Phase 1 of the Printo-style customizer plan). Existing rows are unaffected;
+        // the column defaults to NULL so current templates keep working as-is.
+        $chkBgCol = $db->query("SHOW COLUMNS FROM customizer_templates LIKE 'bg_color_options'");
+        if ($chkBgCol && $chkBgCol->num_rows === 0) {
+            $db->query("ALTER TABLE customizer_templates ADD COLUMN bg_color_options LONGTEXT NULL DEFAULT NULL AFTER allowed_tools");
+        }
+
+        // Ready-made "Design Templates" (pre-arranged text/clipart layouts customers can
+        // apply with one click) — new, additive table. Does not touch any existing table.
+        $db->query("CREATE TABLE IF NOT EXISTS customizer_design_templates (
+            id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            category_keyword VARCHAR(100) NOT NULL DEFAULT 'general',
+            title VARCHAR(150) NOT NULL,
+            thumbnail_url VARCHAR(500) NULL,
+            layers_json LONGTEXT NOT NULL,
+            status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+            display_order INT(11) NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_cdt_keyword (category_keyword, status, display_order)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // Persistent "Save design & Proceed" drafts, keyed to a user or guest session —
+        // new, additive table. Lets a customer resume a design later instead of only
+        // getting a one-off cart snapshot.
+        $db->query("CREATE TABLE IF NOT EXISTS customizer_saved_designs (
+            id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id INT(11) NULL DEFAULT NULL,
+            session_id VARCHAR(191) NULL DEFAULT NULL,
+            product_id INT(11) NULL DEFAULT NULL,
+            template_id INT(11) NULL DEFAULT NULL,
+            design_json LONGTEXT NOT NULL,
+            preview_url VARCHAR(500) NULL,
+            status ENUM('draft','ordered','abandoned') NOT NULL DEFAULT 'draft',
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_csd_user (user_id, status),
+            KEY idx_csd_session (session_id, status),
+            KEY idx_csd_product (product_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
         // Seed starter templates if table is empty
         $cnt = $db->query("SELECT COUNT(*) AS c FROM customizer_templates");
         $row = $cnt ? $cnt->fetch_assoc() : null;

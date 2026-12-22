@@ -916,7 +916,7 @@ if ($selectedId > 0 && !empty($allTopIcons)) {
                 <?php endif; ?>
 
                 <!-- ======================================================== -->
-                <!-- BOX 1: Category Select Add > Box (कैटेगरी चुनें)          -->
+                <!-- BOX 1: Category Select Add > Box          -->
                 <!-- ======================================================== -->
                 <div class="config-box">
                     <div class="config-box-header">
@@ -924,7 +924,7 @@ if ($selectedId > 0 && !empty($allTopIcons)) {
                             <span class="badge bg-primary bg-opacity-10 text-primary p-2 rounded-3">
                                 <i class="fas fa-folder-open"></i>
                             </span>
-                            1. Category Select Add &gt; Box (कैटेगरी चुनें)
+                            1. Category Select Add &gt; Box
                         </h4>
                         <?php if ($selected): ?>
                             <div class="d-flex align-items-center gap-2">
@@ -1840,7 +1840,7 @@ if ($selectedId > 0 && !empty($allTopIcons)) {
                         <div>
                             <h4 class="config-box-title">
                                 <i class="fas fa-table-list text-primary"></i>
-                                All Top Icons Overview Table (सभी टॉप आइकॉन)
+                                All Top Icons Overview Table
                             </h4>
                             <small class="text-muted">Total <?php echo count($allTopIcons); ?> Categories &bull; Instant live status toggle supported</small>
                         </div>

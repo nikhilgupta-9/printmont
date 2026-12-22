@@ -16,6 +16,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') == 'OPTIONS') {
 }
 
 if (!defined('BASE_URL')) define('BASE_URL', 'https://admin.printmont.com/');
+if (!defined('FRONTEND_URL')) {
+    $envFront = getenv('FRONTEND_URL');
+    if ($envFront) {
+        define('FRONTEND_URL', rtrim($envFront, '/') . '/');
+    } else {
+        $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+        $isLocal = ($host === '' || strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false);
+        define('FRONTEND_URL', $isLocal ? 'http://localhost:5173/' : 'https://printmont.com/');
+    }
+}
 
 if (!function_exists('resolveBackendImageUrl')) {
     function resolveBackendImageUrl($path) {

@@ -375,30 +375,6 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                 <div class="container-fluid p-0">
 
                     <!-- Top Module Navigation Pills: 4 no. Manage Categories -->
-                    <div class="module-nav-pills mb-4">
-                        <a href="add-main-category.php" class="module-nav-link">
-                            <i class="fas fa-folder-plus text-primary"></i> 1. Main Category
-                        </a>
-                        <a href="view-categories.php?level=1" class="module-nav-link <?php echo ($level_filter === 1) ? 'active' : ''; ?>">
-                            <i class="fas fa-folder text-secondary"></i> 2. Main All Categories
-                        </a>
-                        <a href="add-sub-category.php" class="module-nav-link">
-                            <i class="fas fa-folder-tree text-success"></i> 3. Sub Category
-                        </a>
-                        <a href="view-categories.php?level=2" class="module-nav-link <?php echo ($level_filter === 2) ? 'active' : ''; ?>">
-                            <i class="fas fa-list text-secondary"></i> 4. Sub All Category
-                        </a>
-                        <a href="add-sub-sub-category.php" class="module-nav-link">
-                            <i class="fas fa-tags text-info"></i> 5. Sub Sub Category
-                        </a>
-                        <a href="view-categories.php?level=3" class="module-nav-link <?php echo ($level_filter === 3) ? 'active' : ''; ?>">
-                            <i class="fas fa-list-check text-secondary"></i> 6. Sub Sub All Category
-                        </a>
-                        <a href="home-page-categories.php" class="module-nav-link">
-                            <i class="fas fa-home text-warning"></i> 7. Home page Category (Desktop &amp; Mobile)
-                        </a>
-                    </div>
-
                     <!-- PAGE HEADER -->
                     <div class="row align-items-center mb-3">
                         <div class="col-md-6 col-12 mb-2 mb-md-0">

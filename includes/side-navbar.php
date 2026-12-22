@@ -52,6 +52,7 @@ $menu_access = [
 	'orders' => ['admin', 'manager', 'staff'],
 	'products' => ['admin', 'manager', 'staff'],
 	'categories' => ['admin', 'manager'],
+	'home_menu' => ['admin', 'manager'],
 	'header_menu' => ['admin', 'manager'],
 	'banners' => ['admin', 'manager'],
 	'home_page' => ['admin', 'manager'],
@@ -139,10 +140,15 @@ $page_groups = [
 		'add-sub-category.php',
 		'add-sub-sub-category.php',
 		'edit-category.php',
+		'home-extra-product-category.php'
+	],
+
+	// Home Page Menu (shown only on the home page body)
+	'home_menu' => [
 		'home-page-categories.php'
 	],
 
-	// Header Category Menu
+	// Inner Pages Menu (the top navigation bar shown across the site)
 	'header_menu' => [
 		'header-settings.php',
 		'header-menu-list.php',
@@ -841,10 +847,10 @@ a.sidebar-link {
 /* Active Main Menu Item */
 .sidebar-item.active > .sidebar-link,
 .sidebar-item.active .sidebar-link:hover {
-	background: linear-gradient(135deg, #0b53a1 0%, #0284c7 100%) !important;
+	background: linear-gradient(135deg, #0A54A0 0%, #08427D 100%) !important;
 	color: #ffffff !important;
 	font-weight: 700 !important;
-	box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+	box-shadow: 0 4px 14px rgba(10, 84, 160, 0.35) !important;
 	border-left: none !important;
 	transform: translateX(2px) !important;
 }
@@ -1560,16 +1566,16 @@ a.sidebar-link {
 								<span class="align-middle">Sub Sub All Category</span>
 							</a>
 						</li>
-						<li class="sidebar-item <?php echo isActivePage('home-page-categories.php', $current_page) ? 'active' : ''; ?>">
-							<a class='sidebar-link' href='home-page-categories.php'>
-								<i class="align-middle" data-feather="home"></i>
-								<span class="align-middle">Home page Category (Desktop &amp; Mobile)</span>
-							</a>
-						</li>
 						<li class="sidebar-item <?php echo (isActivePage('view-categories.php', $current_page) && empty($_GET['level'])) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='view-categories.php'>
 								<i class="align-middle" data-feather="list"></i>
 								<span class="align-middle">All Categories Overview</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo isActivePage('home-extra-product-category.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='home-extra-product-category.php'>
+								<i class="align-middle" data-feather="star"></i>
+								<span class="align-middle">Home Page Extra Product Category (Desktop &amp; Mobile)</span>
 							</a>
 						</li>
 					</ul>
@@ -1702,12 +1708,35 @@ a.sidebar-link {
 				</li>
 			<?php endif; ?>
 
+			<?php if (shouldDisplay($menu_access['home_menu'], $user_role)): ?>
+				<li class="sidebar-item">
+					<a data-bs-target="#homeMenu" data-bs-toggle="collapse"
+						class="sidebar-link <?php echo isActiveGroup('home_menu', $current_page, $page_groups) ? '' : 'collapsed'; ?>">
+						<i class="align-middle" data-feather="home"></i>
+						<span class="align-middle">Home Page Menu</span>
+						<?php if (isActiveGroup('home_menu', $current_page, $page_groups)): ?>
+							<span class="sidebar-badge">●</span>
+						<?php endif; ?>
+					</a>
+					<ul id="homeMenu"
+						class="sidebar-dropdown list-unstyled collapse <?php echo isActiveGroup('home_menu', $current_page, $page_groups) ? 'show' : ''; ?>"
+						data-bs-parent="#sidebar">
+						<li class="sidebar-item <?php echo isActivePage('home-page-categories.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='home-page-categories.php'>
+								<i class="align-middle" data-feather="grid"></i>
+								<span class="align-middle">Homepage Categories</span>
+							</a>
+						</li>
+					</ul>
+				</li>
+			<?php endif; ?>
+
 			<?php if (shouldDisplay($menu_access['header_menu'], $user_role)): ?>
 				<li class="sidebar-item">
 					<a data-bs-target="#headerMenu" data-bs-toggle="collapse"
 						class="sidebar-link <?php echo isActiveGroup('header_menu', $current_page, $page_groups) ? '' : 'collapsed'; ?>">
 						<i class="align-middle" data-feather="menu"></i>
-						<span class="align-middle">Header Category Menu</span>
+						<span class="align-middle">Inner Pages Menu</span>
 						<?php if (isActiveGroup('header_menu', $current_page, $page_groups)): ?>
 							<span class="sidebar-badge">●</span>
 						<?php endif; ?>
@@ -1715,46 +1744,49 @@ a.sidebar-link {
 					<ul id="headerMenu"
 						class="sidebar-dropdown list-unstyled collapse <?php echo isActiveGroup('header_menu', $current_page, $page_groups) ? 'show' : ''; ?>"
 						data-bs-parent="#sidebar">
-						<li class="sidebar-item <?php echo isActivePage('add-top-icon.php', $current_page) ? 'active' : ''; ?>">
-							<a class='sidebar-link' href='add-top-icon.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Top Icon</span>
+						<li class="sidebar-category-label">Menu Items</li>
+						<li class="sidebar-item <?php echo isActivePage('header-menu-list.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='header-menu-list.php'>
+								<i class="align-middle" data-feather="list"></i>
+								<span class="align-middle">All Links</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('add-menu-page.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='add-menu-page.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Top Menu Inside Pages</span>
+								<i class="align-middle" data-feather="layout"></i>
+								<span class="align-middle">Mega Menu Settings</span>
 							</a>
 						</li>
+						<li class="sidebar-item <?php echo isActivePage('add-top-icon.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='add-top-icon.php'>
+								<i class="align-middle" data-feather="award"></i>
+								<span class="align-middle">Top Icons</span>
+							</a>
+						</li>
+						<li class="sidebar-category-label">Look &amp; Content</li>
 						<li class="sidebar-item <?php echo isActivePage('header-menu-design.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='header-menu-design.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Select Design</span>
+								<i class="align-middle" data-feather="layout"></i>
+								<span class="align-middle">Menu Style</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('category-menu-description.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='category-menu-description.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Category Text Description</span>
+								<i class="align-middle" data-feather="file-text"></i>
+								<span class="align-middle">Descriptions</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('header-search-settings.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='header-search-settings.php'>
 								<i class="align-middle" data-feather="search"></i>
-								<span class="align-middle">Search Box Text setting</span>
+								<span class="align-middle">Search Text</span>
 							</a>
 						</li>
-						<li class="sidebar-item <?php echo isActivePage('header-menu-list.php', $current_page) ? 'active' : ''; ?>">
-							<a class='sidebar-link' href='header-menu-list.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">All menus</span>
-							</a>
-						</li>
+						<li class="sidebar-category-label">Visibility</li>
 						<li class="sidebar-item <?php echo isActivePage('header-settings.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='header-settings.php'>
 								<i class="align-middle" data-feather="sliders"></i>
-								<span class="align-middle">Page Rules &amp; Visibility</span>
+								<span class="align-middle">Show/Hide Rules</span>
 							</a>
 						</li>
 					</ul>
@@ -2468,6 +2500,8 @@ a.sidebar-link {
 	// Persistent Sidebar Scroll Position & Active Class Management
 	(function () {
 		const STORAGE_KEY = 'admin_sidebar_scroll_pos';
+		let savedPosition = null;
+		try { savedPosition = sessionStorage.getItem(STORAGE_KEY); } catch (e) {}
 
 		function getScrollContainer() {
 			return document.querySelector('#sidebar .simplebar-content-wrapper') ||
@@ -2478,23 +2512,16 @@ a.sidebar-link {
 		function saveScrollPos() {
 			const el = getScrollContainer();
 			if (el) {
-				sessionStorage.setItem(STORAGE_KEY, el.scrollTop);
+				try { sessionStorage.setItem(STORAGE_KEY, String(el.scrollTop)); } catch (e) {}
 			}
 		}
 
 		function restoreScrollPos() {
-			const savedPos = sessionStorage.getItem(STORAGE_KEY);
 			const el = getScrollContainer();
-			if (el) {
-				if (savedPos !== null && !isNaN(savedPos) && Number(savedPos) > 0) {
-					el.scrollTop = parseInt(savedPos, 10);
-				} else {
-					// If no previous scroll, ensure active item is visible in viewport
-					const activeItem = document.querySelector('.sidebar-item.active');
-					if (activeItem) {
-						activeItem.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-					}
-				}
+			if (el && savedPosition !== null && Number.isFinite(Number(savedPosition))) {
+				// Restore the nav's own scroll position without scrollIntoView, which can
+				// also move the page content and make the sidebar appear to jump.
+				el.scrollTop = Number(savedPosition);
 			}
 		}
 
@@ -2502,14 +2529,17 @@ a.sidebar-link {
 			const el = getScrollContainer();
 			if (el && !el._scrollListenerAttached) {
 				el.addEventListener('scroll', function () {
-					sessionStorage.setItem(STORAGE_KEY, el.scrollTop);
+					try { sessionStorage.setItem(STORAGE_KEY, String(el.scrollTop)); } catch (e) {}
 				}, { passive: true });
 				el._scrollListenerAttached = true;
 			}
 		}
 
-		// Save scroll on unload and before link clicks
-		window.addEventListener('beforeunload', saveScrollPos);
+		// Save before navigation starts so a full page load can restore the same menu position.
+		window.addEventListener('pagehide', saveScrollPos);
+		document.addEventListener('click', function (event) {
+			if (event.target.closest('#sidebar a.sidebar-link')) saveScrollPos();
+		}, true);
 
 		document.addEventListener('DOMContentLoaded', function () {
 			// Ensure feather icons rendered — use the full icon set we stashed earlier
@@ -2664,16 +2694,16 @@ a.sidebar-link {
 				}
 			}
 
-			// Restore scroll position with multiple timing stages to account for SimpleBar initialization
+			// Restore after SimpleBar and the active menu's expanded state have settled.
 			restoreScrollPos();
 			attachScrollListener();
-			setTimeout(restoreScrollPos, 30);
+			requestAnimationFrame(restoreScrollPos);
 			setTimeout(restoreScrollPos, 100);
-			setTimeout(restoreScrollPos, 250);
-			setTimeout(function() {
+			setTimeout(restoreScrollPos, 300);
+			setTimeout(function () {
 				restoreScrollPos();
 				attachScrollListener();
-			}, 500);
+			}, 600);
 
 			// Mobile backdrop handling
 			const backdrop = document.createElement('div');

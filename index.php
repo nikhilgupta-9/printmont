@@ -68,18 +68,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
 
     <style>
         :root {
-            --pm-primary: #0b53a1;
-            --pm-primary-dark: #073b75;
-            --pm-primary-light: #e0edff;
-            --pm-accent: #0284c7;
-            --pm-navy-dark: #031b33;
-            --pm-navy-deep: #072d4a;
+            --pm-primary: #0A54A0;
+            --pm-primary-dark: #08427D;
+            --pm-primary-light: #EAF2FA;
+            --pm-accent: #0A54A0;
+            --pm-ink: #000000;
+            --pm-ink-soft: #1d1d1f;
             --pm-surface: #ffffff;
-            --pm-surface-muted: #f8fafc;
-            --pm-border: #e2e8f0;
-            --pm-text-heading: #0f172a;
-            --pm-text-body: #475569;
-            --pm-text-muted: #64748b;
+            --pm-surface-muted: #f5f5f7;
+            --pm-border: #e2e2e4;
+            --pm-text-heading: #000000;
+            --pm-text-body: #3a3a3c;
+            --pm-text-muted: #86868b;
         }
 
         *, *::before, *::after {
@@ -94,9 +94,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             margin: 0;
             padding: 0;
             overflow: hidden;
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #03172c;
+            font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', "Segoe UI", Roboto, sans-serif;
+            background-color: #ffffff;
             color: var(--pm-text-body);
+            -webkit-font-smoothing: antialiased;
         }
 
         .auth-split-wrapper {
@@ -112,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         .auth-hero-pane {
             flex: 1.15;
             height: 100%;
-            background: radial-gradient(circle at 15% 20%, #0d4b8f 0%, #062a4f 55%, #02162b 100%);
+            background: #000000;
             position: relative;
             display: flex;
             flex-direction: column;
@@ -126,13 +127,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         .auth-hero-pane::before {
             content: "";
             position: absolute;
-            top: -100px;
-            right: -100px;
-            width: 400px;
-            height: 400px;
+            top: -120px;
+            right: -120px;
+            width: 420px;
+            height: 420px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(56, 189, 248, 0.15) 0%, rgba(14, 165, 233, 0) 70%);
-            filter: blur(40px);
+            background: radial-gradient(circle, rgba(10, 84, 160, 0.35) 0%, rgba(10, 84, 160, 0) 70%);
+            filter: blur(50px);
             pointer-events: none;
         }
 
@@ -144,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             width: 360px;
             height: 360px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(11, 83, 161, 0.3) 0%, rgba(11, 83, 161, 0) 70%);
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 70%);
             filter: blur(45px);
             pointer-events: none;
         }
@@ -206,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         }
 
         .hero-title .gradient-text {
-            background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 50%, #ffffff 100%);
+            background: linear-gradient(135deg, #4da3e8 0%, #0A54A0 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -214,7 +215,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         .hero-description {
             font-size: clamp(0.85rem, 1.4vh, 0.95rem);
             line-height: 1.45;
-            color: #cbd5e1;
+            color: #a1a1a6;
             margin-bottom: clamp(0.75rem, 1.8vh, 1.25rem);
             font-weight: 400;
         }
@@ -227,26 +228,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         }
 
         .hero-feature-card {
-            background: rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
             padding: 10px 14px;
             transition: all 0.2s ease;
         }
 
         .hero-feature-card:hover {
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.08);
             transform: translateY(-2px);
-            border-color: rgba(56, 189, 248, 0.35);
+            border-color: rgba(10, 84, 160, 0.5);
         }
 
         .hero-feature-icon {
             width: 28px;
             height: 28px;
             border-radius: 8px;
-            background: rgba(56, 189, 248, 0.18);
-            color: #38bdf8;
+            background: rgba(10, 84, 160, 0.3);
+            color: #4da3e8;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -263,7 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
 
         .hero-feature-desc {
             font-size: 11px;
-            color: #94a3b8;
+            color: #a1a1a6;
             line-height: 1.35;
             margin: 0;
         }
@@ -277,14 +278,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             padding-top: 0.75rem;
             border-top: 1px solid rgba(255, 255, 255, 0.1);
             font-size: 11.5px;
-            color: #94a3b8;
+            color: #a1a1a6;
         }
 
         .status-indicator-live {
             display: inline-flex;
             align-items: center;
             gap: 7px;
-            color: #34d399;
+            color: #30d158;
             font-weight: 600;
         }
 
@@ -292,23 +293,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            background-color: #10b981;
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            background-color: #30d158;
+            box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.7);
             animation: pulse-green 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
         }
 
         @keyframes pulse-green {
             0% {
                 transform: scale(0.95);
-                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+                box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.7);
             }
             70% {
                 transform: scale(1);
-                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+                box-shadow: 0 0 0 6px rgba(48, 209, 88, 0);
             }
             100% {
                 transform: scale(0.95);
-                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+                box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
             }
         }
 
@@ -395,17 +396,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             padding: 8px 38px 8px 38px;
             font-size: 13.5px;
             font-weight: 500;
-            color: #1e293b;
-            background-color: #f8fafc;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 10px;
+            color: #000000;
+            background-color: #f5f5f7;
+            border: 1.5px solid transparent;
+            border-radius: 12px;
             transition: all 0.2s ease;
             outline: none;
             font-family: inherit;
         }
 
         .form-control-custom::placeholder {
-            color: #94a3b8;
+            color: #86868b;
             font-weight: 400;
             font-size: 13px;
         }
@@ -413,7 +414,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         .form-control-custom:focus {
             background-color: #ffffff;
             border-color: var(--pm-primary);
-            box-shadow: 0 0 0 3px rgba(11, 83, 161, 0.12);
+            box-shadow: 0 0 0 4px rgba(10, 84, 160, 0.12);
         }
 
         .form-control-custom:focus ~ .input-leading-icon,
@@ -443,7 +444,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
 
         .btn-password-toggle:hover {
             color: var(--pm-primary);
-            background-color: rgba(11, 83, 161, 0.08);
+            background-color: rgba(10, 84, 160, 0.08);
         }
 
         /* Caps Lock Warning Banner */
@@ -506,31 +507,31 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
         .btn-auth-submit {
             width: 100%;
             height: clamp(42px, 5vh, 46px);
-            background: linear-gradient(135deg, #0b53a1 0%, #084282 100%);
+            background: #000000;
             color: #ffffff;
             border: none;
-            border-radius: 10px;
+            border-radius: 12px;
             font-size: 14.5px;
-            font-weight: 700;
+            font-weight: 600;
             letter-spacing: 0.2px;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            box-shadow: 0 4px 12px rgba(11, 83, 161, 0.3);
+            box-shadow: none;
             transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
         }
 
         .btn-auth-submit:hover:not(:disabled) {
             transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(11, 83, 161, 0.4);
-            background: linear-gradient(135deg, #0d5bb0 0%, #0a4c94 100%);
+            background: var(--pm-primary);
+            box-shadow: 0 6px 16px rgba(10, 84, 160, 0.25);
         }
 
         .btn-auth-submit:active:not(:disabled) {
             transform: translateY(0);
-            box-shadow: 0 2px 6px rgba(11, 83, 161, 0.25);
+            box-shadow: 0 2px 6px rgba(10, 84, 160, 0.25);
         }
 
         .btn-auth-submit:disabled {
@@ -581,7 +582,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             padding: 4px 8px;
             font-size: 11px;
             font-weight: 600;
-            color: #0b53a1;
+            color: #0A54A0;
             cursor: pointer;
             transition: all 0.15s ease;
             display: inline-flex;
@@ -642,6 +643,111 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
                 font-size: 1.45rem;
             }
         }
+        /* Printmont admin theme: black / white / brand-blue, Apple-style clarity. */
+        html, body {
+            min-height: 100%;
+            height: auto;
+            background: #ffffff;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .auth-split-wrapper {
+            min-height: 100vh;
+            min-height: 100dvh;
+            height: auto;
+            width: 100%;
+            overflow: visible;
+            background: #ffffff;
+        }
+
+        .auth-hero-pane {
+            min-height: 100vh;
+            min-height: 100dvh;
+            height: auto;
+            padding: clamp(1.5rem, 4vw, 4rem);
+        }
+
+        .auth-form-pane {
+            min-height: 100vh;
+            min-height: 100dvh;
+            height: auto;
+            background: #ffffff;
+            padding: clamp(1.5rem, 4vw, 4rem);
+        }
+
+        .auth-form-container {
+            max-width: 400px;
+        }
+
+        .btn-auth-submit:focus-visible,
+        .demo-pill-btn:focus-visible,
+        .link-forgot-password:focus-visible {
+            outline: 3px solid rgba(10, 84, 160, 0.28);
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 991.98px) {
+            .auth-split-wrapper {
+                min-height: 100vh;
+                min-height: 100dvh;
+            }
+
+            .auth-form-pane {
+                min-height: 100vh;
+                min-height: 100dvh;
+                padding: 2rem 1.25rem;
+                background: #ffffff;
+            }
+
+            .auth-form-container {
+                max-width: 440px;
+                padding: clamp(1.5rem, 5vw, 2.25rem);
+                background: #ffffff;
+                border: 1px solid var(--pm-border);
+                border-radius: 18px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+            }
+
+            .auth-mobile-brand {
+                margin-bottom: 1.5rem;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .auth-form-pane {
+                align-items: flex-start;
+                padding: 1rem;
+            }
+
+            .auth-form-container {
+                margin: auto;
+                padding: 1.25rem;
+                border-radius: 16px;
+            }
+
+            .auth-options-row {
+                align-items: flex-start;
+                flex-wrap: wrap;
+                gap: 0.75rem;
+            }
+
+            .demo-credentials-card {
+                overflow-wrap: anywhere;
+            }
+
+            .auth-security-footer {
+                flex-wrap: wrap;
+            }
+        }
+
+        @media (max-height: 720px) and (min-width: 992px) {
+            .auth-hero-pane,
+            .auth-form-pane {
+                min-height: 720px;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -874,7 +980,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login']) && $authContr
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
                 <div class="modal-header border-0 bg-light p-4 pb-3">
                     <div class="d-flex align-items-center gap-2">
-                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #e0edff; color: #0b53a1; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #EAF2FA; color: #0A54A0; display: flex; align-items: center; justify-content: center;">
                             <i class="fa-solid fa-key"></i>
                         </div>
                         <div>

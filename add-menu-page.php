@@ -888,7 +888,7 @@ if ($insideMenusRes) {
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="tab-showcase-btn" data-bs-toggle="tab" data-bs-target="#tab-showcase" type="button" role="tab">
-                                    <i class="fas fa-images text-danger"></i> 2. Showcase Banners (Up to 3 Cols)
+                                    <i class="fas fa-images text-danger"></i> 2. Column 5: Showcase Image
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
@@ -951,10 +951,10 @@ if ($insideMenusRes) {
                                         </label>
                                         <select name="desktop_menu_status" class="form-select">
                                             <option value="show" <?php echo (($selected['desktop_menu_status'] ?? 'show') === 'show') ? 'selected' : ''; ?>>
-                                                Show (दिखाएं)
+                                                Show
                                             </option>
                                             <option value="hide" <?php echo (($selected['desktop_menu_status'] ?? '') === 'hide') ? 'selected' : ''; ?>>
-                                                Hide (छिपाएं)
+                                                Hide
                                             </option>
                                         </select>
                                         <small class="text-muted">Show or Hide this item inside the top mega menu panel.</small>
@@ -962,53 +962,25 @@ if ($insideMenusRes) {
                                 </div>
                             </div>
 
-                            <!-- TAB 2: Showcase Banners (1 Image / 2 Images / 3 Images Adaptive Design) -->
+                            <!-- TAB 2: Showcase Images (fixed 6-column mega menu layout: 4 menu columns + 2 image columns) -->
                             <div class="tab-pane fade" id="tab-showcase" role="tabpanel">
                                 <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                                     <div>
-                                        <h5 class="mb-0 fw-bold text-dark">Inside Mega Menu Showcase Banners</h5>
-                                        <p class="text-muted small mb-0">Mega menu dropdown me right-side showcase image tiles upload karein.</p>
+                                        <h5 class="mb-0 fw-bold text-dark">Mega Menu Showcase Images (Column 5 &amp; 6)</h5>
+                                        <p class="text-muted small mb-0">The mega menu has 6 columns: the first 4 show subcategories, the last 2 are these images.</p>
                                     </div>
                                     <span class="badge bg-light text-primary border px-3 py-2">
-                                        <i class="fas fa-magic me-1"></i> Doc Spec: 1/2/3 Images Design
+                                        <i class="fas fa-magic me-1"></i> 2 Images (fixed)
                                     </span>
                                 </div>
-
-                                <!-- 3. Select Design Add > Add tab Box (1 image 2 image 3 image) -->
-                                <div class="mb-4 p-3 bg-light rounded-3 border" style="border-left: 4px solid #0b53a1 !important;">
-                                    <label class="form-label fw-bold text-dark mb-2 d-flex align-items-center justify-content-between">
-                                        <span><i class="fas fa-layer-group text-primary me-1"></i> 3. Select Design Add &gt; Add tab Box (1 image, 2 image, 3 image)</span>
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" id="activeDesignBadge">
-                                            Active: <?php echo ($currentDesignMode === '3_image') ? '3 Images' : (($currentDesignMode === '2_image') ? '2 Images' : '1 Image'); ?>
-                                        </span>
-                                    </label>
-                                    <div class="btn-group w-100" role="group">
-                                        <input type="radio" class="btn-check" name="desktop_menu_design" id="dmd_1_img" value="1_image" <?php echo ($currentDesignMode === '1_image') ? 'checked' : ''; ?> onchange="switchDesignImages('1_image')">
-                                        <label class="btn btn-outline-primary py-2 fw-bold" for="dmd_1_img">
-                                            <i class="fas fa-image me-1"></i> 1 Image Design
-                                        </label>
-
-                                        <input type="radio" class="btn-check" name="desktop_menu_design" id="dmd_2_img" value="2_image" <?php echo ($currentDesignMode === '2_image') ? 'checked' : ''; ?> onchange="switchDesignImages('2_image')">
-                                        <label class="btn btn-outline-primary py-2 fw-bold" for="dmd_2_img">
-                                            <i class="fas fa-images me-1"></i> 2 Images Design
-                                        </label>
-
-                                        <input type="radio" class="btn-check" name="desktop_menu_design" id="dmd_3_img" value="3_image" <?php echo ($currentDesignMode === '3_image') ? 'checked' : ''; ?> onchange="switchDesignImages('3_image')">
-                                        <label class="btn btn-outline-primary py-2 fw-bold" for="dmd_3_img">
-                                            <i class="fas fa-photo-video me-1"></i> 3 Images Design
-                                        </label>
-                                    </div>
-                                    <small class="text-muted d-block mt-2">
-                                        <i class="fas fa-info-circle me-1 text-primary"></i> Select Design ke according neeche Inside Image Upload box, URL box aur Short Order number dynamically open honge.
-                                    </small>
-                                </div>
+                                <input type="hidden" name="desktop_menu_design" value="2_image">
 
                                 <div class="row g-3" id="bannerCardsContainer">
                                     <!-- Banner Column 1 (Primary) -->
-                                    <div class="col-md-<?php echo ($currentDesignMode === '1_image') ? '12' : (($currentDesignMode === '2_image') ? '6' : '4'); ?>" id="bannerCol1Wrap">
+                                    <div class="col-md-6" id="bannerCol1Wrap">
                                         <div class="showcase-upload-card h-100">
                                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                                <span class="badge bg-primary px-2 py-1">Banner 1 (Primary)</span>
+                                                <span class="badge bg-primary px-2 py-1">Column 5 Image</span>
                                                 <?php if (!empty($selected['desktop_menu_image'])): ?>
                                                     <span class="badge bg-success-subtle text-success small"><i class="fas fa-check"></i> Active</span>
                                                 <?php endif; ?>
@@ -1038,6 +1010,9 @@ if ($insideMenusRes) {
                                                 <i class="fas fa-cloud-arrow-up text-primary me-1"></i> 4. Inside Image Upload Add &gt; Box (1)
                                             </label>
                                             <input type="file" class="form-control form-control-sm mb-2" name="desktop_menu_image" accept="image/*" onchange="previewBannerImg(this, 'prvInsideImg1', 'phInsideImg1')">
+                                            <small class="text-muted d-block mb-2">
+                                                <i class="fas fa-ruler-combined me-1"></i> Recommended size: <strong>300 &times; 400 px</strong> (portrait), max 500KB
+                                            </small>
 
                                             <!-- 7. URL Add > Add tab Box -->
                                             <label class="form-label small fw-bold mb-1">
@@ -1056,11 +1031,11 @@ if ($insideMenusRes) {
                                         </div>
                                     </div>
 
-                                    <!-- Banner Column 2 (Active in 2-image or 3-image design) -->
-                                    <div class="col-md-<?php echo ($currentDesignMode === '2_image') ? '6' : '4'; ?>" id="bannerCol2Wrap" style="<?php echo ($currentDesignMode === '1_image') ? 'display:none;' : ''; ?>">
+                                    <!-- Banner Column 2 -->
+                                    <div class="col-md-6" id="bannerCol2Wrap">
                                         <div class="showcase-upload-card h-100">
                                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                                <span class="badge bg-secondary px-2 py-1">Banner 2</span>
+                                                <span class="badge bg-secondary px-2 py-1">Column 6 Image</span>
                                                 <?php if (!empty($selected['desktop_menu_image_2'])): ?>
                                                     <span class="badge bg-success-subtle text-success small"><i class="fas fa-check"></i> Active</span>
                                                 <?php endif; ?>
@@ -1090,6 +1065,9 @@ if ($insideMenusRes) {
                                                 <i class="fas fa-cloud-arrow-up text-primary me-1"></i> 4. Inside Image Upload Add &gt; Box (2)
                                             </label>
                                             <input type="file" class="form-control form-control-sm mb-2" name="desktop_menu_image_2" accept="image/*" onchange="previewBannerImg(this, 'prvInsideImg2', 'phInsideImg2')">
+                                            <small class="text-muted d-block mb-2">
+                                                <i class="fas fa-ruler-combined me-1"></i> Recommended size: <strong>300 &times; 400 px</strong> (portrait), max 500KB
+                                            </small>
 
                                             <!-- 7. URL Add > Add tab Box -->
                                             <label class="form-label small fw-bold mb-1">
@@ -1108,57 +1086,6 @@ if ($insideMenusRes) {
                                         </div>
                                     </div>
 
-                                    <!-- Banner Column 3 (Active only in 3-image design) -->
-                                    <div class="col-md-4" id="bannerCol3Wrap" style="<?php echo ($currentDesignMode !== '3_image') ? 'display:none;' : ''; ?>">
-                                        <div class="showcase-upload-card h-100">
-                                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                                <span class="badge bg-secondary px-2 py-1">Banner 3</span>
-                                                <?php if (!empty($selected['desktop_menu_image_3'])): ?>
-                                                    <span class="badge bg-success-subtle text-success small"><i class="fas fa-check"></i> Active</span>
-                                                <?php endif; ?>
-                                            </div>
-
-                                            <div class="banner-preview-box">
-                                                <?php if (!empty($selected['desktop_menu_image_3'])): ?>
-                                                    <img id="prvInsideImg3" src="<?php echo htmlspecialchars($selected['desktop_menu_image_3']); ?>" class="banner-preview-img" alt="Banner 3">
-                                                <?php else: ?>
-                                                    <img id="prvInsideImg3" class="banner-preview-img" style="display:none;" alt="Preview 3">
-                                                    <div id="phInsideImg3" class="text-muted text-center p-2">
-                                                        <i class="fas fa-cloud-upload-alt fs-2 text-secondary opacity-50 mb-1 d-block"></i>
-                                                        <span class="small">No Banner Uploaded</span>
-                                                    </div>
-                                                <?php endif; ?>
-                                            </div>
-
-                                            <?php if (!empty($selected['desktop_menu_image_3'])): ?>
-                                                <div class="form-check mb-2">
-                                                    <input class="form-check-input" type="checkbox" name="remove_image_3" value="1" id="remImg3">
-                                                    <label class="form-check-label text-danger small fw-semibold" for="remImg3">Delete Banner 3</label>
-                                                </div>
-                                            <?php endif; ?>
-
-                                            <!-- 4. Inside Image Upload Add > Box -->
-                                            <label class="form-label small fw-bold mb-1">
-                                                <i class="fas fa-cloud-arrow-up text-primary me-1"></i> 4. Inside Image Upload Add &gt; Box (3)
-                                            </label>
-                                            <input type="file" class="form-control form-control-sm mb-2" name="desktop_menu_image_3" accept="image/*" onchange="previewBannerImg(this, 'prvInsideImg3', 'phInsideImg3')">
-
-                                            <!-- 7. URL Add > Add tab Box -->
-                                            <label class="form-label small fw-bold mb-1">
-                                                <i class="fas fa-link text-info me-1"></i> 7. URL Add &gt; Box (3)
-                                            </label>
-                                            <input type="text" class="form-control form-control-sm mb-2" name="desktop_menu_url_3" placeholder="/category/..." value="<?php echo htmlspecialchars($selected['desktop_menu_url_3'] ?? ''); ?>">
-
-                                            <!-- 5. Short Order Number Add > Box -->
-                                            <label class="form-label small fw-bold mb-1">
-                                                <i class="fas fa-sort-numeric-down text-secondary me-1"></i> 5. Short Order Number Add &gt; Box (3)
-                                            </label>
-                                            <input type="number" class="form-control form-control-sm mb-2" name="desktop_menu_order_3" min="1" placeholder="3" value="<?php echo (int)($selected['desktop_menu_order_3'] ?? 3); ?>">
-
-                                            <label class="form-label small fw-bold mb-1">Banner 3 Footer Label</label>
-                                            <input type="text" class="form-control form-control-sm" name="desktop_menu_title_3" placeholder="e.g. Special Offers" value="<?php echo htmlspecialchars($selected['desktop_menu_title_3'] ?? ''); ?>">
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
 

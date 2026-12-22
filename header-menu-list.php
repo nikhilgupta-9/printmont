@@ -169,10 +169,6 @@ foreach ($flatCategories as $cat) {
             border: 1px solid #cbd5e1;
         }
 
-        .module-nav-pills { display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 6px; border-radius: 10px; border: 1px solid #e2e8f0; }
-        .module-nav-link { padding: 8px 14px; font-size: 13px; font-weight: 600; color: #475569; text-decoration: none; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
-        .module-nav-link:hover { color: #0b53a1; background: #e0edff; }
-        .module-nav-link.active { color: #fff; background: #0b53a1; }
     </style>
     <link rel="stylesheet" href="css/header-admin-theme.css">
 </head>

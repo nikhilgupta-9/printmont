@@ -21,11 +21,17 @@ body {
 .content .small, .content small { font-size: .8125rem; }
 .content .text-muted { color: #6c757d !important; }
 
+/* Keep top-level sections on header admin pages on a consistent 16px rhythm. */
+.content > .container-fluid > .mb-4 { margin-bottom: 1rem !important; }
+
 .module-nav-pills {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
   max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
   padding: 4px;
   background: #fff;
   border: 1px solid var(--bs-border-color, #dee2e6);
@@ -33,6 +39,7 @@ body {
   box-shadow: none;
 }
 .module-nav-link {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -113,6 +120,16 @@ body {
 .content .tag-pill { border-radius: 1rem; padding: .3rem .6rem; font-size: .75rem; font-weight: 500; }
 .content .placeholder-item { border-color: #dee2e6; border-radius: .3rem; padding: .5rem .65rem; }
 
+/* Clearer sidebar sub-groups + per-link purpose hints (Header Category Menu). */
+.sidebar-category-label {
+  padding: .5rem 1.5rem .25rem;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #8a94a6;
+}
+
 @media (max-width: 991.98px) {
   .content > .container-fluid { padding-right: .75rem !important; padding-left: .75rem !important; }
   .module-nav-pills { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
@@ -124,6 +141,8 @@ body {
   .content .level-2-node { margin-left: 10px; }
   .content .level-3-node { margin-left: 20px; }
   .content .mobile-stack { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+  .sidebar-link { min-height: 44px; padding-top: .6rem; padding-bottom: .6rem; }
+  .sidebar-category-label { padding-top: .65rem; }
 }
 @media (max-width: 575.98px) {
   .content h2.h3 { font-size: 1.12rem; }
