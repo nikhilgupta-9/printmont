@@ -1,16 +1,8 @@
 import React, { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useWishlist } from "../../context/WishlistContext";
+import { getProductUrl } from "../../utils/seo";
 import "./Product.css";
-
-const generateSlug = (name, id) => {
-  if (!name) return `product-p${id || 1}`;
-  const cleanName = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-  return `/${cleanName}-p${id}`;
-};
 
 const formatCurrency = (val) => {
   if (val === null || val === undefined || isNaN(val)) return "0";
@@ -67,9 +59,7 @@ const ProductCard = ({ product }) => {
     }
   };
 
-  const productUrl = product.slug 
-    ? `/product/${product.slug}` 
-    : generateSlug(product.title || product.name, product.id);
+  const productUrl = getProductUrl(product);
 
   const offerPrice = parseFloat(product.discountedPrice || product.selling_price || product.offer_price || product.discount_price || product.price) || 1499;
   let regularPrice = parseFloat(product.mrp || product.originalPrice || product.regular_price || product.original_price) || 0;

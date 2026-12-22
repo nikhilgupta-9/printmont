@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { GiHamburgerMenu } from "react-icons/gi";
 import { FaUserCircle, FaShoppingBag, FaRegUserCircle, FaChevronRight } from 'react-icons/fa';
+import { FaRegCircleUser } from 'react-icons/fa6';
 import { CiHeart } from "react-icons/ci";
 import { BsCart3 } from "react-icons/bs";
 import { IoLocationOutline, IoChevronDown } from "react-icons/io5";
@@ -39,14 +40,134 @@ const MobileHeader = () => {
   const [logo, setLogo] = useState("/PrintLogo.png");
   const [categoriesData, setCategoriesData] = useState([]);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [hideTopBar, setHideTopBar] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [topBarHeight, setTopBarHeight] = useState(null);
   const headerRef = useRef();
+  const topBarInnerRef = useRef();
+  const lastScrollYRef = useRef(0);
+  const scrollFrameRef = useRef(null);
+  const isDrawerOpenRef = useRef(false);
+
+  // Measure the actual height of rows 1 & 2 so the collapse animates to/from
+  // a real pixel value instead of relying on a CSS-only height trick.
+  useEffect(() => {
+    if (!topBarInnerRef.current) return;
+    const updateTopBarHeight = () => {
+      if (!topBarInnerRef.current) return;
+      setTopBarHeight(topBarInnerRef.current.getBoundingClientRect().height);
+    };
+    updateTopBarHeight();
+    const resizeObserver = new ResizeObserver(updateTopBarHeight);
+    resizeObserver.observe(topBarInnerRef.current);
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  // Keep a ref in sync so the scroll/resize handlers (registered once) always
+  // see the latest drawer state without needing to re-subscribe.
+  useEffect(() => {
+    isDrawerOpenRef.current = isDrawerOpen;
+  }, [isDrawerOpen]);
+
+  // The offcanvas sidebar locks body scroll while open, which can make the
+  // browser report spurious scroll/resize ticks underneath it. Freeze the
+  // collapsing header and height measurement for that duration so the
+  // search bar doesn't jitter behind the open drawer.
+  useEffect(() => {
+    const offcanvasEl = document.getElementById("offcanvasNavbar");
+    if (!offcanvasEl) return;
+
+    const handleShow = () => {
+      setIsDrawerOpen(true);
+      setHideTopBar(false);
+    };
+    const handleHidden = () => {
+      setIsDrawerOpen(false);
+      lastScrollYRef.current = window.scrollY;
+    };
+
+    offcanvasEl.addEventListener("show.bs.offcanvas", handleShow);
+    offcanvasEl.addEventListener("hidden.bs.offcanvas", handleHidden);
+
+    // Safety net: if the drawer is ever closed by a path that skips
+    // bootstrap's own event (backdrop click/swipe on an older/partial
+    // bootstrap build), catch the "show" class coming off the element
+    // directly so the scroll freeze can never get stuck on indefinitely.
+    const classObserver = new MutationObserver(() => {
+      if (!offcanvasEl.classList.contains("show")) {
+        handleHidden();
+      }
+    });
+    classObserver.observe(offcanvasEl, { attributes: true, attributeFilter: ["class"] });
+
+    return () => {
+      offcanvasEl.removeEventListener("show.bs.offcanvas", handleShow);
+      offcanvasEl.removeEventListener("hidden.bs.offcanvas", handleHidden);
+      classObserver.disconnect();
+    };
+  }, []);
+
+  // Flipkart-style collapse: scrolling down past a small threshold hides the
+  // logo/wishlist/cart/location rows, keeping only the search bar. Scrolling
+  // up even slightly brings them back.
+  useEffect(() => {
+    let resizeGuardUntil = 0;
+
+    const handleScroll = () => {
+      if (scrollFrameRef.current || isDrawerOpenRef.current) return;
+      // The mobile browser's own URL bar hiding/showing fires a burst of
+      // scroll+resize events with no real user intent behind them — treat
+      // scrolls right after a resize as noise, not a direction change.
+      if (Date.now() < resizeGuardUntil) return;
+
+      scrollFrameRef.current = window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const threshold = 60;
+        // Ignore sub-pixel/momentum jitter (rubber-band bounce, trackpad
+        // micro-deltas) so the bar doesn't flicker up/down on tiny wobbles —
+        // only a deliberate scroll of more than this moves the needle.
+        const minDelta = 6;
+        const delta = currentScrollY - lastScrollYRef.current;
+
+        if (currentScrollY <= 10) {
+          setHideTopBar(false);
+          lastScrollYRef.current = currentScrollY;
+        } else if (Math.abs(delta) >= minDelta) {
+          if (delta > 0 && currentScrollY > threshold) {
+            setHideTopBar(true);
+          } else if (delta < 0) {
+            setHideTopBar(false);
+          }
+          lastScrollYRef.current = currentScrollY;
+        }
+
+        scrollFrameRef.current = null;
+      });
+    };
+
+    const handleResize = () => {
+      resizeGuardUntil = Date.now() + 300;
+      lastScrollYRef.current = window.scrollY;
+    };
+
+    lastScrollYRef.current = window.scrollY;
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
+      if (scrollFrameRef.current) {
+        window.cancelAnimationFrame(scrollFrameRef.current);
+      }
+    };
+  }, []);
 
   // Measure and set --site-header-height CSS variable for mobile
   useEffect(() => {
     if (!headerRef.current) return;
 
     const updateHeaderHeight = () => {
-      if (!headerRef.current) return;
+      if (!headerRef.current || isDrawerOpenRef.current) return;
       document.documentElement.style.setProperty(
         "--site-header-height",
         `${headerRef.current.getBoundingClientRect().height}px`
@@ -187,6 +308,11 @@ const MobileHeader = () => {
     document.body.classList.remove('modal-open');
     document.body.style.overflow = '';
     document.body.style.paddingRight = '';
+    // Not every close path reliably fires bootstrap's "hidden.bs.offcanvas"
+    // (e.g. the no-bootstrap-JS fallback above) — unfreeze the scroll
+    // hide/show behaviour directly here too, so it never stays stuck.
+    setIsDrawerOpen(false);
+    lastScrollYRef.current = window.scrollY;
   };
 
   const userName = user ? (user.firstName || user.name || 'Customer') : 'Guest';
@@ -194,8 +320,17 @@ const MobileHeader = () => {
   return (
     <>
       <div ref={headerRef} className="site-header bg-white shadow-sm w-100">
+        {/* === ROWS 1 & 2 collapse away on scroll-down, reappear on scroll-up === */}
+        <div
+          className="site-header-top"
+          style={{
+            height: hideTopBar ? "0px" : (topBarHeight != null ? `${topBarHeight}px` : "auto"),
+            opacity: hideTopBar ? 0 : 1
+          }}
+        >
+        <div className="site-header-top-inner" ref={topBarInnerRef}>
         {/* === ROW 1: HAMBURGER + LOGO + WISHLIST + CART + LOGIN === */}
-        <div className="d-flex justify-content-between align-items-center mt-1 px-3 pt-2 pb-1.5">
+        <div className="d-flex justify-content-between align-items-center px-1 pt-2 pb-1.5">
           {/* Left: Hamburger + Logo */}
           <div className="d-flex align-items-center gap-2.5">
             <button 
@@ -205,37 +340,32 @@ const MobileHeader = () => {
               data-bs-target="#offcanvasNavbar"
               aria-controls="offcanvasNavbar"
               aria-label="Open navigation menu"
-              style={{ borderRadius: '6px', background: '#f8fafc' }}
+              style={{ borderRadius: '8px', marginRight: '10px' }}
             >
-              <svg width="22" height="17" viewBox="0 0 22 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M1 1.5H21M1 9H21M1 16.5H21" stroke="#0f172a" strokeWidth="2.4" strokeLinecap="round"/>
+              <svg width="22" height="19" viewBox="0 0 22 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 1.5H21M1 9H11M1 16.5H21" stroke="#0b53a1" strokeWidth="3.6" strokeLinecap="round"/>
               </svg>
             </button>
             <Link to="/" className="d-inline-flex align-items-center">
               <img 
                 src={logo || "/PrintLogo.png"} 
                 alt="Printmont Logo" 
-                style={{ height: "32px", maxWidth: "160px", objectFit: "contain" }} 
+                style={{ height: "40px", maxWidth: "160px", objectFit: "contain" }} 
                 onError={(e) => { e.target.src = "/PrintLogo.png"; }} 
               />
             </Link>
           </div>
 
           {/* Right: Wishlist + Cart + Login */}
-          <div className="d-flex align-items-center gap-2.5">
+          <div className="d-flex align-items-center mob-header-icons-row">
             {/* Wishlist */}
-            <Link to="/wishlist" className="position-relative d-inline-flex align-items-center text-decoration-none p-1" aria-label="Wishlist">
-              <CiHeart size={26} color="#00529b" style={{ strokeWidth: 0.8 }} />
-              <span 
-                className="badge rounded-pill position-absolute d-flex align-items-center justify-content-center" 
-                style={{ 
-                  top: "-2px", 
-                  right: "-4px", 
-                  fontSize: "9px", 
-                  padding: "2px 4px", 
-                  lineHeight: "1",
-                  minWidth: "16px",
-                  height: "16px",
+            <Link to="/wishlist" className="position-relative d-inline-flex align-items-center text-decoration-none p-1 mob-header-icon-link" aria-label="Wishlist">
+              <CiHeart size={26} color="#0b53a1" className="mob-header-icon" style={{ strokeWidth: 0.8 }} />
+              <span
+                className="badge rounded-pill position-absolute d-flex align-items-center justify-content-center mob-header-icon-badge"
+                style={{
+                  top: "10px",
+                  right: "-2px",
                   backgroundColor: "#e11d48",
                   color: "#ffffff",
                   boxShadow: "0 1px 3px rgba(225,29,72,0.4)"
@@ -246,18 +376,13 @@ const MobileHeader = () => {
             </Link>
 
             {/* Cart */}
-            <Link to="/cart" className="position-relative d-inline-flex align-items-center text-decoration-none p-1" aria-label="Cart">
-              <BsCart3 size={21} color="#00529b" />
-              <span 
-                className="badge rounded-pill position-absolute d-flex align-items-center justify-content-center" 
-                style={{ 
-                  top: "-2px", 
-                  right: "-4px", 
-                  fontSize: "9px", 
-                  padding: "2px 4px", 
-                  lineHeight: "1",
-                  minWidth: "16px",
-                  height: "16px",
+            <Link to="/cart" className="position-relative d-inline-flex align-items-center text-decoration-none px-2 mob-header-icon-link" aria-label="Cart">
+              <BsCart3 size={21} color="#0b53a1" className="mob-header-icon" />
+              <span
+                className="badge rounded-pill position-absolute d-flex align-items-center justify-content-center mob-header-icon-badge"
+                style={{
+                  top: "4px",
+                  right: "-4px",
                   backgroundColor: "#e11d48",
                   color: "#ffffff",
                   boxShadow: "0 1px 3px rgba(225,29,72,0.4)"
@@ -268,9 +393,11 @@ const MobileHeader = () => {
             </Link>
 
             {/* Login / User */}
-            <Link to={accountPath} onClick={goToAccount} className="d-flex align-items-center gap-1 text-decoration-none px-2 py-1 rounded-pill" style={{ fontSize: "13px", backgroundColor: "#f0f5ff" }}>
-              <FaRegUserCircle size={18} color="#00529b" />
-              <span style={{ color: "#00529b", fontWeight: 600, fontSize: "13px" }}>
+            <Link to={accountPath} onClick={goToAccount} className="d-flex align-items-center gap-2 text-decoration-none mob-header-icon-link">
+              <span className="pm-mobile-account-btn pm-mobile-account-btn--sm on-light">
+                <FaRegCircleUser size={17} className="mob-header-icon" />
+              </span>
+              <span className="mob-header-account-label">
                 {user
                   ? (user.first_name || user.firstName || (user.name || '').trim().split(/\s+/)[0] || (user.email ? user.email.split('@')[0] : '') || 'Account')
                   : 'Login'}
@@ -280,15 +407,13 @@ const MobileHeader = () => {
         </div>
 
         {/* === ROW 2: LOCATION STRIP === */}
-        <div className="px-3 pb-1 pt-0.5">
+        <div className="px-1 pb-1 pt-0.5">
           <div 
-            className="d-flex align-items-center justify-content-between px-2.5 py-1.5 cursor-pointer rounded-2" 
+            className="d-flex align-items-center justify-content-between px-1 py-1.5 cursor-pointer rounded-2" 
             onClick={openLocationModal}
             style={{ 
               cursor: "pointer", 
-              fontSize: "12px", 
-              backgroundColor: "#f8fafc",
-              border: "1px solid #e2e8f0"
+              fontSize: "12px",
             }}
             title="Click to select delivery location"
           >
@@ -307,9 +432,11 @@ const MobileHeader = () => {
             <IoChevronDown size={12} color="#64748b" className="flex-shrink-0 ms-1" />
           </div>
         </div>
+        </div>
+        </div>
 
         {/* === ROW 3: SEARCHBAR === */}
-        <div className="navbar-search px-3 pb-2 pt-1 position-relative" style={{ zIndex: "4" }}>
+        <div className="navbar-search px-1 pb-1 pt-1 position-relative" style={{ zIndex: "4" }}>
           <SearchBar isMobileOverlay={true} />
         </div>
       </div>

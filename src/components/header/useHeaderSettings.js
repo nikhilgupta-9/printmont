@@ -22,7 +22,7 @@ const DEFAULT_RULES = [
   },
   {
     page_key: 'shop_products',
-    route_patterns: '/allproducts,/search,/products',
+    route_patterns: '/allproducts,/search,/products,/products/.*',
     header_type: 'full',
     show_category_bar: 1,
     category_bar_mode: 'text_only',

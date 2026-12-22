@@ -3,6 +3,7 @@ import { Container, Row, Col, Modal, Spinner, Alert, Form } from 'react-bootstra
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { API_ENDPOINTS, resolveImageUrl } from '../../config/apiEndpoints';
+import { updatePageSEO } from '../../utils/seo';
 import ProductInfoBanners from './ProductInfoBanners';
 import ProductAddons from './ProductAddons';
 import DesignUploadModal from './DesignUploadModal';
@@ -390,6 +391,7 @@ const ProductDetails = () => {
         // Format backend product
         const formatted = {
           id: p.id,
+          slug: p.slug || p.product_slug || '',
           name: p.name || '',
           title: p.name || '',
           images,
@@ -520,8 +522,25 @@ const ProductDetails = () => {
           setSelectedType(formatted.type);
         }
 
-        // Dynamic Document Title
-        document.title = formatted.meta_title || `${formatted.title || 'Product'} - Printmont`;
+        // Canonicalize product URL to clean SEO slug (e.g. `/product/my-product` without `-p123`)
+        const canonicalSlug = (formatted.slug || '').trim();
+        const canonicalPath = canonicalSlug ? `/product/${canonicalSlug}` : '';
+        if (isInitial && canonicalSlug && productSlug && productSlug !== canonicalSlug) {
+          navigate(canonicalPath, { replace: true });
+        }
+
+        // Dynamic SEO metadata + canonical link tag
+        const canonicalUrl = canonicalPath
+          ? `${window.location.origin}${canonicalPath}`
+          : window.location.href;
+        updatePageSEO({
+          title: formatted.meta_title || `${formatted.title || 'Product'} - Printmont`,
+          description: formatted.meta_description || (formatted.description ? formatted.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) : ''),
+          keywords: formatted.meta_keywords || undefined,
+          image: images[0] || '/PrintLogo.png',
+          url: canonicalUrl,
+          type: 'product',
+        });
       } catch (err) {
         if (isInitial) {
           setError(err.message);
@@ -2000,13 +2019,13 @@ const ProductDetails = () => {
 
           {/* Product carousels: each renders its own title + "View all"; empty carousels render nothing */}
           <div className="pdd-carousel">
-            <ProductCarousel apiUrl={API_ENDPOINTS.TOP_RATED} title="Similar Products" viewAllUrl="/allproducts?sort=Popularity" />
+            <ProductCarousel apiUrl={API_ENDPOINTS.TOP_RATED} title="Similar Products" viewAllUrl="/products/popular" />
           </div>
           <div className="pdd-carousel">
-            <ProductCarousel apiUrl={API_ENDPOINTS.TOP_RATED} title="Discount on Similar Products" viewAllUrl="/allproducts?sort=Discount" />
+            <ProductCarousel apiUrl={API_ENDPOINTS.TOP_RATED} title="Discount on Similar Products" viewAllUrl="/products/special-offers" />
           </div>
           <div className="pdd-carousel">
-            <ProductCarousel apiUrl={API_ENDPOINTS.TOP_SELECTION} title="You might be interested" viewAllUrl="/allproducts" />
+            <ProductCarousel apiUrl={API_ENDPOINTS.TOP_SELECTION} title="You might be interested" viewAllUrl="/products/top-selection" />
           </div>
 
           <div className="pdd-recent">

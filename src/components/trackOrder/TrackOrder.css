@@ -31,7 +31,7 @@
   gap: 6px;
   font-size: 0.84rem;
   font-weight: 600;
-  color: #00529b;
+  color: #0b53a1;
   text-decoration: none;
   background: #f0f7ff;
   border: 1px solid #d0e4ff;
@@ -42,9 +42,9 @@
 }
 
 .orders-back-link:hover {
-  background: #00529b;
+  background: #0b53a1;
   color: #ffffff;
-  border-color: #00529b;
+  border-color: #0b53a1;
 }
 
 .orders-breadcrumb {
@@ -71,7 +71,7 @@
 }
 
 .orders-breadcrumb a:hover {
-  color: #00529b;
+  color: #0b53a1;
 }
 
 .orders-breadcrumb .active {
@@ -129,7 +129,7 @@
   border-radius: 50%;
   background: #f0f7ff;
   border: 1px solid #d0e4ff;
-  color: #00529b;
+  color: #0b53a1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,7 +162,7 @@
   left: 0;
   width: 4px;
   height: 100%;
-  background: #00529b;
+  background: #0b53a1;
 }
 
 .desktop-track-header-left {
@@ -178,13 +178,13 @@
   border-radius: 14px;
   background: #f0f7ff;
   border: 1px solid #d0e4ff;
-  color: #00529b;
+  color: #0b53a1;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.35rem;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(0, 82, 155, 0.1);
+  box-shadow: 0 2px 6px rgba(11, 83, 161, 0.1);
 }
 
 .desktop-track-header-meta {
@@ -213,7 +213,7 @@
   border-radius: 20px;
   background: #f0f7ff;
   border: 1px solid #b9d8ff;
-  color: #00529b;
+  color: #0b53a1;
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
@@ -243,9 +243,9 @@
 }
 
 .track-tab-btn.active {
-  background-color: #00529b;
+  background-color: #0b53a1;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 82, 155, 0.25);
+  box-shadow: 0 2px 6px rgba(11, 83, 161, 0.25);
 }
 
 .track-tab-btn:hover:not(.active) {
@@ -254,8 +254,8 @@
 }
 
 .track-submit-btn {
-  background-color: #00529b !important;
-  border-color: #00529b !important;
+  background-color: #0b53a1 !important;
+  border-color: #0b53a1 !important;
   color: #ffffff !important;
   transition: all 0.2s ease;
 }
@@ -282,8 +282,8 @@
 
 .quick-order-chip:hover,
 .quick-order-chip.active {
-  background-color: #00529b;
-  border-color: #00529b;
+  background-color: #0b53a1;
+  border-color: #0b53a1;
   color: #ffffff;
 }
 
@@ -291,7 +291,7 @@
 /* 5. Expected Delivery & Courier Banner                       */
 /* ─────────────────────────────────────────────────────────── */
 .expected-delivery-banner {
-  background: linear-gradient(135deg, #00529b 0%, #084379 100%);
+  background: linear-gradient(135deg, #0b53a1 0%, #084379 100%);
   color: #ffffff;
   border-radius: 14px;
 }
@@ -378,22 +378,22 @@
 }
 
 .stepper-node-item.current .stepper-node-circle {
-  background-color: #00529b;
-  border-color: #00529b;
+  background-color: #0b53a1;
+  border-color: #0b53a1;
   color: #ffffff;
-  box-shadow: 0 0 0 5px rgba(0, 82, 155, 0.2);
+  box-shadow: 0 0 0 5px rgba(11, 83, 161, 0.2);
   animation: pulseNode 2s infinite;
 }
 
 @keyframes pulseNode {
   0% {
-    box-shadow: 0 0 0 0 rgba(0, 82, 155, 0.4);
+    box-shadow: 0 0 0 0 rgba(11, 83, 161, 0.4);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(0, 82, 155, 0);
+    box-shadow: 0 0 0 8px rgba(11, 83, 161, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 82, 155, 0);
+    box-shadow: 0 0 0 0 rgba(11, 83, 161, 0);
   }
 }
 
@@ -409,7 +409,7 @@
 }
 
 .stepper-node-item.current .stepper-node-title {
-  color: #00529b;
+  color: #0b53a1;
 }
 
 .stepper-node-subtitle {
@@ -468,10 +468,10 @@
 }
 
 .mobile-step-row.current .mobile-node-icon {
-  background-color: #00529b;
-  border-color: #00529b;
+  background-color: #0b53a1;
+  border-color: #0b53a1;
   color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(0, 82, 155, 0.2);
+  box-shadow: 0 0 0 4px rgba(11, 83, 161, 0.2);
 }
 
 /* ─────────────────────────────────────────────────────────── */
@@ -496,7 +496,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: #00529b;
+  background-color: #0b53a1;
 }
 
 .transit-log-item:not(:last-child)::after {
@@ -537,7 +537,7 @@
   border-radius: 12px;
   background: #f0f7ff;
   border: 1px solid #d0e4ff;
-  color: #00529b;
+  color: #0b53a1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -553,6 +553,19 @@
 .track-step-box:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.track-help-center-btn {
+  background-color: #f0f7ff;
+  border: 1px solid #d0e4ff;
+  color: #0b53a1;
+  transition: all 0.15s ease;
+}
+
+.track-help-center-btn:hover {
+  background-color: #0b53a1;
+  border-color: #0b53a1;
+  color: #ffffff;
 }
 
 /* ─────────────────────────────────────────────────────────── */

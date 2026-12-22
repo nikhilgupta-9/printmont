@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
-import { getProductUrl } from "../../../utils/seo";
+import { getCategoryUrl, getProductUrl, getViewAllUrl } from "../../../utils/seo";
 import { API_ENDPOINTS, resolveImageUrl } from "../../../config/apiEndpoints";
 
 /**
@@ -62,21 +62,22 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
           if (json && json.success && Array.isArray(json.data) && json.data.length >= 2) {
             const prods = json.data;
             const offer = section.badge_text || "Min. 30% off";
-            const main = {
-              name: prods[0].name,
-              img: prods[0].thumbnail_image || "/default-img.jpg",
-              offer: offer,
-              id: prods[0].id
-            };
             const side = prods.slice(1, 3).map(p => ({
               name: p.name,
               img: p.thumbnail_image || "/default-img.jpg",
               offer: offer,
-              id: p.id
+              id: p.id,
+              slug: p.product_slug || p.slug || ""
             }));
             setGridData([{
               title: section.label || "Top Selection (Category)",
-              mainItem: main,
+              mainItem: {
+                name: prods[0].name,
+                img: prods[0].thumbnail_image || "/default-img.jpg",
+                offer: offer,
+                id: prods[0].id,
+                slug: prods[0].product_slug || prods[0].slug || ""
+              },
               sideItems: side
             }]);
             return;
@@ -97,10 +98,21 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
   if (!gridData || gridData.length === 0) return null;
 
   const getSafeLink = (item) => {
-    if (!item) return "/allproducts";
-    if (item.slug) return `/allproducts?category=${encodeURIComponent(item.slug)}`;
+    if (!item) return "/products";
+    if (item.item_type === "category" || (item.slug && !item.id)) {
+      return getCategoryUrl(item.slug, item.name || item.title);
+    }
     const url = getProductUrl(item);
-    return url && url !== "#" ? url : "/allproducts";
+    return url && url !== "#" ? url : "/products";
+  };
+
+  const getSectionViewAllUrl = (catTitle) => {
+    return getViewAllUrl({
+      viewAllUrl: section?.view_all_url,
+      categorySlug: section?.category_slug,
+      apiAction: section?.api_action,
+      title: catTitle || section?.label || ""
+    });
   };
 
   const isMobileView = isMobile || (typeof window !== 'undefined' && window.innerWidth < 992);
@@ -137,7 +149,7 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
                       {cat.title || section?.label || "Top Selection (Category)"}
                     </h4>
                     <Link 
-                      to="/allproducts"
+                      to={getSectionViewAllUrl(cat.title)}
                       className="btn btn-sm text-white text-decoration-none fw-bold d-inline-flex align-items-center shadow-sm"
                       style={{ 
                         backgroundColor: "#2e3891", 
@@ -283,7 +295,7 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
               >
                 <h4 className="m-0 pm-home-section-title">{cat.title}</h4>
                 <Link 
-                  to="/allproducts"
+                  to={getSectionViewAllUrl(cat.title)}
                   className="border-0 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center text-decoration-none shadow-sm" 
                   style={{ width: "26px", height: "26px" }}
                   aria-label="View category"

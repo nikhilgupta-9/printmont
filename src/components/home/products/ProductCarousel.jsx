@@ -6,6 +6,7 @@ import useHomeProducts from "../hooks/useHomeProducts";
 import useHorizontalScroll from "../hooks/useHorizontalScroll";
 import useBreakpoint from "../hooks/useBreakpoint";
 import ProductCard from "./ProductCard";
+import { getViewAllUrl } from "../../../utils/seo";
 
 /**
  * Replaces SecondCarousel. Displays a horizontally scrollable list of products.
@@ -29,29 +30,7 @@ export default function ProductCarousel({
   const breakpoint = useBreakpoint();
 
   const computedViewAllUrl = React.useMemo(() => {
-    if (viewAllUrl) return viewAllUrl;
-    const lowerTitle = (title || "").toLowerCase().trim();
-    if (lowerTitle.includes("bestseller") || lowerTitle.includes("best seller")) {
-      return "/allproducts?filter=bestseller";
-    }
-    if (lowerTitle.includes("top rated") || lowerTitle.includes("top-rated")) {
-      return "/allproducts?filter=top_rated";
-    }
-    if (lowerTitle.includes("top deal") || lowerTitle.includes("deals")) {
-      return "/allproducts?filter=top_deal";
-    }
-    if (lowerTitle.includes("discount") || lowerTitle.includes("special offer") || lowerTitle.includes("flash sale")) {
-      return "/allproducts?filter=discount";
-    }
-    if (apiUrl) {
-      if (apiUrl.includes("action=bestseller")) return "/allproducts?filter=bestseller";
-      if (apiUrl.includes("action=top_rated")) return "/allproducts?filter=top_rated";
-      if (apiUrl.includes("action=top_deal")) return "/allproducts?filter=top_deal";
-      if (apiUrl.includes("action=discount") || apiUrl.includes("action=special_offer")) return "/allproducts?filter=discount";
-      if (apiUrl.includes("action=women_outfit") || apiUrl.includes("action=women_clothing") || apiUrl.includes("action=women")) return "/allproducts?category=Women%27s+Fashion";
-      if (apiUrl.includes("action=men_clothing") || apiUrl.includes("action=men")) return "/allproducts?category=Men%27s+Fashion";
-    }
-    return `/allproducts?q=${encodeURIComponent(title)}`;
+    return getViewAllUrl({ viewAllUrl, apiUrl, title });
   }, [viewAllUrl, title, apiUrl]);
 
   const getResponsiveCardStyle = (size) => {
@@ -157,7 +136,7 @@ export default function ProductCarousel({
         style={{ 
           scrollbarWidth: "none", 
           msOverflowStyle: "none",
-          gap: "8px"
+          gap: "5px"
         }}
       >
         {products.map((product, index) => {

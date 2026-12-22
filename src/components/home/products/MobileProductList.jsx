@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import useHomeProducts from "../hooks/useHomeProducts";
 import ProductCard from "./ProductCard";
+import { getViewAllUrl } from "../../../utils/seo";
 
 /**
  * Flexible Product Grid Component.
@@ -89,7 +90,7 @@ export default function MobileProductList({
           </h3>
           {showViewAll && (
             <Link
-              to={viewAllUrl || `/allproducts?q=${encodeURIComponent(title || "")}`}
+              to={getViewAllUrl({ viewAllUrl, apiUrl, title })}
               className="pm-home-view-all-btn"
             >
               View All <MdKeyboardArrowRight size={16} />

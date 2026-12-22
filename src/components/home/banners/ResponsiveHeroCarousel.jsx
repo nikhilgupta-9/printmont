@@ -73,6 +73,7 @@ export default function ResponsiveHeroCarousel({
               small={banner.small}
               target={banner.target}
               alt={banner.alt || `Slide ${index + 1}`}
+              priority={index === 0}
             />
           </div>
         ))}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { API_ENDPOINTS, resolveImageUrl } from "../../../config/apiEndpoints";
+import { getCategoryUrl } from "../../../utils/seo";
 
 const fallbackCategories = [
   { id: 1, name: "Electronics", slug: "electronics", image: "/electro/mobile-1.jpeg" },
@@ -97,7 +98,7 @@ export default function BannerCategorySlider({
               {title}
             </h6>
             <Link
-              to="/allproducts"
+              to="/category"
               className="text-primary text-decoration-none fw-semibold"
               style={{ fontSize: "0.75rem" }}
             >
@@ -126,7 +127,7 @@ export default function BannerCategorySlider({
             return (
               <Link
                 key={cat.id || idx}
-                to={`/allproducts?category=${encodeURIComponent(catName)}`}
+                to={getCategoryUrl(cat, catName)}
                 className="d-flex flex-column align-items-center text-decoration-none text-dark flex-shrink-0"
                 style={{
                   width: "calc((100% - 32px) / 4.5)", // Exactly 4 full + 1 half card visible

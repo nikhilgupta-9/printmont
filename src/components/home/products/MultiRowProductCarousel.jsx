@@ -22,7 +22,7 @@ export default function MultiRowProductCarousel({
   apiUrl,
   rows = 4,
   showViewAll = true,
-  viewAllUrl = "/allproducts?filter=bestseller",
+  viewAllUrl = "/products/bestsellers",
   badgeText = ""
 }) {
   const { products, loading, error } = useHomeProducts(apiUrl, initialProducts, 24);

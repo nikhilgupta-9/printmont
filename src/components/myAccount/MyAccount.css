@@ -84,6 +84,31 @@
   color: #008ad3;
 }
 
+/* Guest (logged-out) variant of the profile card */
+.buyer-avatar-circle--guest {
+  background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+  box-shadow: 0 4px 10px rgba(100, 116, 139, 0.2);
+}
+
+.buyer-login-btn {
+  background-color: #0b53a1;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.buyer-login-btn:hover {
+  background-color: #094282;
+  color: #ffffff;
+}
+
 /* 2. Section Title Bar */
 .account-section-bar {
   background-color: #f7fafc;
@@ -193,16 +218,36 @@
   font-size: 1.1rem;
 }
 
-/* 4. Sticky Bottom Logout Area */
+/* 4. Fixed Bottom Logout Bar
+   Fixed (not sticky) and pinned to the real viewport edges so it always
+   spans the full screen width, even on tablet where .account-container
+   itself is capped at 680px and centered with side margins. */
 .account-logout-wrapper {
-  margin-top: auto;
-  padding: 16px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding: 10px 16px;
   background-color: #ffffff;
   border-top: 1px solid #edf2f7;
-  position: sticky;
-  bottom: 0;
+  /* The fixed mobile bottom tab bar (MobileBottomNav, 56px tall,
+     z-index 1040) sits below this, so stick above it instead of at
+     bottom:0 or the nav bar covers this button. */
+  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   z-index: 10;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.03);
+}
+
+/* Fixed takes the bar out of flow, so give the scrolling content enough
+   bottom padding that the last menu row never hides behind it. */
+.account-container {
+  padding-bottom: 72px;
+}
+
+@media (min-width: 992px) {
+  .account-logout-wrapper {
+    bottom: 0;
+  }
 }
 
 .account-logout-btn {
@@ -212,6 +257,7 @@
   font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: 0.5px;
+  text-align: center;
   padding: 12px;
   border: none;
   border-radius: 8px;
@@ -228,4 +274,90 @@
 .account-logout-btn:active {
   background-color: #07356a;
   transform: translateY(1px);
+}
+
+/* The Logout action is a <button>; the Login fallback for guests is an
+   <a>/<Link> reusing the same class, so it needs flex centering + no
+   underline to render identically. */
+.account-logout-btn--link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* ============================================================
+   Tablet range (768–991px): the fixed 520px mobile-phone width
+   left wide empty margins and tiny tap targets on a tablet. Scale
+   the card up instead of floating a phone-sized column.
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .account-container {
+    max-width: 680px;
+  }
+
+  .buyer-profile-card {
+    padding: 22px 28px;
+  }
+
+  .buyer-avatar-circle,
+  .buyer-avatar-circle--guest {
+    width: 60px;
+    height: 60px;
+    font-size: 1.3rem;
+  }
+
+  .buyer-name-text {
+    font-size: 1.2rem;
+  }
+
+  .buyer-subtext {
+    font-size: 0.86rem;
+  }
+
+  .buyer-login-btn {
+    font-size: 0.88rem;
+    padding: 10px 24px;
+  }
+
+  .account-section-bar {
+    padding: 12px 28px;
+    font-size: 0.88rem;
+  }
+
+  .account-menu-row {
+    padding: 16px 28px;
+  }
+
+  .account-icon-badge {
+    width: 44px;
+    height: 44px;
+  }
+
+  .account-img-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .account-menu-title {
+    font-size: 1rem;
+  }
+
+  .account-menu-subtext {
+    font-size: 0.82rem;
+  }
+
+  .account-logout-wrapper {
+    padding: 12px 20px;
+  }
+
+  .account-logout-btn {
+    width: 100%;
+    font-size: 1.05rem;
+    padding: 14px;
+  }
+
+  .account-container {
+    padding-bottom: 76px;
+  }
 }

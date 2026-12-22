@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaStar, FaGift, FaMapMarkerAlt, FaSearch } from 'react-icons/fa';
+import { FaStar, FaGift, FaSearch } from 'react-icons/fa';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import './GiftFinderSection.css';
+import GiftFinderDropdown from './GiftFinderDropdown';
 
 const DEFAULT_OCCASIONS = [
   { id: 'corporate', label: 'Corporate & Business', query: 'Corporate' },
@@ -24,7 +26,6 @@ const DEFAULT_GIFT_TYPES = [
 const GiftFinderSection = () => {
   const navigate = useNavigate();
 
-  const [pincode, setPincode] = useState(() => localStorage.getItem('user_pincode') || '');
   const [occasion, setOccasion] = useState('');
   const [giftType, setGiftType] = useState('');
 
@@ -69,10 +70,6 @@ const GiftFinderSection = () => {
   const handleFindGift = (e) => {
     if (e && e.preventDefault) e.preventDefault();
 
-    if (pincode.trim()) {
-      localStorage.setItem('user_pincode', pincode.trim());
-    }
-
     // Determine query and filter params
     const selectedOccObj = settings.occasions.find(o => o.id === occasion || o.label === occasion);
     const selectedGtObj = settings.gift_types.find(g => g.id === giftType || g.label === giftType);
@@ -111,12 +108,12 @@ const GiftFinderSection = () => {
   };
 
   return (
-    <div className='gift_finder_wrapper d-flex flex-column px-0 my-0 w-100'>
+    <section className='gift-finder-section w-100'>
       {/* Desktop Version */}
-      <div className="d-none d-md-block w-100">
+      <div className="gift-finder-desktop d-none d-md-block w-100">
 
-        <div className="text-center mb-3">
-          <h4 className='fw-bold mb-1' style={{ color: '#1f509a', fontSize: '1.35rem' }}>
+        <div className="gift-finder-heading text-center">
+          <h4 className='fw-bold mb-1'>
             {settings.title}
           </h4>
           {settings.subtitle && (
@@ -125,11 +122,11 @@ const GiftFinderSection = () => {
         </div>
 
         <div className="d-flex justify-content-center my-0">
-          <div className="bg-white p-3 rounded-4 shadow-sm border" style={{ maxWidth: '1180px', width: '100%' }}>
-            <form onSubmit={handleFindGift} className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div className="gift-finder-panel bg-white rounded-4 shadow-sm border">
+            <form onSubmit={handleFindGift} className="gift-finder-form">
               
               {/* Badge Header */}
-              <div className="d-flex align-items-center gap-2 px-2" style={{ borderRight: '2px solid #e2e8f0' }}>
+              <div className="gift-finder-brand d-flex align-items-center gap-2 px-2">
                 <div className="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
                   <FaGift size={22} />
                 </div>
@@ -139,76 +136,37 @@ const GiftFinderSection = () => {
                 </div>
               </div>
 
-              {/* 1. Pincode Input */}
-              <div className="position-relative" style={{ minWidth: '180px', flex: '1 1 180px' }}>
-                <div className="d-flex align-items-center bg-light rounded-3 px-3 py-2 border">
-                  <FaMapMarkerAlt className="text-danger me-2" size={16} />
-                  <input
-                    type="text"
-                    className="form-control border-0 bg-transparent p-0 fw-semibold"
-                    placeholder="Delivery Pincode"
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    style={{ fontSize: '0.9rem', boxShadow: 'none' }}
+              {/* 1. Occasion Selector */}
+              <div className="gift-finder-control position-relative">
+                <div className="d-flex align-items-center bg-white rounded-3 px-3 py-2 border">
+                  <FaStar className="text-warning me-2" size={16} />
+                  <GiftFinderDropdown
+                    options={settings.occasions}
+                    value={occasion}
+                    onChange={setOccasion}
+                    placeholder="Select Occasion (All)"
                   />
                 </div>
               </div>
 
-              {/* 2. Occasion Selector */}
-              <div className="position-relative" style={{ minWidth: '220px', flex: '1 1 220px' }}>
-                <div className="d-flex align-items-center bg-light rounded-3 px-3 py-2 border">
-                  <FaStar className="text-warning me-2" size={16} />
-                  <div className="w-100">
-                    <select
-                      className="form-select border-0 bg-transparent p-0 fw-semibold"
-                      style={{ fontSize: '0.9rem', boxShadow: 'none', cursor: 'pointer' }}
-                      value={occasion}
-                      onChange={(e) => setOccasion(e.target.value)}
-                    >
-                      <option value="">Select Occasion (All)</option>
-                      {settings.occasions.map((occ) => (
-                        <option key={occ.id || occ.label} value={occ.id || occ.label}>
-                          {occ.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Gift Type Selector */}
-              <div className="position-relative" style={{ minWidth: '220px', flex: '1 1 220px' }}>
-                <div className="d-flex align-items-center bg-light rounded-3 px-3 py-2 border">
+              {/* 2. Gift Type Selector */}
+              <div className="gift-finder-control position-relative">
+                <div className="d-flex align-items-center bg-white rounded-3 px-3 py-2 border">
                   <FaGift className="text-primary me-2" size={16} />
-                  <div className="w-100">
-                    <select
-                      className="form-select border-0 bg-transparent p-0 fw-semibold"
-                      style={{ fontSize: '0.9rem', boxShadow: 'none', cursor: 'pointer' }}
-                      value={giftType}
-                      onChange={(e) => setGiftType(e.target.value)}
-                    >
-                      <option value="">Select Gift Category (All)</option>
-                      {settings.gift_types.map((gt) => (
-                        <option key={gt.id || gt.label} value={gt.id || gt.label}>
-                          {gt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <GiftFinderDropdown
+                    options={settings.gift_types}
+                    value={giftType}
+                    onChange={setGiftType}
+                    placeholder="Select Gift Category (All)"
+                  />
                 </div>
               </div>
 
-              {/* 4. Action Button */}
-              <div>
+              {/* 3. Action Button */}
+              <div className="gift-finder-submit-wrap">
                 <button
                   type="submit"
-                  className="btn btn-primary fw-bold px-4 py-2 rounded-3 d-flex align-items-center gap-2 shadow-sm"
-                  style={{
-                    backgroundColor: '#1f509a',
-                    borderColor: '#1f509a',
-                    fontSize: '0.95rem',
-                    minHeight: '44px'
-                  }}
+                  className="btn btn-primary gift-finder-submit fw-bold px-4 py-2 rounded-3 d-flex align-items-center justify-content-center gap-2 shadow-sm"
                 >
                   <FaSearch size={14} />
                   <span>FIND GIFTS</span>
@@ -221,87 +179,59 @@ const GiftFinderSection = () => {
       </div>
 
       {/* Mobile Version */}
-      <div className="d-block d-md-none px-3 py-3 bg-white rounded-3 shadow-sm border">
-        <div className="text-center mb-2">
-          <p className="fw-bold mb-1" style={{ fontSize: '1.05rem', color: '#1f509a' }}>
+      <div className="gift-finder-mobile d-block d-md-none bg-white rounded-3 shadow-sm border">
+        <div className="gift-finder-heading text-center">
+          <p className="fw-bold mb-1">
             {settings.title}
           </p>
           {settings.subtitle && (
-            <p className="text-muted" style={{ fontSize: '0.75rem', marginBottom: '0.75rem' }}>
+            <p className="gift-finder-subtitle text-muted">
               {settings.subtitle}
             </p>
           )}
         </div>
 
         <form onSubmit={handleFindGift}>
-          {/* Pincode Input */}
-          <div className="mb-2">
-            <div className="d-flex align-items-center border rounded p-2" style={{ backgroundColor: '#f8fafc' }}>
-              <FaMapMarkerAlt className="text-danger me-2" size={16} />
-              <input
-                type="text"
-                className="form-control border-0 bg-transparent p-0 font-medium"
-                placeholder="Enter Pincode (e.g. 110001)"
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                style={{ fontSize: '0.85rem', boxShadow: 'none' }}
-              />
-            </div>
-          </div>
-
           <div className="row g-2 mb-3">
             {/* Occasion Dropdown */}
             <div className="col-6">
-              <div className="d-flex align-items-center border rounded p-2 h-100" style={{ backgroundColor: '#f8fafc' }}>
+              <div className="d-flex align-items-center border rounded p-2 h-100">
                 <FaStar className="text-warning me-2 flex-shrink-0" size={16} />
-                <select 
-                  className="form-select border-0 bg-transparent p-0 font-medium" 
-                  style={{ fontSize: '0.825rem', boxShadow: 'none' }}
+                <GiftFinderDropdown
+                  options={settings.occasions}
                   value={occasion}
-                  onChange={(e) => setOccasion(e.target.value)}
-                >
-                  <option value="">Occasion</option>
-                  {settings.occasions.map((occ) => (
-                    <option key={occ.id || occ.label} value={occ.id || occ.label}>
-                      {occ.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setOccasion}
+                  placeholder="Occasion"
+                  className="gift-finder-dropdown-mobile"
+                />
               </div>
             </div>
             
             {/* Gift Type Dropdown */}
             <div className="col-6">
-              <div className="d-flex align-items-center border rounded p-2 h-100" style={{ backgroundColor: '#f8fafc' }}>
+              <div className="d-flex align-items-center border rounded p-2 h-100">
                 <FaGift className="text-primary me-2 flex-shrink-0" size={16} />
-                <select 
-                  className="form-select border-0 bg-transparent p-0 font-medium" 
-                  style={{ fontSize: '0.825rem', boxShadow: 'none' }}
+                <GiftFinderDropdown
+                  options={settings.gift_types}
                   value={giftType}
-                  onChange={(e) => setGiftType(e.target.value)}
-                >
-                  <option value="">Gift Types</option>
-                  {settings.gift_types.map((gt) => (
-                    <option key={gt.id || gt.label} value={gt.id || gt.label}>
-                      {gt.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setGiftType}
+                  placeholder="Gift Types"
+                  className="gift-finder-dropdown-mobile"
+                />
               </div>
             </div>
           </div>
 
           <button 
             type="submit"
-            className="btn w-100 text-white fw-bold py-2 shadow-sm d-flex align-items-center justify-content-center gap-2" 
-            style={{ backgroundColor: '#1f509a', borderRadius: '6px', fontSize: '0.95rem' }}
+            className="btn btn-primary gift-finder-submit gift-finder-mobile-submit w-100 text-white fw-bold py-2 shadow-sm d-flex align-items-center justify-content-center gap-2"
           >
             <FaSearch size={14} />
             <span>FIND GIFTS</span>
           </button>
         </form>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -4,6 +4,7 @@ import { FaChevronRight } from "react-icons/fa";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import ProductCard from "./ProductCard";
 import { resolveImageUrl } from "../../../config/apiEndpoints";
+import { getCategoryUrl, getProductUrl, getViewAllUrl } from "../../../utils/seo";
 
 /**
  * CategoryProductMosaic Component
@@ -62,27 +63,27 @@ export default function CategoryProductMosaic({
   }, [apiUrl, propColumns, variant]);
 
   const renderGroupedColumn = (colTitle, items, idx) => {
+    const colUrl = getViewAllUrl({ title: colTitle });
     return (
       <div
         className="border bg-white rounded-3 h-100 custom-bg-image"
         style={{
-          padding: "var(--home-card-gap, 8px)",
           ...(backgroundImageUrl ? { backgroundImage: `url(${backgroundImageUrl})`, backgroundSize: "cover" } : {})
         }}
         key={idx}
       >
         <div 
           className="d-flex justify-content-between align-items-center mosaic-header-container"
-          style={{ padding: "10px 6px" }}
+          
         >
           <Link 
-            to={`/allproducts?q=${encodeURIComponent(colTitle)}`}
+            to={colUrl}
             className="m-0 section-title mosaic-header-title fw-semibold text-black text-decoration-none"
           >
             {colTitle}
           </Link>
           <Link 
-            to={`/allproducts?q=${encodeURIComponent(colTitle)}`}
+            to={colUrl}
             className="border-0 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center shadow-sm text-decoration-none" 
             style={{ width: "26px", height: "26px" }}
             aria-label="View category"
@@ -96,6 +97,7 @@ export default function CategoryProductMosaic({
             const rawImg = item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
             const mappedProduct = {
               id: item.id || item.productId || "",
+              slug: item.slug || item.product_slug || "",
               title: item.title || item.name || "",
               img: resolveImageUrl(rawImg),
               price: (item.price !== undefined && item.price !== null) ? item.price : null,
@@ -118,7 +120,7 @@ export default function CategoryProductMosaic({
         <div className="p-1 d-flex d-lg-none mt-2">
           <div className="d-flex w-100 justify-content-center align-items-center border bd rounded bg-light">
             <Link
-              to={`/allproducts?q=${encodeURIComponent(colTitle)}`}
+              to={colUrl}
               className="w-100 py-2 text-center text-decoration-none text-dark fs-6 fw-semibold"
             >
               View More <MdKeyboardArrowRight size={18} />
@@ -168,7 +170,7 @@ export default function CategoryProductMosaic({
 
     // Format display title - cleanly strip out (Category) or Category
     const displayTitle = (title || "Products").replace(/\s*\(?category\)?/gi, '').trim() || title;
-    const viewAllLink = `/allproducts?q=${encodeURIComponent(displayTitle)}`;
+    const viewAllLink = getViewAllUrl({ apiUrl, title: displayTitle });
 
     // Left promotional image fallback
     let promoImgSrc = imageColumn?.imageUrl;
@@ -182,15 +184,14 @@ export default function CategoryProductMosaic({
     return (
       <div className="w-100 m-0 p-0">
         <div 
-          className="border rounded-4 w-100 shadow-sm"
+          className="category-product-mosaic-flat border rounded-1 w-100 shadow-sm"
           style={{ 
-            padding: "16px",
             backgroundColor: sectionBg,
             borderColor: "rgba(0,0,0,0.06)"
           }}
         >
           {/* Top Section Header */}
-          <div className="pm-home-section-header mb-3">
+          <div className="pm-home-section-header category-product-mosaic-flat-header">
             <h3 className="pm-home-section-title">
               {displayTitle}
             </h3>
@@ -249,13 +250,15 @@ export default function CategoryProductMosaic({
                   const rawImg = item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
                   const itemName = item.title || item.name || "Sub Category";
                   const discountOffer = item.discount || (item.price ? `Min. 30% off` : "Min. 30% off");
-                  const itemLink = item.slug ? `/category/${item.slug}` : (item.id ? `/allproducts?q=${encodeURIComponent(itemName)}` : `/allproducts?q=${encodeURIComponent(itemName)}`);
+                  const itemLink = (item.price !== undefined && item.price !== null && (item.slug || item.product_slug || item.id))
+                    ? getProductUrl(item)
+                    : (item.slug ? getCategoryUrl(item.slug, itemName) : getViewAllUrl({ title: itemName }));
 
                   return (
                     <div className="col-6 col-sm-6 col-md-3 d-flex" key={item.id || idx}>
                       <Link
                         to={itemLink}
-                        className="d-flex flex-column w-100 bg-white rounded-3 border shadow-sm text-decoration-none overflow-hidden"
+                        className="d-flex flex-column w-100 bg-white rounded-1 border shadow-sm text-decoration-none overflow-hidden"
                         style={{
                           borderColor: "rgba(0,0,0,0.08)",
                           transition: "transform 0.25s ease, box-shadow 0.25s ease"
@@ -349,7 +352,7 @@ export default function CategoryProductMosaic({
     <div className="w-100 m-0 p-0">
       <div 
         className={`d-flex flex-column flex-lg-row align-items-stretch m-0 p-0 ${reverse ? "flex-lg-row-reverse" : ""}`}
-        style={{ gap: "var(--home-gap, 3px)" }}
+        style={{ gap: "8px" }}
       >
         {columnsState.map((col, index) => (
           <div 

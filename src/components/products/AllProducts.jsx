@@ -8,6 +8,7 @@ import ProductCard from "./ProductCard";
 import FilterSidebar from "./FilterSidebar";
 import { ProductCardSkeleton, FilterSkeleton } from "./ProductCardSkeleton";
 import useProductFilters from "./useProductFilters";
+import { getCategoryUrl, updatePageSEO } from "../../utils/seo";
 import "./Product.css";
 
 // Lazy Item Wrapper using IntersectionObserver
@@ -103,6 +104,56 @@ const AllProducts = ({ categoryScope = null }) => {
   const [showMobileFilter, setShowMobileFilter] = useState(false);
   const [showMobileSort, setShowMobileSort] = useState(false);
 
+  // Sync dynamic SEO title & canonical URL for listing pages
+  useEffect(() => {
+    if (!displayTitle) return;
+    const canonicalUrl = typeof window !== "undefined"
+      ? `${window.location.origin}${window.location.pathname}`
+      : "";
+    updatePageSEO({
+      title: `${displayTitle} | Printmont`,
+      description: `Shop ${displayTitle} with custom printing and fast delivery at Printmont.`,
+      url: canonicalUrl,
+      type: "website",
+    });
+  }, [displayTitle]);
+
+  // Mirrors ProductPageHeader's own scroll logic so the filter/sort bar
+  // slides with the navbar instead of staying pinned independently.
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const lastScrollYRef = useRef(0);
+  const scrollFrameRef = useRef(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (scrollFrameRef.current) return;
+      scrollFrameRef.current = window.requestAnimationFrame(() => {
+        const currentY = window.scrollY;
+        const threshold = 150;
+
+        if (currentY <= 10) {
+          setIsHeaderVisible(true);
+        } else if (currentY > lastScrollYRef.current && currentY > threshold) {
+          setIsHeaderVisible(false);
+        } else if (currentY < lastScrollYRef.current) {
+          setIsHeaderVisible(true);
+        }
+
+        lastScrollYRef.current = currentY;
+        scrollFrameRef.current = null;
+      });
+    };
+
+    lastScrollYRef.current = window.scrollY;
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollFrameRef.current) {
+        window.cancelAnimationFrame(scrollFrameRef.current);
+      }
+    };
+  }, []);
+
   const sortOptions = [
     "Relevance",
     "Popularity",
@@ -170,7 +221,13 @@ const AllProducts = ({ categoryScope = null }) => {
       {/* ═══════════════════════════════════════════════════════════
           MOBILE SUB-HEADER FILTER & SORT BAR (Light grey bar)
          ═══════════════════════════════════════════════════════════ */}
-      <div className="pm-mobile-filter-sort-bar d-flex d-lg-none">
+      <div
+        className="pm-mobile-filter-sort-bar d-flex d-lg-none"
+        style={{
+          top: isHeaderVisible ? "var(--site-header-height, 56px)" : "0px",
+          transition: "top 0.3s ease-in-out"
+        }}
+      >
         <button
           type="button"
           className="pm-m-bar-btn"
@@ -192,6 +249,7 @@ const AllProducts = ({ categoryScope = null }) => {
           <span>Sort</span>
         </button>
       </div>
+      <div className="pm-mobile-filter-sort-bar-spacer d-block d-lg-none" aria-hidden="true" />
 
       {/* Main Layout Container */}
       <div className="container-fluid max-width-1400 pt-1 pb-2 pt-lg-1 pb-lg-3 px-1 px-lg-1">
@@ -257,11 +315,11 @@ const AllProducts = ({ categoryScope = null }) => {
                     {selectedCategory ? (
                       <>
                         <li className="breadcrumb-item">
-                          <Link to="/allproducts" className="text-decoration-none text-muted">All Products</Link>
+                          <Link to="/products" className="text-decoration-none text-muted">All Products</Link>
                         </li>
                         <li className={`breadcrumb-item ${!isBestsellerFilter && !isTopRatedFilter && !isTopDealFilter ? "active fw-semibold text-dark" : ""}`}>
                           {isBestsellerFilter || isTopRatedFilter || isTopDealFilter ? (
-                            <Link to={`/allproducts?category=${encodeURIComponent(selectedCategory)}`} className="text-decoration-none text-muted">
+                            <Link to={getCategoryUrl(selectedCategory)} className="text-decoration-none text-muted">
                               {selectedCategory}
                             </Link>
                           ) : (
@@ -272,7 +330,7 @@ const AllProducts = ({ categoryScope = null }) => {
                     ) : (
                       <li className={`breadcrumb-item ${!isBestsellerFilter && !isTopRatedFilter && !isTopDealFilter ? "active fw-semibold text-dark" : ""}`}>
                         {isBestsellerFilter || isTopRatedFilter || isTopDealFilter ? (
-                          <Link to="/allproducts" className="text-decoration-none text-muted">All Products</Link>
+                          <Link to="/products" className="text-decoration-none text-muted">All Products</Link>
                         ) : (
                           "All Products"
                         )}

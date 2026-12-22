@@ -11,6 +11,15 @@ const FLIPKART_SEARCH_PLACEHOLDERS = [
   'Search for Stickers, Labels, Badges & Signages...'
 ];
 
+const MOBILE_SEARCH_PLACEHOLDERS = [
+  'Search T-Shirts, Hoodies & Polos...',
+  'Search Mugs & Drinkware...',
+  'Search Corporate Gifts & Combos...',
+  'Search Photo Frames & Canvas...',
+  'Search Diaries & Engraved Pens...',
+  'Search Stickers, Badges & Signages...'
+];
+
 const SearchInput = ({
   query,
   onChange,
@@ -22,16 +31,40 @@ const SearchInput = ({
   inputRef
 }) => {
   const [currentPlaceholderIdx, setCurrentPlaceholderIdx] = useState(0);
+  const [animatedPlaceholder, setAnimatedPlaceholder] = useState('');
+  const [isPlaceholderFocused, setIsPlaceholderFocused] = useState(false);
+  const [isDeletingPlaceholder, setIsDeletingPlaceholder] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
 
   useEffect(() => {
-    if (placeholder) return;
-    const interval = setInterval(() => {
-      setCurrentPlaceholderIdx((prev) => (prev + 1) % FLIPKART_SEARCH_PLACEHOLDERS.length);
-    }, 3200);
-    return () => clearInterval(interval);
-  }, [placeholder]);
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const updateViewport = () => setIsMobile(mediaQuery.matches);
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
 
-  const activePlaceholder = placeholder || FLIPKART_SEARCH_PLACEHOLDERS[currentPlaceholderIdx];
+  useEffect(() => {
+    if (placeholder || query || isPlaceholderFocused) return undefined;
+
+    const phrase = (isMobile ? MOBILE_SEARCH_PLACEHOLDERS : FLIPKART_SEARCH_PLACEHOLDERS)[currentPlaceholderIdx];
+    let timer;
+    if (!isDeletingPlaceholder && animatedPlaceholder.length < phrase.length) {
+      timer = setTimeout(() => setAnimatedPlaceholder(phrase.slice(0, animatedPlaceholder.length + 1)), 65);
+    } else if (!isDeletingPlaceholder) {
+      timer = setTimeout(() => setIsDeletingPlaceholder(true), 1500);
+    } else if (animatedPlaceholder.length > 0) {
+      timer = setTimeout(() => setAnimatedPlaceholder(phrase.slice(0, animatedPlaceholder.length - 1)), 35);
+    } else {
+      timer = setTimeout(() => {
+        setCurrentPlaceholderIdx((prev) => (prev + 1) % FLIPKART_SEARCH_PLACEHOLDERS.length);
+        setIsDeletingPlaceholder(false);
+      }, 350);
+    }
+
+    return () => clearTimeout(timer);
+  }, [animatedPlaceholder, currentPlaceholderIdx, isDeletingPlaceholder, isMobile, isPlaceholderFocused, placeholder, query]);
+
+  const activePlaceholder = placeholder || animatedPlaceholder;
 
   return (
     <div className="d-flex align-items-center w-100 pm-search-input-box position-relative">
@@ -44,6 +77,8 @@ const SearchInput = ({
         onChange={onChange}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
+        onBlur={() => setIsPlaceholderFocused(false)}
+        onFocusCapture={() => setIsPlaceholderFocused(true)}
         placeholder={activePlaceholder}
         aria-label="Search products, brands and personalized gifts"
         autoComplete="off"

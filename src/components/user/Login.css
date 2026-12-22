@@ -29,12 +29,56 @@
 @media (max-width: 991.98px) {
   .auth-page-wrapper {
     background-color: #ffffff !important;
-    min-height: 100vh;
+    /* The fixed mobile header already reserves its own height via a
+       spacer div rendered above this wrapper, in normal flow. Asking
+       for a FULL 100vh here on top of that spacer always overflowed
+       the viewport by the header's height, forcing a scrollbar even
+       when the form itself was short enough to fit on screen. */
+    min-height: calc(100vh - var(--site-header-height, 56px));
+    /* 100vh on mobile Safari/Chrome includes the area the address bar
+       can cover, which is taller than what's actually visible —
+       100dvh tracks the real visible viewport and avoids a phantom
+       scrollbar from that gap. */
+    min-height: calc(100dvh - var(--site-header-height, 56px));
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
     display: block !important;
+  }
+}
+
+/* ============================================================
+   📱📲 TABLET RANGE (768–991.98px)
+   Same full-bleed, edge-to-edge treatment as the phone layout and as
+   the rest of this page (header, fixed bottom bar) — no boxed/centered
+   card here. Only type scale and spacing step up for the wider screen.
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .auth-mobile-body {
+    padding: 20px 40px 24px;
+  }
+
+  .auth-mobile-heading {
+    font-size: 26px;
+  }
+
+  .auth-mobile-subheading {
+    font-size: 15px;
+  }
+
+  .auth-mobile-label {
+    font-size: 14px;
+  }
+
+  .auth-mobile-input {
+    height: 48px;
+    font-size: 15px;
+  }
+
+  .auth-mobile-btn-submit {
+    height: 52px;
+    font-size: 17px;
   }
 }
 
@@ -46,13 +90,16 @@
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
-  padding: 0 0 70px 0 !important;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--site-header-height, 56px));
+  min-height: calc(100dvh - var(--site-header-height, 56px));
   background-color: #ffffff;
   display: flex;
   flex-direction: column;
   position: relative;
-  padding-bottom: 70px; /* space for fixed bottom button */
+  /* Space for the fixed Login/Continue bar (48px). The site-wide
+     bottom tab bar is hidden on auth routes, so no second bar to
+     clear here. */
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* Mobile Header Bar (#0a54a0) */
@@ -129,9 +176,12 @@
 .auth-mobile-offer-banner-img {
   width: 100% !important;
   max-width: 100% !important;
+  /* aspect-ratio (not a fixed max-height) keeps the banner's height
+     proportional to its width. A hard px cap made object-fit: cover
+     crop more and more of the art as the width grew on wider phones
+     and tablets, since the box got relatively "shorter" each time. */
   height: auto !important;
-  min-height: 70px;
-  max-height: 110px;
+  aspect-ratio: 3 / 1;
   object-fit: cover;
   display: block;
 }
@@ -273,13 +323,24 @@
 /* Mobile Fixed Bottom Action Button */
 .auth-mobile-bottom-bar {
   position: fixed;
-  bottom: 0;
+  /* MobileBottomNav is hidden on auth routes, so this can sit flush
+     at the real viewport bottom with just a safe-area allowance. */
+  bottom: env(safe-area-inset-bottom, 0px);
+  /* left:0 + right:0 instead of width:100% — width:100% on a fixed
+     element can round a fraction of a pixel short of the real
+     viewport, leaving a hairline gap on the right edge. */
   left: 0;
-  width: 100%;
+  right: 0;
   background-color: #ffffff;
   padding: 0;
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
   z-index: 99;
+}
+
+@media (min-width: 992px) {
+  .auth-mobile-bottom-bar {
+    bottom: 0;
+  }
 }
 
 .auth-mobile-btn-submit {
@@ -562,10 +623,7 @@
    ============================================================ */
 .auth-otp-modal-backdrop {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   background-color: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(4px);
   z-index: 1050;

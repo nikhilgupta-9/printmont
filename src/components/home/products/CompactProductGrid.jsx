@@ -4,6 +4,7 @@ import { MdKeyboardArrowRight } from "react-icons/md";
 import useHomeProducts from "../hooks/useHomeProducts";
 import ProductCard from "./ProductCard";
 import ThreeColProductCard from "./ThreeColProductCard";
+import { getViewAllUrl } from "../../../utils/seo";
 
 /**
  * Replaces ProductGrid. Displays a grid of products (supports 2 or 3 columns on mobile).
@@ -28,6 +29,7 @@ export default function CompactProductGrid({
 }) {
 
   const { products, loading, error } = useHomeProducts(apiUrl, initialProducts, limit);
+  const resolvedViewAllUrl = getViewAllUrl({ viewAllUrl, apiUrl, title });
 
   const containerStyle = {
     backgroundImage: bgImage ? `url(${bgImage})` : "none",
@@ -80,7 +82,7 @@ export default function CompactProductGrid({
           )}
           {showViewAll && (
             <Link
-              to={`/allproducts?q=${encodeURIComponent(title || '')}`}
+              to={resolvedViewAllUrl}
               className="pm-home-view-all-btn"
             >
               View All <MdKeyboardArrowRight size={16} />
@@ -110,7 +112,7 @@ export default function CompactProductGrid({
         <div className="p-1 mt-2">
           <div className="d-flex w-100 justify-content-center align-items-center border bd rounded bg-light">
             <Link
-              to={viewAllUrl || `/allproducts?q=${encodeURIComponent(title || '')}`}
+              to={resolvedViewAllUrl}
               className="w-100 py-2 text-center text-decoration-none text-dark fs-6 fw-semibold d-flex align-items-center justify-content-center"
             >
               View all <MdKeyboardArrowRight size={18} />

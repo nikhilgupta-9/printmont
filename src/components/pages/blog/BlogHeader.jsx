@@ -121,14 +121,16 @@ const BlogHeader = ({ onSelectCategory, activeCategory: propActiveCategory }) =>
         </div>
       </div>
 
-      {/* 2. INNER PAGE CATEGORY NAVBAR BELOW WELCOME TO PRINTMONT (Desktop View) */}
-      <div className="d-none d-lg-block w-100 shadow-sm" style={{ backgroundColor: "#0b53a1" }}>
-        <Categories 
-          showImages={false} 
-          space="0" 
-          bg="#0b53a1" 
-          color="#ffffff" 
-          isSticky={false} 
+      {/* 2. INNER PAGE CATEGORY NAVBAR BELOW WELCOME TO PRINTMONT.
+          Categories.jsx renders its own `d-lg-none` pill strip for mobile/tablet
+          and `d-none d-lg-flex` mega-menu row for desktop — don't force-hide it. */}
+      <div className="w-100 shadow-sm" style={{ backgroundColor: "#0b53a1" }}>
+        <Categories
+          showImages={false}
+          space="0"
+          bg="#0b53a1"
+          color="#ffffff"
+          isSticky={false}
         />
       </div>
 

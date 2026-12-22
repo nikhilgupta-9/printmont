@@ -35,6 +35,7 @@ import { getSkeletonForType } from "./HomeSkeleton";
 import SectionNine from "../pages/sections/SectionNine";
 import Categories from "../pages/category-list/Categories";
 import { BASE_URL, ASSET_URL, API_ENDPOINTS, resolveImageUrl } from "../../config/apiEndpoints";
+import { getCollectionUrl, getViewAllUrl } from "../../utils/seo";
 
 
 // Static data fallbacks to match original hardcoded layouts
@@ -373,7 +374,7 @@ function renderSectionContent({
             apiUrl={productApiUrl}
             rows={4}
             showViewAll={true}
-            viewAllUrl="/allproducts?filter=bestseller"
+            viewAllUrl="/products/bestsellers"
             badgeText={defaultBadge || "Priemium"}
           />
         );
@@ -386,6 +387,13 @@ function renderSectionContent({
           title={label}
           badgeText={defaultBadge}
           backgroundImageUrl={background_image_url}
+          viewAllUrl={getViewAllUrl({
+            viewAllUrl: section.view_all_url,
+            categorySlug: section.category_slug,
+            apiAction: api_action,
+            apiUrl: productApiUrl,
+            title: label
+          })}
         />
       );
 
@@ -396,7 +404,7 @@ function renderSectionContent({
           apiUrl={productApiUrl}
           rows={4}
           showViewAll={true}
-          viewAllUrl={api_action ? `/allproducts?filter=${api_action}` : "/allproducts?filter=bestseller"}
+          viewAllUrl={api_action ? getCollectionUrl(api_action) : "/products/bestsellers"}
           badgeText={badge_text || "Priemium"}
         />
       );
@@ -410,6 +418,7 @@ function renderSectionContent({
             bgImage={background_image_url || "./bg/flashsale.png"}
             columns={3}
             limit={9}
+            viewAllUrl="/products/special-offers"
           />
         );
       }
@@ -422,6 +431,7 @@ function renderSectionContent({
         <CompactCategoryGrid
           title={label || "Home Decor items (Category)"}
           categoryId={category_ids}
+          categorySlug={section.category_slug}
           subCategoryIds={sub_category_ids || section.sub_category_ids}
           bgImage={bgImg}
           bgColor={bgCol}
@@ -430,6 +440,12 @@ function renderSectionContent({
           showViewAll={true}
           showBottomViewAll={true}
           offerText={badge_text || "Min. 30% off"}
+          viewAllUrl={getViewAllUrl({
+            viewAllUrl: section.view_all_url,
+            categorySlug: section.category_slug,
+            apiAction: api_action,
+            title: label
+          })}
         />
       );
     }
@@ -442,7 +458,7 @@ function renderSectionContent({
             apiUrl={productApiUrl}
             rows={4}
             showViewAll={true}
-            viewAllUrl="/allproducts?filter=bestseller"
+            viewAllUrl="/products/bestsellers"
             badgeText={badge_text || "Priemium"}
           />
         );
@@ -456,7 +472,13 @@ function renderSectionContent({
           limit={product_limit || 6}
           showViewAll={Boolean(label)}
           showBottomViewAll={Boolean(label)}
-          viewAllUrl={api_action ? `/allproducts?filter=${api_action}` : "/allproducts"}
+          viewAllUrl={getViewAllUrl({
+            viewAllUrl: section.view_all_url,
+            categorySlug: section.category_slug,
+            apiAction: api_action,
+            apiUrl: productApiUrl,
+            title: label
+          })}
         />
       );
 
@@ -476,7 +498,13 @@ function renderSectionContent({
           badgeText={badge_text}
           bgImage={background_image_url}
           showViewAll={Boolean(label)}
-          viewAllUrl={api_action ? `/allproducts?filter=${api_action}` : "/allproducts"}
+          viewAllUrl={getViewAllUrl({
+            viewAllUrl: section.view_all_url,
+            categorySlug: section.category_slug,
+            apiAction: api_action,
+            apiUrl: productApiUrl,
+            title: label
+          })}
         />
       );
 

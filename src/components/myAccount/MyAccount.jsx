@@ -187,34 +187,52 @@ const MyAccount = ({ onEditProfile }) => {
 
     return (
         <div className="account-container">
-            {/* 1. Buyer Profile Header Card (Avatar + Buyer Name + Edit Pen Icon) */}
-            <div className="buyer-profile-card">
-                <div className="buyer-avatar-circle">
-                    {getUserInitials()}
+            {/* 1. Buyer Profile Header Card (Avatar + Buyer Name + Edit Pen Icon)
+                Logged-out visitors get a Login/Sign up prompt instead of a
+                fake "Buyer Name" card, since none of the account data below
+                is actually theirs until they log in. */}
+            {user ? (
+                <div className="buyer-profile-card">
+                    <div className="buyer-avatar-circle">
+                        {getUserInitials()}
+                    </div>
+                    <div className="buyer-name-info">
+                        <div className="buyer-name-text">{getUserDisplayName()}</div>
+                        <div className="buyer-subtext">{user?.email || user?.mobile || 'Printmont Member'}</div>
+                    </div>
+                    {onEditProfile ? (
+                        <button
+                            type="button"
+                            className="buyer-edit-btn"
+                            onClick={onEditProfile}
+                            aria-label="Edit Profile"
+                        >
+                            <RiEditBoxLine size={24} />
+                        </button>
+                    ) : (
+                        <Link
+                            to={`/${usernamePath}/profile-edit`}
+                            className="buyer-edit-btn"
+                            aria-label="Edit Profile"
+                        >
+                            <RiEditBoxLine size={24} />
+                        </Link>
+                    )}
                 </div>
-                <div className="buyer-name-info">
-                    <div className="buyer-name-text">{getUserDisplayName()}</div>
-                    <div className="buyer-subtext">{user?.email || user?.mobile || 'Printmont Member'}</div>
-                </div>
-                {onEditProfile ? (
-                    <button 
-                        type="button" 
-                        className="buyer-edit-btn" 
-                        onClick={onEditProfile} 
-                        aria-label="Edit Profile"
-                    >
-                        <RiEditBoxLine size={24} />
-                    </button>
-                ) : (
-                    <Link 
-                        to={user ? `/${getUsernamePath ? getUsernamePath() : 'user'}/profile-edit` : '/login?redirect=/user/profile-edit'} 
-                        className="buyer-edit-btn" 
-                        aria-label="Edit Profile"
-                    >
-                        <RiEditBoxLine size={24} />
+            ) : (
+                <div className="buyer-profile-card buyer-profile-card--guest">
+                    <div className="buyer-avatar-circle buyer-avatar-circle--guest">
+                        PM
+                    </div>
+                    <div className="buyer-name-info">
+                        <div className="buyer-name-text">Login to your account</div>
+                        <div className="buyer-subtext">Access orders, wallet, wishlist & more</div>
+                    </div>
+                    <Link to="/login?redirect=/my-account" className="buyer-login-btn">
+                        LOGIN
                     </Link>
-                )}
-            </div>
+                </div>
+            )}
 
             {/* 2. Grouped Menu Sections */}
             {sections.map((section, sIdx) => (
@@ -263,15 +281,23 @@ const MyAccount = ({ onEditProfile }) => {
                 </div>
             ))}
 
-            {/* 3. Sticky Bottom Theme-Matched Logout Button */}
+            {/* 3. Sticky Bottom Theme-Matched Action Button
+                Logged in -> Logout. Logged out -> Login (there is nothing
+                to log out of, and the page had no way back to /login). */}
             <div className="account-logout-wrapper">
-                <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="account-logout-btn"
-                >
-                    LOGOUT
-                </button>
+                {user ? (
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="account-logout-btn"
+                    >
+                        LOGOUT
+                    </button>
+                ) : (
+                    <Link to="/login?redirect=/my-account" className="account-logout-btn account-logout-btn--link">
+                        LOGIN
+                    </Link>
+                )}
             </div>
         </div>
     );

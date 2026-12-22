@@ -54,15 +54,6 @@
   transform: translateY(-1px);
 }
 
-.pm-search-input-box:focus-within {
-  border-color: #0b53a1 !important;
-  box-shadow: 0 0 0 3px rgba(11, 83, 161, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
-}
-
-.pm-search-input-box:hover {
-  border-color: #94a3b8;
-}
-
 .fnp-search-wrapper {
   max-width: 620px;
   width: 100%;
@@ -306,7 +297,7 @@
   .header-inner-mobile-wrap {
     background-color: #0a54a0 !important;
     border-bottom: 1px solid #084380 !important;
-    padding: 10px 14px !important;
+    padding: 10px 8px !important;
   }
 }
 

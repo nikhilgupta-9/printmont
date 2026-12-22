@@ -353,14 +353,16 @@ const MobHome = () => {
             </LazySection>
 
             {/* 8. New Arrival (Carousel) */}
-            <LazySection skeleton={<CarouselSkeleton mobile={true} />}>
-              <ProductCarousel
-                apiUrl={`${baseURL}api/products/products.php?action=bestseller`}
-                title="New Arrival"
-                badgeText="CUSTOMIZABLE"
-                cardsToShowMobile={1.65}
-              />
-            </LazySection>
+            <div className="mob-new-arrival-section">
+              <LazySection skeleton={<CarouselSkeleton mobile={true} />}>
+                <ProductCarousel
+                  apiUrl={`${baseURL}api/products/products.php?action=bestseller`}
+                  title="New Arrival"
+                  badgeText="CUSTOMIZABLE"
+                  cardsToShowMobile={1.65}
+                />
+              </LazySection>
+            </div>
 
             {/* 10. Gift Finder (Mobile Dropdown Version) */}
             <LazySection skeleton={<BannerSkeleton aspectRatio="16 / 5" />}>

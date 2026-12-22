@@ -7,7 +7,7 @@ import { getProductUrl } from "../../../utils/seo";
  * - Top-left solid badge ("Priemium" - blue or green)
  * - Portrait image (aspect-ratio ~ 3/4)
  * - Bottom-left rating box on the image: 4.9 ★ (green star)
- * - Solid navy blue CUSTOMIZABLE full-width strip below image
+ * - Printmont blue CUSTOMIZABLE full-width strip below image
  * - Product Title (single line text-truncate)
  * - Price row: ₹ 1499. ₹2999 (50% off) (selling price bold, MRP strikethrough, off in green)
  */
@@ -90,7 +90,6 @@ export default function ProductCard({
         className="product-card d-flex flex-column h-100 m-0 text-decoration-none text-dark bg-white overflow-hidden"
         style={{
           border: "1px solid #e5e7eb",
-          borderRadius: "8px",
           transition: "box-shadow 0.2s ease, transform 0.2s ease",
           boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
         }}
@@ -165,20 +164,9 @@ export default function ProductCard({
           </div>
         </div>
 
-        {/* Solid Blue CUSTOMIZABLE Overlay Bar at Bottom of Image */}
+        {/* CUSTOMIZABLE Overlay Bar at Bottom of Image */}
         {overlayTagText && (
-          <div
-            className="w-100 text-uppercase text-white text-center fw-bold"
-            style={{
-              backgroundColor: "#233876",
-              fontSize: "12.5px",
-              letterSpacing: "0.5px",
-              lineHeight: "1.2",
-              padding: "4.5px 0",
-              fontWeight: "700",
-              flexShrink: 0
-            }}
-          >
+          <div className="home-customizable-tag">
             {overlayTagText}
           </div>
         )}
@@ -207,7 +195,7 @@ export default function ProductCard({
           </h3>
 
           {/* Price Section: ₹ 1499. ₹2999 (50% off) */}
-          <div className="d-flex align-items-baseline flex-nowrap text-nowrap gap-1.5">
+          <div className="d-flex align-items-baseline flex-nowrap text-nowrap" style={{ gap: "6px" }}>
             <span
               className="fw-bold text-dark"
               style={{ fontSize: "15px", color: "#0f172a", fontWeight: "800" }}

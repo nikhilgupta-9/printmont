@@ -171,7 +171,7 @@ export const API_ENDPOINTS = {
   PAGE_SECTIONS: (pageKey) => `${BASE_URL}/page-sections-api.php?page=${pageKey}`,
 
   // Free-form, admin-managed content blocks (Website Content in admin) — any page, any pattern.
-  CONTENT_BLOCKS: (pageKey) => `${BASE_URL}/api/content-blocks-api.php?page=${encodeURIComponent(pageKey)}`,
+  CONTENT_BLOCKS: (pageKey) => `${BASE_URL}/content-blocks-api.php?page=${encodeURIComponent(pageKey)}`,
 
   // CMS & Content (Logo, Header, Footer, etc.)
   BLOG_POSTS: `${BASE_URL}/blog-api.php/posts`,

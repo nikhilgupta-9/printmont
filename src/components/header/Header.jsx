@@ -244,17 +244,17 @@ const Header = ({ showCategories, showImages = false, isSticky = true, bg, color
             </Container>
           </Navbar>
 
-          {/* Category Navigation Bar on Inner Pages if configured */}
+          {/* Category Navigation Bar on Inner Pages if configured.
+              This branch of Header.jsx only renders at >=992px (the component
+              returns <MobileHeader /> below that), so no d-lg wrapper is needed here. */}
           {(showCategories !== undefined ? showCategories : (locationPath.pathname !== '/')) && (
-            <div className="d-none d-lg-block">
-              <Categories 
-                showImages={showImages} 
-                space="0" 
-                bg={bg || "#ffffff"} 
-                color={color || "#212121"} 
-                isSticky={false} 
-              />
-            </div>
+            <Categories
+              showImages={showImages}
+              space="0"
+              bg={bg || "#ffffff"}
+              color={color || "#212121"}
+              isSticky={false}
+            />
           )}
         </div>
       </div>

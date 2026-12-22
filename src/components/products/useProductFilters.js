@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useParams } from "react-router-dom";
 import { API_ENDPOINTS } from "../../config/apiEndpoints";
 
 const DEFAULT_LIMIT = 40;
@@ -7,6 +7,8 @@ const DEFAULT_LIMIT = 40;
 export default function useProductFilters(categoryScope = null) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { collectionSlug = "" } = useParams();
+  const normalizedSlug = collectionSlug.toLowerCase().trim();
   const scopeId = categoryScope?.id != null ? String(categoryScope.id) : "";
   const scopeName = categoryScope?.name || "";
 
@@ -14,18 +16,60 @@ export default function useProductFilters(categoryScope = null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Known SEO collection slug mappings for `/products/:collectionSlug`
+  const SLUG_TO_COLLECTION = {
+    bestseller: "bestseller",
+    bestsellers: "bestseller",
+    "our-bestseller": "bestseller",
+    "our-bestsellers": "bestseller",
+    "top-rated": "top_rated",
+    toprated: "top_rated",
+    "top-deal": "top_deal",
+    "top-deals": "top_deal",
+    deals: "top_deal",
+    "top-selection": "top_selection",
+    discount: "discount",
+    discounts: "discount",
+    "discount-for-you": "discount",
+    "special-offer": "discount",
+    "special-offers": "discount",
+    "flash-sale": "discount",
+    "end-of-season-sale": "discount",
+    featured: "featured",
+    "new-arrival": "new_arrivals",
+    "new-arrivals": "new_arrivals",
+    newest: "new_arrivals",
+    popular: "popular",
+    popularity: "popular",
+    "recently-viewed": "popular",
+  };
+  const slugMappedAction = normalizedSlug ? (SLUG_TO_COLLECTION[normalizedSlug] || "") : "";
+  const slugFallbackQuery = normalizedSlug && !slugMappedAction
+    ? normalizedSlug.replace(/-/g, " ")
+    : "";
+
   // URL state sync
   const currentPage = parseInt(searchParams.get("page") || "1", 10);
-  const currentSort = searchParams.get("sort") || "Relevance";
-  const searchQuery = searchParams.get("q") || searchParams.get("search") || searchParams.get("query") || "";
+  const defaultSortForSlug = slugMappedAction === "new_arrivals"
+    ? "Newest First"
+    : (slugMappedAction === "popular" || slugMappedAction === "top_selection" ? "Popularity" : "Relevance");
+  const currentSort = searchParams.get("sort") || defaultSortForSlug;
+  const searchQuery = searchParams.get("q") || searchParams.get("search") || searchParams.get("query") || slugFallbackQuery;
 
-  // Collection / Section Flags from URL
-  const collectionFilter = (searchParams.get("filter") || searchParams.get("collection") || searchParams.get("action") || "").toLowerCase().trim();
+  // Collection / Section Flags from URL or SEO slug
+  const collectionFilter = (
+    searchParams.get("filter") ||
+    searchParams.get("collection") ||
+    searchParams.get("action") ||
+    slugMappedAction ||
+    ""
+  ).toLowerCase().trim();
   const isBestsellerFilter = searchParams.get("bestseller") === "1" || searchParams.get("bestseller") === "true" || collectionFilter === "bestseller" || collectionFilter === "bestsellers" || collectionFilter === "our_bestseller" || collectionFilter === "our_bestsellers";
   const isTopRatedFilter = searchParams.get("top_rated") === "1" || searchParams.get("top_rated") === "true" || collectionFilter === "top_rated" || collectionFilter === "toprated";
   const isTopDealFilter = searchParams.get("top_deal") === "1" || searchParams.get("top_deal") === "true" || collectionFilter === "top_deal" || collectionFilter === "deals" || collectionFilter === "top_deals";
   const isFeaturedFilter = searchParams.get("featured") === "1" || searchParams.get("featured") === "true" || collectionFilter === "featured";
   const isDiscountFilter = searchParams.get("discount") === "1" || collectionFilter === "discount" || collectionFilter === "special_offer" || collectionFilter === "special_offers" || collectionFilter === "flash_sale";
+  const isTopSelectionFilter = collectionFilter === "top_selection";
 
   // Filter selections from URL or state
   const selectedCategory = scopeName || searchParams.get("category") || "";
@@ -439,8 +483,8 @@ export default function useProductFilters(categoryScope = null) {
   );
 
   const setCategoryFilter = useCallback((cat) => {
-    if (scopeId) {
-      navigate(cat ? `/allproducts?category=${encodeURIComponent(cat)}` : "/allproducts");
+    if (scopeId || normalizedSlug) {
+      navigate(cat ? `/category/${String(cat).toLowerCase().trim().replace(/['’]+/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "")}` : "/products");
       return;
     }
     updateUrlParams((params) => {
@@ -448,7 +492,7 @@ export default function useProductFilters(categoryScope = null) {
       else params.delete("category");
       params.set("page", "1");
     });
-  }, [updateUrlParams, scopeId, navigate]);
+  }, [updateUrlParams, scopeId, normalizedSlug, navigate]);
 
   const toggleArrayFilter = useCallback((key, value) => {
     updateUrlParams((params) => {
@@ -528,6 +572,10 @@ export default function useProductFilters(categoryScope = null) {
   }, [updateUrlParams]);
 
   const clearCollectionFilter = useCallback(() => {
+    if (normalizedSlug) {
+      navigate("/products");
+      return;
+    }
     updateUrlParams((params) => {
       params.delete("filter");
       params.delete("collection");
@@ -539,29 +587,41 @@ export default function useProductFilters(categoryScope = null) {
       params.delete("discount");
       params.set("page", "1");
     });
-  }, [updateUrlParams]);
+  }, [updateUrlParams, normalizedSlug, navigate]);
 
   const clearAllFilters = useCallback(() => {
+    if (normalizedSlug) {
+      navigate("/products");
+      return;
+    }
     setSearchParams((prevParams) => {
       const nextParams = new URLSearchParams();
       if (prevParams.get("q")) nextParams.set("q", prevParams.get("q"));
       if (prevParams.get("sort")) nextParams.set("sort", prevParams.get("sort"));
       return nextParams;
     });
-  }, [setSearchParams]);
+  }, [setSearchParams, normalizedSlug, navigate]);
 
   const displayTitle = useMemo(() => {
-    if (searchQuery) return `"${searchQuery}"`;
+    if (searchQuery) {
+      return slugFallbackQuery
+        ? slugFallbackQuery.replace(/\b\w/g, (c) => c.toUpperCase())
+        : `"${searchQuery}"`;
+    }
     if (selectedCategory && isBestsellerFilter) return `${selectedCategory} - Best Sellers`;
     if (selectedCategory && isTopRatedFilter) return `${selectedCategory} - Top Rated`;
     if (selectedCategory && isTopDealFilter) return `${selectedCategory} - Top Deals`;
     if (isBestsellerFilter) return "Best Sellers";
     if (isTopRatedFilter) return "Top Rated Products";
     if (isTopDealFilter) return "Top Deals";
+    if (isTopSelectionFilter) return "Top Selection";
     if (isDiscountFilter) return "Special Offers";
+    if (isFeaturedFilter) return "Featured Products";
+    if (slugMappedAction === "new_arrivals") return "New Arrivals";
+    if (slugMappedAction === "popular") return "Popular Products";
     if (selectedCategory) return selectedCategory;
     return "All Products";
-  }, [searchQuery, isBestsellerFilter, isTopRatedFilter, isTopDealFilter, isDiscountFilter, selectedCategory]);
+  }, [searchQuery, slugFallbackQuery, isBestsellerFilter, isTopRatedFilter, isTopDealFilter, isTopSelectionFilter, isDiscountFilter, isFeaturedFilter, slugMappedAction, selectedCategory]);
 
   return {
     products: paginatedProducts,

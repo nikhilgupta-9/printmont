@@ -12,7 +12,7 @@ import LocationModal from "./components/location/LocationModal";
 import HeaderManager from "./components/header/HeaderManager";
 import Home from './components/pages/Home';
 import Footer from "./components/footer/Footer";
-import LiveOrderToast from "./components/common/LiveOrderToast";
+import MobileBottomNav from "./components/header/MobileBottomNav";
 import MaintenancePage from "./components/common/MaintenancePage";
 import GlobalPreloader from "./components/common/GlobalPreloader";
 import { API_ENDPOINTS } from "./config/apiEndpoints";
@@ -256,6 +256,8 @@ function App() {
           <Route path="/register" element={<Login isSignupPage={true} />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/allproducts" element={<AllProducts />} />
+          <Route path="/products" element={<AllProducts />} />
+          <Route path="/products/:collectionSlug" element={<AllProducts />} />
           <Route path="/wishlist" element={<WishlistRedirect />} />
           <Route path="/banner-preview" element={<BannerPreview />} />
           {/* Static Core Pages */}
@@ -376,9 +378,8 @@ function App() {
 
         {/* Footer */}
         <Footer />
+        <MobileBottomNav />
 
-        {/* Live Order Social Proof Toast (Module 29) */}
-        <LiveOrderToast />
             </CheckoutProvider>
           </WishlistProvider>
         </LocationProvider>

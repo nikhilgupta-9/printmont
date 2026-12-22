@@ -1,17 +1,68 @@
 /* ==========================================================================
    Printmont spacing standard (rule.md → Rule 10)
-   One unit for margin, gap and padding:
-     Mobile layout  (< 992px)  = 8px
-     Desktop layout (≥ 992px)  = 16px
+   One unit for margin, gap and padding, everywhere, every breakpoint = 8px.
+   Never exceed 8px for a repeating-element gap; keep it uniform site-wide.
    ========================================================================== */
-:root {
-  --pm-space: 8px;
+html {
+  /* Global guard against scroll-anchoring feedback loops: any element whose
+     height reacts to scroll position (collapsing mobile header, sticky
+     category bars, etc.) can otherwise get the browser to "helpfully"
+     nudge scrollY to compensate, which re-triggers those same scroll
+     handlers and shows up as a visible vibration/jitter. */
+  overflow-anchor: none;
 }
 
-@media (min-width: 992px) {
-  :root {
-    --pm-space: 16px;
-  }
+:root {
+  --pm-space: 8px;
+
+  /* Bootstrap's "primary" theme color was never overridden, so every
+     Bootstrap utility/component (.bg-primary, .text-primary, .btn-primary,
+     .btn-outline-primary, .badge.bg-primary-subtle, focus rings, etc.) was
+     silently falling back to Bootstrap's default blue (#0d6efd) instead of
+     the Printmont brand blue — causing mismatched "capsule"/badge colors
+     wherever a component used a plain Bootstrap primary class. */
+  --bs-primary: #0b53a1;
+  --bs-primary-rgb: 11, 83, 161;
+  --bs-primary-text-emphasis: #0b53a1;
+  --bs-primary-bg-subtle: #e8f1fb;
+  --bs-primary-border-subtle: #b9d8ff;
+  --bs-link-color: #0b53a1;
+  --bs-link-color-rgb: 11, 83, 161;
+  --bs-link-hover-color: #084379;
+  --bs-link-hover-color-rgb: 8, 67, 121;
+}
+
+/* .btn-primary / .btn-outline-primary hardcode their own --bs-btn-* hex
+   values at the component level instead of reading the --bs-primary
+   variable above, so they need their own direct override to pick up the
+   brand blue (confirmed against Bootstrap's compiled dist CSS). */
+.btn-primary {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: #0b53a1;
+  --bs-btn-border-color: #0b53a1;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #084379;
+  --bs-btn-hover-border-color: #084379;
+  --bs-btn-focus-shadow-rgb: 11, 83, 161;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #084379;
+  --bs-btn-active-border-color: #084379;
+  --bs-btn-disabled-bg: #0b53a1;
+  --bs-btn-disabled-border-color: #0b53a1;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #0b53a1;
+  --bs-btn-border-color: #0b53a1;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #0b53a1;
+  --bs-btn-hover-border-color: #0b53a1;
+  --bs-btn-focus-shadow-rgb: 11, 83, 161;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #0b53a1;
+  --bs-btn-active-border-color: #0b53a1;
+  --bs-btn-disabled-color: #0b53a1;
+  --bs-btn-disabled-border-color: #0b53a1;
 }
 
 .col-2-5 {
@@ -26,25 +77,8 @@
    /* (9.5 / 12) * 100 */
  }
 
- .home-desktop-wrapper {
-   width: 100%;
-   max-width: 1440px !important;
-   margin-left: auto !important;
-   margin-right: auto !important;
-   padding-left: 16px;
-   padding-right: 16px;
-   box-sizing: border-box;
- }
-
- @media (min-width: 1440px) {
-   .home-desktop-wrapper {
-     max-width: 1440px !important;
-     margin-left: auto !important;
-     margin-right: auto !important;
-     padding-left: 16px;
-     padding-right: 16px;
-   }
- }
+ /* .home-desktop-wrapper side-gutter is owned by home.css (8px standard, !important) —
+    not redefined here to avoid two conflicting values for the same class. */
 
 
  @media (max-width: 575.98px) {

@@ -2425,9 +2425,15 @@ body {
   height: 42px;
   display: flex;
   align-items: center;
-  position: sticky;
-  top: 54px;
-  z-index: 1010;
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 1020;
+}
+
+.pm-mobile-filter-sort-bar-spacer {
+  height: 42px;
 }
 
 .pm-m-bar-btn {

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { FaChevronRight, FaChevronLeft, FaStar } from "react-icons/fa";
+import { FaChevronRight, FaChevronLeft } from "react-icons/fa";
+import { MdKeyboardArrowRight } from "react-icons/md";
 import { resolveImageUrl, API_ENDPOINTS, BASE_URL } from "../../config/apiEndpoints";
-import { getProductUrl } from "../../utils/seo";
+import ProductCard from "../home/products/ProductCard";
 import "./RecentlyViewedProducts.css";
 
 /**
@@ -13,13 +14,7 @@ import "./RecentlyViewedProducts.css";
  * - You might be interested
  * - Your Recently viewed
  * 
- * Features unified card theme matching mockup:
- * - Rounded top card image with 'Bestseller' badge (top-left)
- * - Solid dark blue 'CUSTOMIZABLE' bottom overlay strip on image
- * - Truncated single-line title
- * - Bold Selling price, strikethrough MRP, green discount percentage
- * - Green rating pill (e.g. 5.5 ★) + Reviews count text
- * - Tight, cohesive margins with no excessive gap between sections
+ * Uses the shared homepage ProductCard so cards stay consistent across the store.
  */
 export default function RecentlyViewedProducts({
   currentProductId = null,
@@ -28,7 +23,7 @@ export default function RecentlyViewedProducts({
   apiUrl = null,
   isRecentlyViewed = false,
   showViewAll = true,
-  viewAllUrl = "/allproducts"
+  viewAllUrl = "/products/popular"
 }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -156,8 +151,8 @@ export default function RecentlyViewedProducts({
       <div className="rv-header">
         <h3 className="rv-title">{title}</h3>
         {showViewAll && (
-          <Link to={viewAllUrl} className="rv-view-all">
-            View all <FaChevronRight size={10} />
+          <Link to={viewAllUrl} className="pm-home-view-all-btn">
+            View All <MdKeyboardArrowRight size={16} />
           </Link>
         )}
       </div>
@@ -217,17 +212,6 @@ export default function RecentlyViewedProducts({
               discountPct = Math.round(((originalPrice - sellingPrice) / originalPrice) * 100);
             }
 
-            const ratingVal = product.rating
-              ? typeof product.rating === "number"
-                ? product.rating.toFixed(1)
-                : String(product.rating)
-              : "5.5";
-
-            const reviewsCount =
-              product.reviews ??
-              product.reviews_count ??
-              (12 + ((Number(product.id || index) * 7) % 25));
-
             const showBestseller =
               product.badge === "Bestseller" ||
               product.is_bestseller ||
@@ -238,63 +222,22 @@ export default function RecentlyViewedProducts({
               product.customization_label ||
               "CUSTOMIZABLE";
 
+            const standardProduct = {
+              ...product,
+              id: product.id,
+              title: productTitle,
+              image: imgSrc,
+              price: sellingPrice,
+              originalPrice,
+              discount: discountPct ? `${discountPct}% off` : "",
+              badge: showBestseller ? "Bestseller" : (product.badge || ""),
+              customizationLabel: customLabel
+            };
+
             return (
-              <Link
-                key={product.id || index}
-                to={getProductUrl(product)}
-                className="rv-card"
-              >
-                {/* Image Container */}
-                <div className="rv-card-img-wrap">
-                  <img
-                    src={imgSrc}
-                    alt={productTitle}
-                    className="rv-img"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = "/default-img.jpg";
-                    }}
-                  />
-
-                  {/* Top-Left Bestseller Badge */}
-                  {showBestseller && (
-                    <span className="rv-bestseller-badge">Bestseller</span>
-                  )}
-
-                  {/* Bottom Image Overlay Bar */}
-                  <div className="rv-customizable-bar">{customLabel}</div>
-                </div>
-
-                {/* Product Content Details */}
-                <div className="rv-card-info">
-                  {/* Title */}
-                  <h4 className="rv-card-title" title={productTitle}>
-                    {productTitle}
-                  </h4>
-
-                  {/* Price Row: ₹499  ₹999  35% Off */}
-                  <div className="rv-price-row">
-                    <span className="rv-selling-price">₹{sellingPrice}</span>
-                    {originalPrice > sellingPrice && (
-                      <span className="rv-original-price">₹{originalPrice}</span>
-                    )}
-                    {discountPct > 0 && (
-                      <span className="rv-discount">{discountPct}% Off</span>
-                    )}
-                  </div>
-
-                  {/* Rating Row: 5.5 ★  18 Reviews */}
-                  <div className="rv-rating-row">
-                    <span className="rv-rating-pill">
-                      {ratingVal} <FaStar size={8} />
-                    </span>
-                    <span className="rv-reviews-count">
-                      {reviewsCount} Reviews
-                    </span>
-                  </div>
-                </div>
-              </Link>
+              <div key={product.id || index} className="rv-card rv-standard-card">
+                <ProductCard product={standardProduct} variant="recently-viewed" index={index} />
+              </div>
             );
           })}
         </div>

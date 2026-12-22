@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { API_ENDPOINTS, resolveImageUrl } from "../../config/apiEndpoints";
+import { getProductUrl } from "../../utils/seo";
 import { useCheckout } from "../../context/CheckoutContext";
 
 // "Frequently bought together": the addon products picked in admin (product.php → section 8).
@@ -51,7 +52,7 @@ const ProductAddons = ({ addonIds = [] }) => {
       <h2 className="pdd-block__title">Frequently Bought Together</h2>
       <div className="pdd-addons">
       {items.map((p) => {
-        const url = p.slug ? `/product/${p.slug}-p${p.id}` : `/product/${p.id}`;
+        const url = getProductUrl(p);
         return (
           <div key={p.id} className="pdd-addon">
             <Link to={url} className="pdd-addon__img">

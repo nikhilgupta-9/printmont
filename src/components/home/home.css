@@ -1,5 +1,4 @@
-/* Home Layout & Spacing Tokens — all spacing comes from --pm-space (Rule 10):
-   mobile layout = 8px, desktop layout = 16px. */
+/* Home layout spacing: tighter mobile gutters, with desktop spacing kept on --pm-space. */
 :root {
   --home-gap: var(--pm-space);
   --home-component-gap: var(--pm-space);
@@ -20,8 +19,8 @@
   max-width: 1440px !important;
   margin-left: auto !important;
   margin-right: auto !important;
-  padding-left: var(--pm-space) !important;
-  padding-right: var(--pm-space) !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
   box-sizing: border-box !important;
 }
 
@@ -34,26 +33,56 @@
 }
 
 /* Base Homepage Layout Wrapper (Vertical Rhythm)
-   Mobile: 8px page padding + 8px between every row.
-   Desktop: 16px side gutter (on .home-desktop-wrapper) + 16px between every row. */
+   Mobile: 4px page padding + 4px between every row.
+   Desktop: 8px side gutter (on .home-desktop-wrapper) + 8px between every row. */
 .home-layout-gap {
   display: flex !important;
   flex-direction: column !important;
-  gap: var(--pm-space) !important;
-  padding: var(--pm-space) !important;
+  gap: 4px !important;
+  padding: 4px !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }
 
+/* Extra breathing room below "New Arrival" specifically — the default
+   .home-layout-gap flex gap (4px mobile) is the uniform spacing used
+   between every section; this adds on top of it, in 8px-grid steps. */
+.mob-new-arrival-section {
+  margin-bottom: 8px;
+}
+
+.home-customizable-tag {
+  width: 100%;
+  flex: 0 0 auto;
+  background-color: #0A54A0;
+  color: #fff;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  padding: 4.5px 0;
+}
+
 @media (min-width: 992px) {
   .home-layout-gap {
+    gap: 8px !important;
     padding: 0 !important;
+  }
+
+  .category-product-mosaic-flat {
+    padding: 8px !important;
+  }
+
+  .category-product-mosaic-flat-header {
+    margin-bottom: 8px !important;
   }
 
   /* Desktop: sections start one unit below the category bar and end one unit above the footer */
   .home-desktop-wrapper > .home-layout-gap {
-    margin-top: var(--pm-space) !important;
-    padding-bottom: var(--pm-space) !important;
+    margin-top: 8px !important;
+    padding-bottom: 8px !important;
   }
 
   /* Inside desktop wrapper, ensure every container-fluid and section is flush without extra left/right padding */
@@ -81,7 +110,8 @@
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  margin-bottom: var(--pm-space) !important;
+  margin-bottom: 8px !important;
+  padding: 8px;
   width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -105,10 +135,10 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 3px !important;
-  padding: 4px 12px !important;
+  gap: 4px !important;
+  padding: 4px 8px !important;
   border-radius: 6px !important;
-  background-color: #2e3891 !important;
+  background-color: #0A54A0 !important;
   color: #ffffff !important;
   font-size: 0.78rem !important;
   font-weight: 600 !important;
@@ -128,8 +158,8 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 3px !important;
-  padding: 4px 12px !important;
+  gap: 4px !important;
+  padding: 4px 8px !important;
   border-radius: 9999px !important;
   background-color: #ffffff !important;
   color: #0284c7 !important;
@@ -183,7 +213,8 @@
 
 .home-banner-grid {
   display: grid;
-  gap: var(--pm-space);
+  /* gap: var(--pm-space); */
+  gap: 4px;
   width: 100%;
 }
 
@@ -322,13 +353,13 @@
 .home-banner-carousel-container[data-columns="2"] .slick-list,
 .home-banner-carousel-container[data-columns="3"] .slick-list,
 .home-banner-carousel-container[data-columns="4"] .slick-list {
-  margin: 0 calc(var(--home-gap, 16px) * -0.5) !important;
+  margin: 0 calc(var(--home-gap, 8px) * -0.5) !important;
 }
 
 .home-banner-carousel-container[data-columns="2"] .home-banner-carousel-slide,
 .home-banner-carousel-container[data-columns="3"] .home-banner-carousel-slide,
 .home-banner-carousel-container[data-columns="4"] .home-banner-carousel-slide {
-  padding: 0 calc(var(--home-gap, 16px) * 0.5) !important;
+  padding: 0 calc(var(--home-gap, 8px) * 0.5) !important;
   box-sizing: border-box;
 }
 
@@ -358,7 +389,7 @@
   align-items: center;
   flex-shrink: 0;
   background-color: #ffffff;
-  padding: 6px;
+  padding: 8px;
   box-sizing: border-box;
 }
 
@@ -395,7 +426,7 @@
 
 .product-card-badge {
   font-size: var(--pc-badge);
-  padding: 3px 6px;
+  padding: 4px 8px;
   font-weight: 600;
   border-radius: 0 0 4px 0;
   z-index: 10;
@@ -427,7 +458,7 @@
 
 .product-card-action-badge {
   font-size: 0.75rem;
-  padding: 4px 2px;
+  padding: 4px 8px;
   border-radius: 4px;
   background-color: #0b53a1 !important;
   /* Theme blue */
@@ -484,7 +515,7 @@
 .card-grid-container {
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: var(--home-card-gap, 12px) !important;
+  gap: 8px !important;
   padding: 0 !important;
   margin: 0 !important;
   width: 100% !important;
@@ -500,15 +531,19 @@
   flex-shrink: 0 !important;
 }
 
+.gift-finder-desktop{
+  margin: 8px 0;
+}
+
 @media (min-width: 768px) {
   .card-grid-item-2col {
-    width: calc((100% - (var(--home-card-gap, 10px) * 3)) / 4) !important;
+    width: calc((100% - (var(--home-card-gap, 8px) * 3)) / 4) !important;
   }
 }
 
 @media (min-width: 992px) {
   .card-grid-item-2col {
-    width: calc((100% - (var(--home-card-gap, 12px) * 5)) / 6) !important;
+    width: calc((100% - (var(--home-card-gap, 8px) * 5)) / 6) !important;
   }
 }
 
@@ -519,7 +554,7 @@
 
 @media (min-width: 768px) and (max-width: 991.98px) {
   .card-grid-item-grouped {
-    width: calc((100% - (var(--home-card-gap, 10px) * 3)) / 4) !important;
+    width: calc((100% - (var(--home-card-gap, 8px) * 3)) / 4) !important;
   }
 }
 
@@ -542,9 +577,9 @@
    Desktop-Only Layout & Typography Enhancements (Min-Width: 992px)
    ========================================================================== */
 @media (min-width: 992px) {
-  /* Reduce top and bottom padding around section/column headers (Mobile, Buds, Laptop) */
+  /* Uniform 8px padding around section/column headers (Mobile, Buds, Laptop) */
   .mosaic-header-container {
-    padding: 4px 8px 2px 8px !important;
+    padding: 8px !important;
   }
   
   .mosaic-header-title {
@@ -613,21 +648,21 @@
 .banner-format-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--home-gap, 10px);
+  gap: var(--home-gap, 8px);
 }
 
 /* Format 4: 2 columns x 3 rows grid */
 .banner-grid-2col-3row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--home-gap, 10px);
+  gap: var(--home-gap, 8px);
 }
 
 /* Format 6: 3 columns x 2 rows grid */
 .banner-grid-3col-2row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--home-gap, 10px);
+  gap: var(--home-gap, 8px);
 }
 
 @media (max-width: 767.98px) {

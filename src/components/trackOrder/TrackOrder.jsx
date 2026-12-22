@@ -54,9 +54,9 @@ const TRACKING_STAGES = [
 
 const STATUS_COLOR = {
   delivered: '#16a34a',
-  shipped: '#00529b',
+  shipped: '#0b53a1',
   processing: '#f59e0b',
-  confirmed: '#00529b',
+  confirmed: '#0b53a1',
   pending: '#f59e0b',
   cancelled: '#dc2626',
   refunded: '#64748b',
@@ -895,7 +895,7 @@ const TrackOrder = () => {
                   Sign In to Your Account
                 </Link>
               )}
-              <Link to="/help-center" className="btn btn-light btn-sm rounded-pill border px-3 py-1 fw-semibold text-dark">
+              <Link to="/help-center" className="btn btn-sm rounded-pill px-3 py-1 fw-semibold track-help-center-btn">
                 Help Center
               </Link>
             </div>

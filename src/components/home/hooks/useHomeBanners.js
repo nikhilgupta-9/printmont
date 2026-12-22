@@ -103,7 +103,7 @@ export default function useHomeBanners(apiUrl, sectionKey = "", basePath = "") {
       if (typeof document !== "undefined" && document.visibilityState === "visible") {
         fetchBanners(false);
       }
-    }, 5000);
+    }, 60000);
 
     return () => {
       isMounted = false;

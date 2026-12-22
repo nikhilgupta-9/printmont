@@ -6,12 +6,24 @@
 
 html,
 body {
+  width: 100%;
   max-width: 100%;
   overflow-x: clip;
   /* clip allows position: sticky to work while preventing horizontal scroll */
   background-color: #f0f2f5 !important;
   font-family: 'Roboto', 'Arial', sans-serif;
   background-color: rgb(242, 242, 242);
+}
+
+/* Safety net: #root itself has no width rule by default, so any child
+   that is a hair wider than the viewport (a fixed element rounded up
+   by a fraction of a px, a flex row that doesn't quite wrap) shows as
+   a thin strip of the body background on the right edge instead of
+   being clipped like html/body already are. */
+#root {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
 }
 
 *,
@@ -609,10 +621,70 @@ footer i {
   left: 0;
   right: 0;
   z-index: 1030;
+  /* The header's own height changes continuously while its top rows
+     collapse/expand on scroll. Without this, Chrome's scroll anchoring
+     tries to "stabilize" the viewport against that resize by nudging
+     scrollY itself — which re-fires our scroll handler and feeds back
+     into another resize, reading as a visible vibration. */
+  overflow-anchor: none;
 }
 
 .site-header-spacer {
   height: var(--site-header-height, 104px);
+  overflow-anchor: none;
+}
+
+/* ==========================================================================
+   Uniform mobile "Account" icon button
+   One consistent circular tap-target + icon, used by every mobile header
+   variant (MobileHeader on home, InnerMobileNavbar on cart/checkout,
+   ProductPageHeader on allproducts/category/product pages). `.on-light`
+   switches the color pairing for a white app-bar instead of a blue one —
+   the shape, size and touch-target stay identical everywhere.
+   ========================================================================== */
+.pm-mobile-account-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.pm-mobile-account-btn:hover,
+.pm-mobile-account-btn:active {
+  background-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.pm-mobile-account-btn.on-light {
+  background-color: #f0f7ff;
+  color: #0b53a1;
+}
+
+.pm-mobile-account-btn.on-light:hover,
+.pm-mobile-account-btn.on-light:active {
+  background-color: #e0edfb;
+  color: #0b53a1;
+}
+
+/* Tablet range (768–991px, same break used by the category strip): a
+   slightly larger, easier-to-tap size instead of the phone-sized circle. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .pm-mobile-account-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pm-mobile-account-btn svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 /* The logo is a wide wordmark. Left at its natural width it pushes the
@@ -1704,6 +1776,9 @@ input:focus {
   touch-action: pan-y;
 }
 
+.custom-bg-image{
+  padding: 8px;
+}
 
 
 @keyframes slideIn {
@@ -1994,12 +2069,6 @@ input:focus {
 
   .section-title {
     font-size: 1.3rem;
-  }
-
-  .custom-bg-image {
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center;
   }
 
   .section-nine-card {

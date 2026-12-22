@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import { API_ENDPOINTS, ASSET_URL, resolveImageUrl } from "../../../config/apiEndpoints";
+import { getCategoryUrl, getViewAllUrl } from "../../../utils/seo";
 
 // Fallback dummy categories in case the API has no categories or fails
 const fallbackCategories = [
@@ -31,6 +32,7 @@ const offerLabels = [
 export default function CompactCategoryGrid({
   title,
   categoryId,
+  categorySlug,
   subCategoryIds,
   bgImage,
   bgColor,
@@ -38,7 +40,8 @@ export default function CompactCategoryGrid({
   limit = 4,
   showViewAll = true,
   showBottomViewAll = true,
-  offerText
+  offerText,
+  viewAllUrl
 }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -170,6 +173,12 @@ export default function CompactCategoryGrid({
     );
   }
 
+  const resolvedViewAllUrl = getViewAllUrl({
+    viewAllUrl,
+    categorySlug,
+    title
+  });
+
   if (categories.length === 0) return null;
 
   return (
@@ -183,7 +192,7 @@ export default function CompactCategoryGrid({
         </h3>
         {showViewAll && (
           <Link
-            to={categoryId ? `/allproducts?category=${encodeURIComponent(categoryId)}` : `/allproducts?q=${encodeURIComponent(title || '')}`}
+            to={resolvedViewAllUrl}
             className={hasDarkBg ? "pm-home-view-all-pill" : "pm-home-view-all-btn"}
           >
             View All <MdKeyboardArrowRight size={14} className="ms-0.5" />
@@ -198,7 +207,7 @@ export default function CompactCategoryGrid({
             className={colClass}
           >
             <Link 
-              to={`/allproducts?category=${encodeURIComponent(category.name || category.slug || category.id || '')}`} 
+              to={getCategoryUrl(category, category.name)} 
               className="card text-center bd p-1.5 w-100 bg-white text-decoration-none text-dark shadow-sm d-flex flex-column h-100" 
               style={{ border: "none", borderRadius: "8px", transition: "transform 0.15s" }}
             >
@@ -233,7 +242,7 @@ export default function CompactCategoryGrid({
       {showBottomViewAll && (
         <div className="p-0 mt-2">
           <Link
-            to={categoryId ? `/allproducts?category=${encodeURIComponent(categoryId)}` : `/allproducts?q=${encodeURIComponent(title || '')}`}
+            to={resolvedViewAllUrl}
             className="w-100 py-1.5 text-center text-decoration-none bg-white rounded shadow-sm fs-7 fw-bold d-flex align-items-center justify-content-center"
             style={{ color: "#334155", fontSize: "12px", border: "1px solid #e2e8f0" }}
           >

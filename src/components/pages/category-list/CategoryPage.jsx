@@ -380,7 +380,7 @@ const CategoryPage = () => {
 
       {/* Professional Breadcrumb & Title Banner */}
       {categoryInfo && (
-        <div className="bg-white border-bottom py-2 px-3 mb-2 shadow-xs">
+        <div className="bg-white border-bottom py-2 px-3 mb-2 shadow-xs d-none d-md-block">
           <div className="d-flex align-items-center justify-content-between mx-auto" style={{ maxWidth: '1440px' }}>
             <nav aria-label="breadcrumb">
               <ol className="breadcrumb mb-0" style={{ fontSize: '13px' }}>

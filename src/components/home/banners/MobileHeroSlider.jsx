@@ -89,6 +89,7 @@ export default function MobileHeroSlider({
                 small={banner.small}
                 target={banner.target}
                 alt={banner.alt || `Slide ${index + 1}`}
+                priority={index === 0}
                 aspectRatio={aspectRatio || "16 / 7"}
                 className="w-100 h-100"
               />

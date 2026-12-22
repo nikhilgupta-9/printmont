@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
  * Renders a standard, responsive banner image using <picture> for desktop/mobile variants.
  * Handles internal react-router-dom links or external anchors automatically.
  */
-export default function BannerImage({ large, small, target, alt, className = "", borderRadius = "4px", aspectRatio }) {
+export default function BannerImage({ large, small, target, alt, className = "", borderRadius = "4px", aspectRatio, priority = false }) {
   const isSquare = className.includes("aspect-square") || aspectRatio === "1/1" || aspectRatio === "1 / 1";
   const pictureStyle = {
     display: "block",
@@ -30,7 +30,8 @@ export default function BannerImage({ large, small, target, alt, className = "",
         alt={alt || "Banner"}
         className={`home-banner-img ${className}`}
         style={imgStyle}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
       />
     </picture>
   );

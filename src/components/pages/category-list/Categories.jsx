@@ -86,6 +86,19 @@ const Categories = ({
   const [categoriesData, setCategoriesData] = useState(categories || []);
   const [mobileCategoriesData, setMobileCategoriesData] = useState(categories || []);
   const [show, setShow] = useState(true);
+  // The small-screen strip (<992px) covers both phones and tablets. Without this,
+  // tablets (768-991px) rendered the exact same cramped, phone-sized pills/columns
+  // as a 375px phone instead of making use of the extra width.
+  const [viewportWidth, setViewportWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 992
+  );
+  const isTabletRange = viewportWidth >= 768 && viewportWidth < 992;
+
+  useEffect(() => {
+    const handleViewportResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", handleViewportResize);
+    return () => window.removeEventListener("resize", handleViewportResize);
+  }, []);
   const [categoryHeight, setCategoryHeight] = useState(0);
   const [activeCategory, setActiveCategory] = useState(null);
   const [activeSubCategory, setActiveSubCategory] = useState(0);
@@ -156,20 +169,27 @@ const Categories = ({
           const allDesktop = getArray(data.data.desktop || data.data);
           const allMobile = getArray(data.data.mobile || data.data);
 
-          const desktopList = allDesktop.filter(c => c && (
-            c.shown_on_home == 1 || c.shown_on_home === true || c.shown_on_home === "1" || c.shown_on_home === "yes" ||
-            c.desktop?.status === 'show' || c.desktop_menu_status === 'show'
-          ));
-          const mobileList = allMobile.filter(c => c && (
-            c.shown_on_home == 1 || c.shown_on_home === true || c.shown_on_home === "1" || c.shown_on_home === "yes" ||
-            c.mobile?.status === 'show' || c.mobile_topbar_status === 'show'
-          ));
+          const isDeskActive = (c) => {
+            if (!c) return false;
+            if (c.status === 'inactive' || c.status === 'deactive' || c.status === 'disabled') return false;
+            const flag = c.shown_on_home ?? c.home_show ?? c.desktop?.home_show ?? (c.desktop_home_show === 'yes');
+            if (flag === false || flag === 'no' || flag === 0 || flag === '0') return false;
+            return true;
+          };
 
-          const finalDesktop = desktopList.length > 0 ? desktopList : allDesktop;
-          const finalMobile = mobileList.length > 0 ? mobileList : allMobile;
-          
-          setCategoriesData(finalDesktop);
-          setMobileCategoriesData(finalMobile);
+          const isMobActive = (c) => {
+            if (!c) return false;
+            if (c.status === 'inactive' || c.status === 'deactive' || c.status === 'disabled') return false;
+            const flag = c.shown_on_home ?? c.home_show ?? c.mobile?.home_show ?? (c.mobile_home_show === 'yes');
+            if (flag === false || flag === 'no' || flag === 0 || flag === '0') return false;
+            return true;
+          };
+
+          const desktopList = allDesktop.filter(isDeskActive);
+          const mobileList = allMobile.filter(isMobActive);
+
+          setCategoriesData(desktopList);
+          setMobileCategoriesData(mobileList);
         } else {
           const innerUrl = API_ENDPOINTS.INNER_MENU.includes('?') 
             ? `${API_ENDPOINTS.INNER_MENU}&${cacheBuster}`
@@ -283,6 +303,11 @@ const Categories = ({
   const isDesktopVisible = (cat) => {
     if (!cat) return false;
     if (cat.status && (cat.status === 'inactive' || cat.status === 'deactive' || cat.status === 'disabled')) return false;
+    if (showImages) {
+      const flag = cat.shown_on_home ?? cat.home_show ?? cat.desktop?.home_show ?? (cat.desktop_home_show === 'yes');
+      if (flag === false || flag === 'no' || flag === 0 || flag === '0') return false;
+      return true;
+    }
     const deskStatus = cat.desktop?.status ?? cat.desktop_menu_status;
     if (deskStatus === 'hide') return false;
     return true;
@@ -291,18 +316,33 @@ const Categories = ({
   const isMobileVisible = (cat) => {
     if (!cat) return false;
     if (cat.status && (cat.status === 'inactive' || cat.status === 'deactive' || cat.status === 'disabled')) return false;
+    if (showImages) {
+      const flag = cat.shown_on_home ?? cat.home_show ?? cat.mobile?.home_show ?? (cat.mobile_home_show === 'yes');
+      if (flag === false || flag === 'no' || flag === 0 || flag === '0') return false;
+      return true;
+    }
     const mobStatus = cat.mobile?.status ?? cat.mobile_topbar_status;
     if (mobStatus === 'hide') return false;
+    return true;
+  };
+
+  const isChildVisible = (cat) => {
+    if (!cat) return false;
+    if (cat.status && (cat.status === 'inactive' || cat.status === 'deactive' || cat.status === 'disabled')) return false;
+    const deskStatus = cat.desktop?.status ?? cat.desktop_menu_status;
+    if (deskStatus === 'hide') return false;
     return true;
   };
 
   // No image uploaded for this category → fall back to a generic icon instead of a broken/blank tile.
   const renderCategoryThumb = (item, extraClass = "", isMobile = false) => {
     const rawImg = isMobile 
-      ? (item.mobile?.image || item.mobile_image || item.desktop?.image || item.desktop_image || item.image || item.images?.image)
-      : (item.desktop?.image || item.desktop_image || item.image || item.images?.image || item.images?.desktop);
+      ? (item.mobile?.home_image || item.home_image || item.mobile?.image || item.mobile_image || item.desktop?.image || item.desktop_image || item.image || item.images?.image)
+      : (item.desktop?.home_image || item.home_image || item.desktop?.image || item.desktop_image || item.image || item.images?.image || item.images?.desktop);
 
-    const sizePx = isMobile ? Math.min(categoryImageSize, 48) : categoryImageSize;
+    const sizePx = isMobile
+      ? (isTabletRange ? Math.min(categoryImageSize, 64) : Math.min(categoryImageSize, 56))
+      : categoryImageSize;
     const dynamicThumbStyle = {
       width: `${sizePx}px`,
       height: `${sizePx}px`,
@@ -344,12 +384,20 @@ const Categories = ({
 
   const getDesktopOrder = (cat) => {
     if (!cat) return 999999;
+    if (showImages) {
+      const homeOrd = Number(cat.desktop?.home_order ?? cat.desktop_home_order ?? cat.home_order ?? 0);
+      if (homeOrd > 0) return homeOrd;
+    }
     const ord = Number(cat.desktop?.order ?? cat.desktop_menu_order ?? cat.display_order ?? cat.order ?? 0);
     return ord > 0 ? ord : 999999;
   };
 
   const getMobileOrder = (cat) => {
     if (!cat) return 999999;
+    if (showImages) {
+      const homeOrd = Number(cat.mobile?.home_order ?? cat.mobile_home_order ?? cat.home_order ?? 0);
+      if (homeOrd > 0) return homeOrd;
+    }
     const ord = Number(cat.mobile?.order ?? cat.mobile_topbar_order ?? cat.display_order ?? cat.order ?? 0);
     return ord > 0 ? ord : 999999;
   };
@@ -421,9 +469,34 @@ const Categories = ({
           overflow: "visible",
         }}
       >
-      {/* SMALL SCREENS - 4 Selectable Mobile Layout Designs */}
-      <div className="d-flex flex-column d-lg-none" style={{ padding: space || '8px 0', backgroundColor: effectiveBg }}>
-        {activeMobileDesign === 'design2' ? (
+      {/* SMALL SCREENS - 4 Selectable Mobile Layout Designs (phones) + single-row scroll (tablet) */}
+      <div className="d-flex flex-column d-lg-none categories-mobile-row" style={{ padding: space || '8px 0', backgroundColor: effectiveBg }}>
+        {isTabletRange ? (
+          /* TABLET (768-991px): single-line horizontal scroll strip using the SAME
+             categories/design/order picked for desktop — not the phone 2-row grid. */
+          <div
+            className="d-flex overflow-x-auto hide-scrollbar w-100 align-items-start"
+            style={{ gap: "18px", padding: "2px 12px 4px", WebkitOverflowScrolling: "touch" }}
+          >
+            {displayCategories.map((item, index) => (
+              <Link
+                key={item.id || index}
+                to={item.url || `/category/${item.slug}`}
+                className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0"
+                style={{ width: "72px" }}
+                title={item.desktop?.title || item.desktop_menu_title || item.name}
+              >
+                {showImages && renderCategoryThumb(item, "", false)}
+                <small
+                  className="fw-medium text-truncate w-100"
+                  style={{ fontSize: "12px", color: effectiveColor, lineHeight: "1.2", marginTop: showImages ? "3px" : "0" }}
+                >
+                  {item.desktop?.title || item.desktop_menu_title || item.name}
+                </small>
+              </Link>
+            ))}
+          </div>
+        ) : activeMobileDesign === 'design2' ? (
           /* MOBILE DESIGN 2: 2-Row Compact Grid Pills */
           <div 
             className="d-flex overflow-x-auto hide-scrollbar w-100 py-1 px-2"
@@ -447,10 +520,12 @@ const Categories = ({
                     }}
                     title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
                   >
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                      {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
-                    </div>
-                    <span style={{ fontSize: '12px', fontWeight: '600', color: effectiveColor }}>
+                    {showImages && (
+                      <div style={{ width: isTabletRange ? '28px' : '22px', height: isTabletRange ? '28px' : '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
+                        {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
+                      </div>
+                    )}
+                    <span style={{ fontSize: isTabletRange ? '14px' : '12px', fontWeight: '600', color: effectiveColor }}>
                       {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
                     </span>
                   </Link>
@@ -470,10 +545,12 @@ const Categories = ({
                     }}
                     title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
                   >
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                      {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
-                    </div>
-                    <span style={{ fontSize: '12px', fontWeight: '600', color: effectiveColor }}>
+                    {showImages && (
+                      <div style={{ width: isTabletRange ? '28px' : '22px', height: isTabletRange ? '28px' : '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
+                        {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
+                      </div>
+                    )}
+                    <span style={{ fontSize: isTabletRange ? '14px' : '12px', fontWeight: '600', color: effectiveColor }}>
                       {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
                     </span>
                   </Link>
@@ -483,10 +560,10 @@ const Categories = ({
           </div>
         ) : activeMobileDesign === 'design3' ? (
           /* MOBILE DESIGN 3: 1-Row Smooth Horizontal Scroll Avatar Strip */
-          <div 
+          <div
             className="d-flex overflow-x-auto hide-scrollbar w-100 py-1 px-3 align-items-start"
-            style={{ 
-              gap: "14px", 
+            style={{
+              gap: isTabletRange ? "20px" : "14px",
               WebkitOverflowScrolling: "touch"
             }}
           >
@@ -495,15 +572,17 @@ const Categories = ({
                 key={cat.id || idx}
                 to={cat.url || `/category/${cat.slug}`}
                 className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0"
-                style={{ width: '64px' }}
+                style={{ width: isTabletRange ? '84px' : '64px' }}
                 title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
               >
-                <div style={{ width: '56px', height: '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid #0b53a1', padding: '2px' }}>
-                  {renderCategoryThumb(cat, "w-100 h-100 rounded-circle object-fit-cover", true)}
-                </div>
+                {showImages && (
+                  <div style={{ width: isTabletRange ? '72px' : '56px', height: isTabletRange ? '72px' : '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid #0b53a1', padding: '2px' }}>
+                    {renderCategoryThumb(cat, "w-100 h-100 rounded-circle object-fit-cover", true)}
+                  </div>
+                )}
                 <small
                   className="fw-semibold text-truncate w-100 mt-1"
-                  style={{ fontSize: '11px', color: effectiveColor, lineHeight: '1.2' }}
+                  style={{ fontSize: isTabletRange ? '13px' : '11px', color: effectiveColor, lineHeight: '1.2' }}
                 >
                   {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
                 </small>
@@ -512,10 +591,10 @@ const Categories = ({
           </div>
         ) : activeMobileDesign === 'design4' ? (
           /* MOBILE DESIGN 4: Sticky Minimal Tab Bar */
-          <div 
+          <div
             className="d-flex overflow-x-auto hide-scrollbar w-100 py-1 px-2"
-            style={{ 
-              gap: "8px", 
+            style={{
+              gap: "8px",
               WebkitOverflowScrolling: "touch",
               borderBottom: '1px solid #e2e8f0'
             }}
@@ -528,8 +607,9 @@ const Categories = ({
                 style={{
                   backgroundColor: idx === 0 ? '#0b53a1' : '#f1f5f9',
                   color: idx === 0 ? '#ffffff' : effectiveColor,
-                  fontSize: '12px',
-                  fontWeight: '600'
+                  fontSize: isTabletRange ? '14px' : '12px',
+                  fontWeight: '600',
+                  padding: isTabletRange ? '8px 16px' : undefined
                 }}
                 title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
               >
@@ -538,25 +618,31 @@ const Categories = ({
             ))}
           </div>
         ) : (
-          /* MOBILE DESIGN 1: Standard Circular Avatar 2-Row Grid */
-          <div 
+          /* MOBILE DESIGN 1: Standard Circular Avatar 2-Row Grid.
+             Tablet shows more, wider columns instead of the same phone-sized 4.5-column scroll strip. */
+          <div
             className="d-flex overflow-x-auto hide-scrollbar w-100 align-items-start"
-            style={{ 
-              gap: "10px", 
-              paddingLeft: "12px", 
-              paddingRight: "12px",
-              WebkitOverflowScrolling: "touch" 
+            style={{
+              gap: isTabletRange ? "16px" : "8px",
+              paddingLeft: isTabletRange ? undefined : "8px",
+              paddingRight: isTabletRange ? "12px" : "8px",
+              WebkitOverflowScrolling: "touch"
             }}
           >
             {columnsData.map((col, cIdx) => (
-              <div 
-                key={cIdx} 
-                className="d-flex flex-column flex-shrink-0 align-items-center" 
-                style={{ 
-                  width: 'calc((100vw - 64px) / 4.5)', 
-                  minWidth: '60px', 
-                  maxWidth: '78px',
-                  gap: '10px' 
+              <div
+                key={cIdx}
+                className="d-flex flex-column flex-shrink-0 align-items-center"
+                style={isTabletRange ? {
+                  width: 'calc((100vw - 96px) / 7)',
+                  minWidth: '92px',
+                  maxWidth: '120px',
+                  gap: '14px'
+                } : {
+                  width: 'calc((100vw - 48px) / 4.5)',
+                  minWidth: '64px',
+                  maxWidth: '80px',
+                  gap: '8px'
                 }}
               >
                 {col.top && (
@@ -565,11 +651,11 @@ const Categories = ({
                     className="d-flex flex-column align-items-center text-center text-decoration-none w-100"
                     title={col.top.name}
                   >
-                    {renderCategoryThumb(col.top, "", true)}
+                    {showImages && renderCategoryThumb(col.top, "", true)}
                     <small
                       className="fw-medium text-truncate w-100"
                       style={{
-                        fontSize: "11px",
+                        fontSize: isTabletRange ? "13px" : "11px",
                         color: effectiveColor,
                         lineHeight: "1.2",
                         marginTop: "3px"
@@ -585,11 +671,11 @@ const Categories = ({
                     className="d-flex flex-column align-items-center text-center text-decoration-none w-100"
                     title={col.bottom.name}
                   >
-                    {renderCategoryThumb(col.bottom, "", true)}
+                    {showImages && renderCategoryThumb(col.bottom, "", true)}
                     <small
                       className="fw-medium text-truncate w-100"
                       style={{
-                        fontSize: "11px",
+                        fontSize: isTabletRange ? "13px" : "11px",
                         color: effectiveColor,
                         lineHeight: "1.2",
                         marginTop: "3px"
@@ -618,7 +704,7 @@ const Categories = ({
           }}
         >
           <div 
-            className="category-desktop-row mx-auto px-lg-3 position-relative" 
+            className="category-desktop-row mx-auto position-relative" 
             style={{ 
               width: '100%', 
               maxWidth: '1440px',
@@ -628,7 +714,7 @@ const Categories = ({
           >
             {displayCategories.map((item, index) => {
               const itemChildren = getArray(item.children)
-                .filter(isDesktopVisible)
+                .filter(isChildVisible)
                 .slice()
                 .sort((a, b) => {
                   const diff = getDesktopOrder(a) - getDesktopOrder(b);
@@ -673,7 +759,7 @@ const Categories = ({
                     const selSubIdx = (activeSubCategory !== null && activeSubCategory < itemChildren.length) ? activeSubCategory : 0;
                     const currentSub = itemChildren[selSubIdx];
                     const currentSubChildren = currentSub ? getArray(currentSub.children)
-                      .filter(isDesktopVisible)
+                      .filter(isChildVisible)
                       .slice()
                       .sort((a, b) => {
                         const diff = getDesktopOrder(a) - getDesktopOrder(b);
@@ -689,7 +775,7 @@ const Categories = ({
                         {/* Left Column: Subcategories list */}
                         <div className="fk-dropdown-left-col">
                           {itemChildren.map((sub, sIdx) => {
-                            const subSubs = getArray(sub.children).filter(isDesktopVisible);
+                            const subSubs = getArray(sub.children).filter(isChildVisible);
                             const isSelected = selSubIdx === sIdx;
 
                             return (
@@ -757,7 +843,7 @@ const Categories = ({
           >
             {displayCategories.map((item, index) => {
               const itemChildren = getArray(item.children)
-                .filter(isDesktopVisible)
+                .filter(isChildVisible)
                 .slice()
                 .sort((a, b) => {
                   const diff = getDesktopOrder(a) - getDesktopOrder(b);
@@ -789,9 +875,10 @@ const Categories = ({
                     )}
                   </Link>
 
-                  {/* FNP MULTI-COLUMN MEGA MENU DROPDOWN (5 Columns of Subcategories + Right Showcase Banner) */}
+                  {/* FNP MULTI-COLUMN MEGA MENU DROPDOWN (6 Columns: 4 Subcategory + 2 Showcase Image) */}
                   {isHovered && hasDropdown && (() => {
-                    const NUM_COLS = 5;
+                    const NUM_COLS = 4;
+                    const NUM_IMAGE_COLS = 2;
                     const subcatColumns = Array.from({ length: NUM_COLS }, () => []);
                     itemChildren.forEach((sub, sIdx) => {
                       subcatColumns[sIdx % NUM_COLS].push(sub);
@@ -804,13 +891,25 @@ const Categories = ({
                       item.image || 
                       (itemChildren[0] && (itemChildren[0].menu_image || itemChildren[0].image));
 
+                    // Always exactly NUM_IMAGE_COLS image slots (columns 5 & 6), fed from the admin-managed showcase banners API data
+                    const apiBanners = (item.showcase_banners && item.showcase_banners.length > 0)
+                      ? item.showcase_banners
+                      : (item.desktop?.showcase_banners && item.desktop.showcase_banners.length > 0)
+                      ? item.desktop.showcase_banners
+                      : (bannerImg ? [{
+                          image: getImageUrl(bannerImg),
+                          title: item.desktop?.title || item.desktop_menu_title || item.name,
+                          url: item.url || `/category/${item.slug}`
+                        }] : []);
+                    const imageSlots = Array.from({ length: NUM_IMAGE_COLS }, (_, i) => apiBanners[i] || null);
+
                     return (
-                      <div 
+                      <div
                         className="fnp-mega-dropdown-container"
                         onMouseEnter={handleDropdownMouseEnter}
                         onMouseLeave={handleCategoryMouseLeave}
                       >
-                        <div className="fnp-mega-columns-wrapper">
+                        <div className="fnp-mega-columns-wrapper fnp-mega-grid-6col">
                           {subcatColumns.map((columnSubs, colIdx) => {
                             if (!columnSubs || columnSubs.length === 0) return null;
 
@@ -818,7 +917,7 @@ const Categories = ({
                               <div key={colIdx} className="fnp-mega-column">
                                 {columnSubs.map((sub, sIdx) => {
                                   const subChildren = getArray(sub.children)
-                                    .filter(isDesktopVisible)
+                                    .filter(isChildVisible)
                                     .slice()
                                     .sort((a, b) => {
                                       const diff = getDesktopOrder(a) - getDesktopOrder(b);
@@ -857,34 +956,18 @@ const Categories = ({
                               </div>
                             );
                           })}
-                        </div>
-
-                        {/* Right Showcase Banners / Image Tiles (Up to 3 Columns) */}
-                        {(() => {
-                          const banners = (item.showcase_banners && item.showcase_banners.length > 0)
-                            ? item.showcase_banners
-                            : (item.desktop?.showcase_banners && item.desktop.showcase_banners.length > 0)
-                            ? item.desktop.showcase_banners
-                            : (bannerImg ? [{
-                                image: getImageUrl(bannerImg),
-                                title: item.desktop?.title || item.desktop_menu_title || item.name,
-                                url: item.url || `/category/${item.slug}`
-                              }] : []);
-
-                          if (banners.length === 0) return null;
-
-                          return (
-                            <div className={`fnp-mega-showcase fnp-mega-showcase-count-${banners.length}`}>
-                              {banners.map((b, bIdx) => (
-                                <Link 
-                                  key={bIdx} 
-                                  to={b.url || item.url || `/category/${item.slug}`} 
+                          {/* Columns 5 & 6: Showcase Images (admin-managed, API-connected) */}
+                          {imageSlots.map((b, bIdx) => (
+                            <div key={`img-${bIdx}`} className="fnp-mega-column fnp-mega-image-col">
+                              {b ? (
+                                <Link
+                                  to={b.url || item.url || `/category/${item.slug}`}
                                   className="fnp-mega-banner-card text-decoration-none"
                                 >
                                   <div className="fnp-mega-banner-img-wrapper">
-                                    <img 
-                                      src={getImageUrl(b.image)} 
-                                      alt={b.title || item.name} 
+                                    <img
+                                      src={getImageUrl(b.image)}
+                                      alt={b.title || item.name}
                                       className="fnp-mega-banner-img"
                                       onError={(e) => { e.target.src = '/default-img.jpg'; }}
                                     />
@@ -893,10 +976,12 @@ const Categories = ({
                                     <span>{b.title || item.desktop?.title || item.desktop_menu_title || item.name}</span>
                                   </div>
                                 </Link>
-                              ))}
+                              ) : (
+                                <div className="fnp-mega-image-col-empty" aria-hidden="true" />
+                              )}
                             </div>
-                          );
-                        })()}
+                          ))}
+                        </div>
                       </div>
                     );
                   })()}

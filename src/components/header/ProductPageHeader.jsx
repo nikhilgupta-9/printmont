@@ -183,17 +183,18 @@ const ProductPageHeader = ({
     // Desktop category bar: hides while scrolling down, comes back on scroll up / at top
     // (same behaviour as the home page category bar).
     const [showCategoryBar, setShowCategoryBar] = useState(true);
+    // Mobile navbar: same hide-on-scroll-down / show-on-scroll-up behaviour.
+    const [showMobileHeader, setShowMobileHeader] = useState(true);
     const lastScrollYRef = React.useRef(0);
     const scrollFrameRef = React.useRef(null);
 
     React.useEffect(() => {
         setShowCategoryBar(true);
+        setShowMobileHeader(true);
         lastScrollYRef.current = window.scrollY;
     }, [location.pathname]);
 
     React.useEffect(() => {
-        if (!shouldShowCategories) return undefined;
-
         const handleScroll = () => {
             if (scrollFrameRef.current) return;
             scrollFrameRef.current = window.requestAnimationFrame(() => {
@@ -202,10 +203,13 @@ const ProductPageHeader = ({
 
                 if (currentY <= 10) {
                     setShowCategoryBar(true);
+                    setShowMobileHeader(true);
                 } else if (currentY > lastScrollYRef.current && currentY > threshold) {
                     setShowCategoryBar(false);
+                    setShowMobileHeader(false);
                 } else if (currentY < lastScrollYRef.current) {
                     setShowCategoryBar(true);
+                    setShowMobileHeader(true);
                 }
 
                 lastScrollYRef.current = currentY;
@@ -222,7 +226,7 @@ const ProductPageHeader = ({
                 scrollFrameRef.current = null;
             }
         };
-    }, [shouldShowCategories]);
+    }, []);
 
     const handleBackClick = () => {
         // If search is active, close the search view first
@@ -384,9 +388,16 @@ const ProductPageHeader = ({
     // --- Default Header View ---
     return (
         <>
-            <div ref={headerRef} className='position-fixed top-0 start-0 w-100 pm-inner-header-fixed' style={{ zIndex: '1030' }}>
+            <div ref={headerRef} className='position-fixed top-0 start-0 end-0 w-100 pm-inner-header-fixed' style={{ zIndex: '1030' }}>
                 {/* 1. MOBILE VIEW NAVBAR (Deep Blue #0a54a0) */}
-                <div className="d-block d-lg-none header-inner-mobile-wrap" style={{ minHeight: "56px" }}>
+                <div
+                    className="d-block d-lg-none header-inner-mobile-wrap"
+                    style={{
+                        minHeight: "56px",
+                        transform: showMobileHeader ? "translateY(0)" : "translateY(-100%)",
+                        transition: "transform 0.3s ease-in-out"
+                    }}
+                >
                     <div className='d-flex align-items-center w-100 justify-content-between'>
                         <div className="d-flex align-items-center">
                             {showBackButton && (
@@ -399,7 +410,7 @@ const ProductPageHeader = ({
                                     }}
                                     className="btn btn-link p-0 text-white border-0 d-flex align-items-center justify-content-right gap-1"
                                     style={{ 
-                                        minWidth: '44px', 
+                                        minWidth: '30px', 
                                         minHeight: '44px', 
                                         textDecoration: 'none',
                                         touchAction: 'manipulation',
@@ -436,6 +447,17 @@ const ProductPageHeader = ({
                         <div className="d-flex align-items-center gap-3">
                             {!isQuickLinksPage && !isPolicyPage && !isAuthPage && (
                                 <>
+                                    {/* Search */}
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsSearchActive(true)}
+                                        className="btn p-0 border-0 bg-transparent text-white d-flex align-items-center"
+                                        title="Search"
+                                        aria-label="Search"
+                                    >
+                                        <IoSearchSharp color="#ffffff" size={21} />
+                                    </button>
+
                                     {/* Wishlist */}
                                     <Link to={`/${usernamePath}/wishlist`} className="text-white text-decoration-none position-relative d-flex align-items-center" title="Wishlist">
                                         <GoHeart color="#ffffff" size={21} />
@@ -455,8 +477,8 @@ const ProductPageHeader = ({
                             )}
 
                             {/* Login / Profile */}
-                            <Link to={accountPath} onClick={goToAccount} className="text-white text-decoration-none d-flex align-items-center" title={user ? "My Account" : "Login"}>
-                                <FaRegCircleUser color='#ffffff' size={21} />
+                            <Link to={accountPath} onClick={goToAccount} className="pm-mobile-account-btn" title={user ? "My Account" : "Login"}>
+                                <FaRegCircleUser size={20} />
                             </Link>
                         </div>
                     </div>
@@ -607,10 +629,14 @@ const ProductPageHeader = ({
                     </Navbar>
                 </div>
 
-                {/* Category Navbar - Theme Blue Background with White Text */}
+                {/* Category Navbar - Theme Blue Background with White Text.
+                    Desktop only: inner/mobile pages no longer show a category
+                    strip under the mobile navbar, so this wrapper force-hides
+                    the mobile side and leaves Categories' own
+                    `d-none d-lg-flex` desktop mega-menu row untouched. */}
                 {shouldShowCategories && (
                     <div
-                        className="d-none d-lg-block w-100 shadow-sm position-relative"
+                        className="w-100 shadow-sm position-relative d-none d-lg-block"
                         style={{
                             backgroundColor: "#0b53a1",
                             zIndex: 1,
@@ -619,12 +645,12 @@ const ProductPageHeader = ({
                             pointerEvents: showCategoryBar ? "auto" : "none"
                         }}
                     >
-                        <Categories 
-                            showImages={showImages} 
-                            space="0" 
-                            bg="#0b53a1" 
-                            color="#ffffff" 
-                            isSticky={false} 
+                        <Categories
+                            showImages={showImages}
+                            space="0"
+                            bg="#0b53a1"
+                            color="#ffffff"
+                            isSticky={false}
                         />
                     </div>
                 )}
