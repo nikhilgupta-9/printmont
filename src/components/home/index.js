@@ -13,7 +13,6 @@ export { default as SmallHeightCarouselSlider } from "./banners/SmallHeightCarou
 export { default as SmallBannerCarousel } from "./banners/SmallBannerCarousel";
 export { default as BannerCategorySlider } from "./banners/BannerCategorySlider";
 export { default as CategorySlideRow } from "./categories/CategorySlideRow";
-export { default as CategoryHomeSection } from "./categories/CategoryHomeSection";
 
 
 
@@ -32,6 +31,7 @@ export { default as CustomerReviewCarousel } from "./products/CustomerReviewCaro
 
 export { default as GiftFinderSection } from "./sections/GiftFinderSection";
 export { default as BulkOrderWidget } from "./sections/BulkOrderWidget";
+export { default as CategoryHomeSection } from "./sections/CategoryHomeSection";
 export { default as ManagedCarousels, CarouselDesignRenderer } from "./sections/ManagedCarousels";
 export { default as SectionRenderer } from "./SectionRenderer";
 export { default as LazySection } from "./LazySection";
