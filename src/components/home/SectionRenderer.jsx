@@ -21,7 +21,6 @@ import {
   CarouselDesignRenderer,
   BannerCategorySlider,
   CategorySlideRow,
-  CategoryHomeSection,
   MultiRowProductCarousel,
   OneAndHalfCarousel,
   SmallBannerCarousel,
@@ -616,9 +615,6 @@ function renderSectionContent({
         return <SectionNine products={sampleProducts} />;
       }
       return <FeaturedProductGrid data={gridData} section={section} isMobile={isMobile} />;
-
-    case "category_home_section":
-      return <CategoryHomeSection section={section} isMobile={isMobile} />;
 
     case "custom_carousel":
       return <CarouselDesignRenderer carousel={section.carousel_data} isMobile={isMobile} />;

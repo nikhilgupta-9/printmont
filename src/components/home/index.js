@@ -32,7 +32,6 @@ export { default as CustomerReviewCarousel } from "./products/CustomerReviewCaro
 
 export { default as GiftFinderSection } from "./sections/GiftFinderSection";
 export { default as BulkOrderWidget } from "./sections/BulkOrderWidget";
-export { default as CategoryHomeSection } from "./sections/CategoryHomeSection";
 export { default as ManagedCarousels, CarouselDesignRenderer } from "./sections/ManagedCarousels";
 export { default as SectionRenderer } from "./SectionRenderer";
 export { default as LazySection } from "./LazySection";
