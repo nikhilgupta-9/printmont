@@ -36,10 +36,10 @@ import {
 } from '../../../data/data'
 import useHomeLayout from '../home/hooks/useHomeLayout'
 import MobHome from './MobHome.jsx'
-import { BASE_URL, ROOT_URL } from '../../config/apiEndpoints'
+import { ROOT_URL } from '../../config/apiEndpoints'
 
 const Home = () => {
-  const baseURL = BASE_URL;
+  const baseURL = ROOT_URL;
   const { sections, loading } = useHomeLayout('desktop', baseURL);
 
 

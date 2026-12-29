@@ -81,7 +81,8 @@ export default function useHomeLayout(target, baseURL, pollingIntervalMs = 60000
         setError(err.message);
       }
     } finally {
-      if (isInitial && !hasCachedLayoutRef.current) {
+      // Always end the initial load: on success hasCachedLayoutRef is already true here.
+      if (isInitial) {
         setLoading(false);
       }
     }

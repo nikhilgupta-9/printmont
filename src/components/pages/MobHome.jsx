@@ -49,7 +49,7 @@ import {
   imageColumn
 } from '../../../data/data'
 import useHomeLayout from '../home/hooks/useHomeLayout'
-import { BASE_URL, ROOT_URL } from '../../config/apiEndpoints'
+import { ROOT_URL } from '../../config/apiEndpoints'
 
 
 // Static dummy categories matching the Figma category circles
@@ -292,7 +292,7 @@ const womensOutfitsProducts = [
 ];
 
 const MobHome = () => {
-  const baseURL = BASE_URL;
+  const baseURL = ROOT_URL;
 
   // Mobile layout is managed from the admin panel (home-layout-manager.php -> Mobile tab).
   // Mirrors the desktop behaviour in Home.jsx: when the API returns sections we render
