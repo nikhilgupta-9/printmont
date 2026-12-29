@@ -145,6 +145,10 @@ class PdoMysqliWrapper {
     public function close() {
         $this->pdo = null;
     }
+
+    public function isOpen(): bool {
+        return $this->pdo !== null;
+    }
 }
 }
 
@@ -165,7 +169,26 @@ class Database {
             $this->password = $_ENV['DB_PASSWORD'] ?? '';
         }
 
+    // Some models close the raw connection in __destruct(), so check before reusing it.
+    private function isConnectionOpen(): bool {
+        if ($this->conn instanceof PdoMysqliWrapper) {
+            return $this->conn->isOpen();
+        }
+        try {
+            return (bool) $this->conn->thread_id;
+        } catch (Throwable $e) {
+            return false; // mysqli object is already closed
+        }
+    }
+
     public function getConnection() {
+        // Reuse the open connection: opening a new one per query exhausts the
+        // host's connection limit on endpoints that run many queries.
+        if ($this->conn && $this->isConnectionOpen()) {
+            return $this->conn;
+        }
+        $this->conn = null;
+
         $rawPass = $this->password;
         $cleanPass = trim($rawPass, "\"' \t\n\r\0\x0B");
         $passwords = array_unique([$cleanPass, $rawPass]);
@@ -354,6 +377,7 @@ class Database {
     public function close() {
         if ($this->conn) {
             $this->conn->close();
+            $this->conn = null;
         }
     }
 }
