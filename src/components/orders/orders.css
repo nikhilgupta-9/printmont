@@ -140,6 +140,16 @@
     .form-padding-bottom {
         padding-bottom: 80px !important;
     }
+
+    .checkout-cta {
+        font-size: 13px;
+        padding: 10px 20px;
+    }
+
+    .pm-continue-shopping-btn {
+        padding: 6px 14px;
+        font-size: 11px;
+    }
 }
 
 /* --- MOBILE RESPONSIVENESS (Max-width 991.98px) --- */
@@ -338,6 +348,11 @@
 .checkout-cta:focus {
     background-color: #09447f;
     color: #fff;
+}
+
+.pm-continue-shopping-btn {
+    padding: 8px 16px;
+    font-size: 12px;
 }
 
 .checkout-bottom-bar {

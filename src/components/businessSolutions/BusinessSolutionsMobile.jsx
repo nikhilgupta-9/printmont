@@ -96,7 +96,7 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
 
       case "lead_form": {
         return (
-          <div key={section.id} className="px-3">
+          <div key={section.id} className="bs-section-px">
             <BusinessLeadForm 
               deviceType="mobile" 
               title={section.title || "Business Solutions Tailored to Your Needs"}
@@ -110,19 +110,19 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
         const items = config.items || [];
         if (!items.length) return null;
         return (
-          <section key={section.id} className="px-3 mb-4">
+          <section key={section.id} className="bs-section-px mb-4">
             <div className="bs-section-header">
               <h2 className="bs-section-title">{section.title || "Printmont for Business"}</h2>
               {section.subtitle && <p className="bs-section-subtitle">{section.subtitle}</p>}
             </div>
             <Row className="g-3">
               {items.map((item, idx) => (
-                <Col xs={12} key={idx}>
+                <Col xs={12} sm={6} key={idx}>
                   <div className="bs-industry-card">
                     <div className="bs-industry-img-wrap">
-                      <img 
-                        src={resolveImg(item.image)} 
-                        alt={item.tag || item.headline} 
+                      <img
+                        src={resolveImg(item.image)}
+                        alt={item.tag || item.headline}
                         className="bs-industry-img"
                         loading="lazy"
                         onError={(e) => { e.target.src = "/default-img.jpg"; }}
@@ -148,7 +148,7 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
         const items = config.items || [];
         if (!items.length) return null;
         return (
-          <section key={section.id} className="px-3 mb-4">
+          <section key={section.id} className="bs-section-px mb-4">
             <div className="bs-section-header">
               <h2 className="bs-section-title">{section.title || "Printmont for Corporate"}</h2>
               {section.subtitle && <p className="bs-section-subtitle">{section.subtitle}</p>}
@@ -170,12 +170,12 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
         const items = config.items || [];
         if (!items.length) return null;
         return (
-          <section key={section.id} className="px-3 mb-4">
+          <section key={section.id} className="bs-section-px mb-4">
             <div className="bs-section-header">
               <h2 className="bs-section-title">{section.title || "Work We Delivered for India's Largest Brands."}</h2>
               {section.subtitle && <p className="bs-section-subtitle">{section.subtitle}</p>}
             </div>
-            <Row className="g-2">
+            <Row className="g-2 bs-portfolio-row">
               {items.map((p, idx) => (
                 <Col xs={6} key={idx}>
                   <div className="bs-portfolio-card">
@@ -204,14 +204,14 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
         const items = config.items || [];
         if (!items.length) return null;
         return (
-          <section key={section.id} className="px-3 mb-4">
+          <section key={section.id} className="bs-section-px bs-why-printmont-section mb-4">
             <div className="bs-section-header">
               <h2 className="bs-section-title">{section.title || "Why Printmont?"}</h2>
               {section.subtitle && <p className="bs-section-subtitle">{section.subtitle}</p>}
             </div>
             <Row className="g-3">
               {items.map((val, idx) => (
-                <Col xs={12} key={idx}>
+                <Col xs={12} sm={6} key={idx}>
                   <div className="bs-value-card d-flex align-items-start gap-3">
                     <div className="bs-value-icon-wrap flex-shrink-0">
                       {resolveValueIcon(val.icon)}
@@ -264,7 +264,7 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
         const stats = config.stats || [];
         if (!stats.length) return null;
         return (
-          <div key={section.id} className="px-3 mb-4">
+          <div key={section.id} className="bs-section-px mb-4">
             <div className="bs-stats-card">
               <Row className="g-2">
                 {stats.map((st, idx) => (
@@ -285,7 +285,7 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
         const reviews = config.reviews || [];
         if (!reviews.length) return null;
         return (
-          <section key={section.id} className="px-3 mb-4">
+          <section key={section.id} className="bs-section-px mb-4">
             <div className="bs-section-header">
               <h2 className="bs-section-title">{section.title || "Customer Reviews"}</h2>
               {section.subtitle && <p className="bs-section-subtitle">{section.subtitle}</p>}
@@ -309,29 +309,31 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
                 </div>
               </div>
             ) : (
-              <Slider {...reviewSliderSettings}>
-                {reviews.map((rev, idx) => (
-                  <div key={idx} className="px-1 pb-3">
-                    <div className="bs-review-card">
-                      <div className="bs-review-stars">
-                        {[...Array(rev.rating || 5)].map((_, i) => (
-                          <FaStar key={i} />
-                        ))}
-                      </div>
-                      <p className="bs-review-text">"{rev.review}"</p>
-                      <div className="bs-review-author">
-                        <div className="bs-review-avatar">
-                          {(rev.name || "U")[0]}
+              <div className="bs-review-slider">
+                <Slider {...reviewSliderSettings}>
+                  {reviews.map((rev, idx) => (
+                    <div key={idx} className="px-1 pb-3">
+                      <div className="bs-review-card">
+                        <div className="bs-review-stars">
+                          {[...Array(rev.rating || 5)].map((_, i) => (
+                            <FaStar key={i} />
+                          ))}
                         </div>
-                        <div>
-                          <p className="bs-review-name">{rev.name}</p>
-                          <p className="bs-review-company">{rev.company}</p>
+                        <p className="bs-review-text">"{rev.review}"</p>
+                        <div className="bs-review-author">
+                          <div className="bs-review-avatar">
+                            {(rev.name || "U")[0]}
+                          </div>
+                          <div>
+                            <p className="bs-review-name">{rev.name}</p>
+                            <p className="bs-review-company">{rev.company}</p>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </Slider>
+                  ))}
+                </Slider>
+              </div>
             )}
           </section>
         );
@@ -340,7 +342,7 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
       case "faqs": {
         if (!faqs.length) return null;
         return (
-          <section key={section.id} className="px-3 mb-4">
+          <section key={section.id} className="bs-section-px mb-4">
             <div className="bs-section-header">
               <h2 className="bs-section-title">{section.title || "Frequently Asked Questions"}</h2>
               {section.subtitle && <p className="bs-section-subtitle">{section.subtitle}</p>}
@@ -380,7 +382,7 @@ export default function BusinessSolutionsMobile({ sections = [], faqs = [], reso
   return (
     <div className="bs-mobile-container pb-4">
       {/* Dynamic Ordered Sections */}
-      <main className="bs-mobile-content pt-2">
+      <main className="bs-mobile-content">
         {sections.map((section) => renderSection(section))}
       </main>
     </div>

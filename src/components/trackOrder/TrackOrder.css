@@ -1,7 +1,15 @@
 /* =========================================================
    Printmont User Dashboard - Live Track Order Page Styles
    Rule 7 (1400px Container), Rule 8 (Responsive), Rule 9 (Breadcrumbs)
+   Themed per theme/THEME.md (orange/blue brand palette, themed icon hover,
+   tablet scale-down, strict 8px mobile gutter / 4px card gap — THEME.md Section 8)
    ========================================================= */
+:root {
+  --track-orange: #d9531e;
+  --track-orange-hover: #b83e0e;
+  --track-blue: #0b53a1;
+  --track-blue-hover: #083b70;
+}
 
 .track-order-outer-container {
   background-color: #f8fafc;
@@ -98,19 +106,23 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #1e293b;
+  border: 1px solid rgba(11, 83, 161, 0.15);
+  background: rgba(11, 83, 161, 0.1);
+  color: var(--track-blue);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: all 0.25s ease-in-out;
 }
 
+.mobile-track-back-btn:hover,
 .mobile-track-back-btn:active {
-  background: #e2e8f0;
+  background: var(--track-orange);
+  border-color: var(--track-orange);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
 }
 
 .mobile-track-title {
@@ -127,14 +139,22 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #f0f7ff;
-  border: 1px solid #d0e4ff;
-  color: #0b53a1;
+  background: rgba(11, 83, 161, 0.1);
+  border: 1px solid rgba(11, 83, 161, 0.15);
+  color: var(--track-blue);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   text-decoration: none;
+  transition: all 0.25s ease-in-out;
+}
+
+.mobile-track-orders-link:hover {
+  background: var(--track-orange);
+  border-color: var(--track-orange);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
 }
 
 /* ─────────────────────────────────────────────────────────── */
@@ -254,16 +274,17 @@
 }
 
 .track-submit-btn {
-  background-color: #0b53a1 !important;
-  border-color: #0b53a1 !important;
+  background-color: var(--track-orange) !important;
+  border-color: var(--track-orange) !important;
   color: #ffffff !important;
-  transition: all 0.2s ease;
+  transition: all 0.2s ease-in-out;
 }
 
 .track-submit-btn:hover {
-  background-color: #084379 !important;
-  border-color: #084379 !important;
+  background-color: var(--track-orange-hover) !important;
+  border-color: var(--track-orange-hover) !important;
   transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
 }
 
 /* Quick Order Chips */
@@ -555,22 +576,122 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
+/* Footer action row: secure note + Sign In/Open Orders + Help Center */
+.track-guide-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.track-guide-secure-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-guide-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.track-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: all 0.2s ease-in-out;
+}
+
+.track-guide-btn-primary {
+  background-color: var(--track-blue);
+  border: 1px solid var(--track-blue);
+  color: #ffffff !important;
+}
+
+.track-guide-btn-primary:hover {
+  background-color: var(--track-blue-hover);
+  border-color: var(--track-blue-hover);
+  box-shadow: 0 4px 10px rgba(11, 83, 161, 0.3);
+  transform: translateY(-1px);
+}
+
 .track-help-center-btn {
-  background-color: #f0f7ff;
-  border: 1px solid #d0e4ff;
-  color: #0b53a1;
-  transition: all 0.15s ease;
+  background-color: rgba(11, 83, 161, 0.08);
+  border: 1px solid rgba(11, 83, 161, 0.25);
+  color: var(--track-blue) !important;
 }
 
 .track-help-center-btn:hover {
-  background-color: #0b53a1;
-  border-color: #0b53a1;
-  color: #ffffff;
+  background-color: var(--track-orange);
+  border-color: var(--track-orange);
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
+  transform: translateY(-1px);
 }
 
 /* ─────────────────────────────────────────────────────────── */
-/* 10. Responsive Specifications (Rule 8 & Rule 9)             */
+/* 10. Responsive Specifications (Rule 8 & Rule 9, THEME.md)    */
 /* ─────────────────────────────────────────────────────────── */
+
+/* Tablet (768px – 991.98px): intermediate scale-down, per THEME.md Section 2/4/7 */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .track-order-outer-container {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+  }
+
+  .desktop-track-header-title {
+    font-size: 1.1rem;
+  }
+
+  .desktop-track-header-sub {
+    font-size: 0.78rem;
+  }
+
+  .desktop-track-header-icon-box {
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+  }
+
+  .track-search-card {
+    padding: 18px !important;
+  }
+
+  .track-tab-btn {
+    font-size: 0.8rem;
+    padding: 6px 12px;
+  }
+
+  .stepper-node-circle {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .stepper-node-title {
+    font-size: 0.82rem;
+  }
+
+  .stepper-node-subtitle {
+    font-size: 0.7rem;
+  }
+
+  .track-guide-icon-box {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 @media (max-width: 767.98px) {
   /* Rule 9: Breadcrumbs hidden on mobile */
   .orders-breadcrumb-wrapper,
@@ -581,6 +702,8 @@
   .track-order-outer-container {
     padding-top: 8px;
     padding-bottom: 40px;
+    padding-left: 14px;
+    padding-right: 14px;
   }
 
   .track-search-card {
@@ -602,6 +725,109 @@
 
   .quick-order-chip {
     padding: 6px 14px;
+    font-size: 0.82rem;
+  }
+}
+
+/* Strict Mobile (< 576px): 8px outer gutter + 4px card-to-card gap (THEME.md Section 8) */
+@media (max-width: 575.98px) {
+  .track-order-outer-container {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .track-order-content-pane {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .track-order-content-pane .gap-3,
+  .track-order-content-pane .gap-2,
+  .track-order-content-pane .g-3,
+  .track-order-content-pane .g-2 {
+    gap: 4px !important;
+  }
+
+  .track-order-content-pane .mb-3,
+  .track-order-content-pane .mb-4,
+  .track-order-content-pane .mb-md-4 {
+    margin-bottom: 4px !important;
+  }
+
+  .mobile-track-topbar {
+    margin-bottom: 4px;
+    padding: 8px 10px;
+  }
+
+  .mobile-track-title h5 {
+    font-size: 0.92rem;
+  }
+
+  .mobile-track-back-btn,
+  .mobile-track-orders-link {
+    width: 36px;
+    height: 36px;
+  }
+
+  .track-search-card {
+    padding: 10px !important;
+  }
+
+  .expected-delivery-banner {
+    padding: 10px !important;
+  }
+
+  .expected-delivery-banner h3 {
+    font-size: 1.05rem;
+  }
+
+  .track-item-thumb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .mobile-node-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .stepper-node-title,
+  .mobile-step-row h6 {
+    font-size: 0.82rem;
+  }
+
+  .stepper-node-subtitle,
+  .mobile-step-row small {
+    font-size: 0.68rem;
+  }
+
+  .track-guide-card {
+    padding: 10px !important;
+  }
+
+  .track-step-box {
+    padding: 10px !important;
+  }
+
+  .track-guide-footer-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .track-guide-secure-note {
+    font-size: 12px;
+  }
+
+  .track-guide-actions-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .track-guide-btn {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 16px;
     font-size: 0.82rem;
   }
 }

@@ -173,6 +173,19 @@
   color: #ffffff !important;
 }
 
+.contact-btn-compact {
+  flex-grow: 0 !important;
+  padding: 7px 10px !important;
+  font-size: 12px !important;
+}
+
+@media (max-width: 575.98px) {
+  .contact-btn-compact {
+    padding: 6px 8px !important;
+    font-size: 10.5px !important;
+  }
+}
+
 .contact-btn-orange.active-tab {
   box-shadow: 0 0 0 3px rgba(217, 83, 30, 0.35) !important;
 }
@@ -194,15 +207,31 @@
 .contact-icon-wrap {
   width: 36px;
   min-width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 2px;
+  border-radius: 50%;
+  background-color: rgba(11, 83, 161, 0.1);
+  border: 1px solid rgba(11, 83, 161, 0.15);
+  transition: all 0.25s ease-in-out;
 }
 
 .contact-main-icon {
-  font-size: 26px;
-  color: #334155;
+  font-size: 16px;
+  color: var(--contact-blue);
+  transition: color 0.25s ease-in-out;
+}
+
+.contact-item-row:hover .contact-icon-wrap {
+  background-color: var(--contact-orange);
+  border-color: var(--contact-orange);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
+}
+
+.contact-item-row:hover .contact-main-icon {
+  color: #ffffff;
 }
 
 .contact-text-wrap {
@@ -298,12 +327,14 @@
 
   .contact-details-card .contact-main-icon,
   .contact-address-section .contact-main-icon {
-    font-size: 22px;
+    font-size: 15px;
   }
 
-  .contact-details-card .contact-icon-wrap {
-    width: 30px;
-    min-width: 30px;
+  .contact-details-card .contact-icon-wrap,
+  .contact-address-section .contact-icon-wrap {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
   }
 
   .contact-details-card .contact-item-row {
@@ -317,12 +348,63 @@
 
 @media (max-width: 575.98px) {
   .contact-main-wrapper .container {
-    padding-left: 14px !important;
-    padding-right: 14px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
   }
 
   .contact-address-section {
     padding-left: 0 !important;
     padding-right: 0 !important;
+  }
+
+  .contact-heading {
+    font-size: 18px;
+  }
+
+  .contact-subheading {
+    font-size: 14px;
+  }
+
+  .contact-text-primary {
+    font-size: 13.5px;
+  }
+
+  .contact-text-muted {
+    font-size: 12px;
+  }
+
+  .contact-main-wrapper .btn {
+    font-size: 11px !important;
+    padding: 7px 8px !important;
+  }
+
+  .contact-item-row {
+    gap: 10px;
+  }
+
+  .contact-icon-wrap {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+  }
+
+  .contact-main-icon {
+    font-size: 14px;
+  }
+
+  .contact-form-panel,
+  .contact-details-card {
+    padding: 10px !important;
+  }
+
+  .contact-input {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+
+  .contact-label {
+    font-size: 11.5px;
   }
 }

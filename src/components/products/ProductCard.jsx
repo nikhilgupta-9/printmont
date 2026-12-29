@@ -100,7 +100,6 @@ const ProductCard = ({ product }) => {
   };
 
   const badge = getBadgeInfo();
-  const minQty = product.min_quantity || product.minimum_quantity || product.minQty || 10;
   const ratingVal = typeof product.rating === "number" ? product.rating.toFixed(1) : ((parseInt(product.id, 10) % 2 === 0) ? "5.5" : "4.9");
   const reviewsVal = product.ratingCount || product.reviewsCount || ((parseInt(product.id, 10) % 2 === 0) ? 180 : 105);
   const customLabel = product.customization_label || product.customizationLabel || "CUSTOMIZABLE";
@@ -215,12 +214,8 @@ const ProductCard = ({ product }) => {
               </div>
             </div>
 
-            {/* Bottom Row: Min. Qyt : 10 | 4.9 ★ 105 Reviews */}
-            <div className="d-flex align-items-center justify-content-between mt-auto pt-1">
-              <div className="pm-exact-min-qty">
-                Min. Qyt : <strong>{minQty}</strong>
-              </div>
-
+            {/* Bottom Row: 4.9 ★ 105 Reviews */}
+            <div className="d-flex align-items-center justify-content-start mt-auto pt-1">
               <div className="d-flex align-items-center gap-1">
                 <span className="pm-exact-rating-pill">
                   {ratingVal} <span className="star-char">★</span>

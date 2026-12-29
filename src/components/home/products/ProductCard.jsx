@@ -194,17 +194,17 @@ export default function ProductCard({
             {title}
           </h3>
 
-          {/* Price Section: ₹ 1499. ₹2999 (50% off) */}
-          <div className="d-flex align-items-baseline flex-nowrap text-nowrap" style={{ gap: "6px" }}>
+          {/* Price Section: ₹1499 ₹2999 (50% off) */}
+          <div className="d-flex align-items-baseline flex-nowrap text-nowrap" style={{ gap: "5px" }}>
             <span
-              className="fw-bold text-dark"
+              className="pm-product-price fw-bold text-dark"
               style={{ fontSize: "15px", color: "#0f172a", fontWeight: "800" }}
             >
               ₹{sellingPrice}
             </span>
             {originalPrice > sellingPrice && (
               <del
-                className="text-muted"
+                className="pm-product-mrp text-muted"
                 style={{ fontSize: "12px", color: "#94a3b8", textDecoration: "line-through" }}
               >
                 ₹{originalPrice}
@@ -212,6 +212,7 @@ export default function ProductCard({
             )}
             {discountText && (
               <span
+                className="pm-product-discount"
                 style={{ fontSize: "12px", color: "#16a34a", fontWeight: "600" }}
               >
                 ({discountText})

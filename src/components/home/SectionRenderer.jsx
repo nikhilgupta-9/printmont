@@ -17,6 +17,8 @@ import {
   CustomerReviewCarousel,
   GiftFinderSection,
   BulkOrderWidget,
+  CategoryHomeSection,
+  CarouselDesignRenderer,
   BannerCategorySlider,
   CategorySlideRow,
   MultiRowProductCarousel,
@@ -154,10 +156,11 @@ export default function SectionRenderer({ section, baseURL, lazyLoad = true, isM
   if (!content) return null;
 
   const skeleton = getSkeletonForType(section_type, isMobile);
+  const shouldEagerLoad = !lazyLoad || section_type === "category_home_section" || section_type === "custom_carousel";
 
   return (
     <ErrorBoundary silent={true}>
-      <LazySection skeleton={skeleton} minHeight="100px" eager={!lazyLoad} className="pm-home-section-wrapper w-100">
+      <LazySection skeleton={skeleton} minHeight="100px" eager={shouldEagerLoad} className="pm-home-section-wrapper w-100">
         {content}
       </LazySection>
     </ErrorBoundary>
@@ -380,6 +383,9 @@ function renderSectionContent({
         );
       }
 
+      const parsedFormat = section.layout_format ? parseFloat(section.layout_format) : NaN;
+      const hasFormat = Number.isFinite(parsedFormat) && parsedFormat >= 1 && parsedFormat <= 8;
+
       return (
         <ProductCarousel
           apiUrl={productApiUrl}
@@ -387,6 +393,8 @@ function renderSectionContent({
           title={label}
           badgeText={defaultBadge}
           backgroundImageUrl={background_image_url}
+          cardsToShowDesktop={!isMobile ? (hasFormat ? Math.max(4.5, parsedFormat) : 4.5) : undefined}
+          cardsToShowMobile={isMobile && hasFormat ? parsedFormat : 2.25}
           viewAllUrl={getViewAllUrl({
             viewAllUrl: section.view_all_url,
             categorySlug: section.category_slug,
@@ -411,37 +419,26 @@ function renderSectionContent({
 
     case "compact_grid":
     case "compact_category_grid": {
-      if (section_key.includes("end_of_season") || section_key.includes("sale")) {
-        return (
-          <CompactCategoryGrid
-            title={label || "End of Season Sale"}
-            bgImage={background_image_url || "./bg/flashsale.png"}
-            columns={3}
-            limit={9}
-            viewAllUrl="/products/special-offers"
-          />
-        );
-      }
-
+      const isSeasonSale = section_key.includes("end_of_season") || section_key.includes("sale");
       const isBgColor = background_image_url && (background_image_url.startsWith('#') || background_image_url.startsWith('rgb'));
-      const bgImg = isBgColor ? null : background_image_url;
-      const bgCol = isBgColor ? background_image_url : (section.bg_color || (section_key.includes("decor") ? "#00a8ec" : null));
+      const bgImg = isBgColor ? null : (background_image_url || (isSeasonSale ? "./bg/flashsale.png" : null));
+      const bgCol = isBgColor ? background_image_url : (section.bg_color || (isSeasonSale ? null : (section_key.includes("decor") ? "#00a8ec" : null)));
 
       return (
         <CompactCategoryGrid
-          title={label || "Home Decor items (Category)"}
+          title={label || (isSeasonSale ? "End of Season Sale" : "Home Decor items (Category)")}
           categoryId={category_ids}
           categorySlug={section.category_slug}
           subCategoryIds={sub_category_ids || section.sub_category_ids}
           bgImage={bgImg}
           bgColor={bgCol}
-          columns={columns_per_row || 2}
-          limit={product_limit || 4}
+          columns={columns_per_row || (isSeasonSale ? 3 : 2)}
+          limit={product_limit || (isSeasonSale ? 9 : 4)}
           showViewAll={true}
           showBottomViewAll={true}
-          offerText={badge_text || "Min. 30% off"}
+          offerText={badge_text || ""}
           viewAllUrl={getViewAllUrl({
-            viewAllUrl: section.view_all_url,
+            viewAllUrl: section.view_all_url || (isSeasonSale && !section.category_slug ? "/products/special-offers" : undefined),
             categorySlug: section.category_slug,
             apiAction: api_action,
             title: label
@@ -613,6 +610,12 @@ function renderSectionContent({
         return <SectionNine products={sampleProducts} />;
       }
       return <FeaturedProductGrid data={gridData} section={section} isMobile={isMobile} />;
+
+    case "category_home_section":
+      return <CategoryHomeSection section={section} isMobile={isMobile} />;
+
+    case "custom_carousel":
+      return <CarouselDesignRenderer carousel={section.carousel_data} isMobile={isMobile} />;
 
     case "brand_directory":
     case "why_us":

@@ -88,9 +88,9 @@ const PriceDetails = ({ isCart = false, isMobile = false, showCoupon = true }) =
 
       <hr className="my-2 border-secondary-subtle" />
 
-      <div className="d-flex justify-content-between py-2 fw-bold text-dark" style={{ fontSize: '17px' }}>
+      <div className="d-flex justify-content-between py-2 text-dark" style={{ fontSize: '17px', fontWeight: 700 }}>
         <span>{totalLabel}</span>
-        <span className="text-dark">{inr(totalPayable)}</span>
+        <span className="text-dark" style={{ fontWeight: 800 }}>{inr(totalPayable)}</span>
       </div>
 
       {totalSaved > 0 && (

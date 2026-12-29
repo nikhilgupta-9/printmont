@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import AccountSidebar from './AccountSidebar';
 import OrdersBannerCarousel from '../orders/OrdersBannerCarousel';
+import { ManagedCarousels } from '../home';
 import './UserDashboard.css';
 
 const User = () => {
@@ -46,6 +47,11 @@ const User = () => {
           <OrdersBannerCarousel isMobile={false} />
         </div>
       )}
+
+      {/* Doc 8: User Dashboard Product & Category Carousels */}
+      <div className="mt-4">
+        <ManagedCarousels page="user_dashboard" />
+      </div>
     </div>
   );
 };

@@ -1,27 +1,78 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { HiOutlineHome, HiHome } from "react-icons/hi2";
 import { BiCategory, BiSolidCategory } from "react-icons/bi";
-import { BsCart3, BsCartFill } from "react-icons/bs";
+import { BsBoxSeam, BsBoxSeamFill } from "react-icons/bs";
 import { FaRegUserCircle, FaUserCircle } from "react-icons/fa";
-import { useCheckout } from "../../context/CheckoutContext";
+import useOfferZoneSettings from "./useOfferZoneSettings";
+import OfferZoneIcon from "./OfferZoneIcon";
 import "./MobileBottomNav.css";
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { to: "/", label: "Home", Icon: HiOutlineHome, ActiveIcon: HiHome, match: (p) => p === "/" },
-  { to: "/category", label: "Categories", Icon: BiCategory, ActiveIcon: BiSolidCategory, match: (p) => p.startsWith("/category") },
-  { to: "/cart", label: "Cart", Icon: BsCart3, ActiveIcon: BsCartFill, match: (p) => p.startsWith("/cart"), showBadge: true },
+  { to: "/categories", label: "Categories", Icon: BiCategory, ActiveIcon: BiSolidCategory, match: (p) => p.startsWith("/categories") || p.startsWith("/category") },
+  { to: "/bulk-order", label: "Bulk Order", Icon: BsBoxSeam, ActiveIcon: BsBoxSeamFill, match: (p) => p.startsWith("/bulk-order") || p.startsWith("/bulk-orders") },
   { to: "/my-account", label: "Account", Icon: FaRegUserCircle, ActiveIcon: FaUserCircle, match: (p) => p.startsWith("/my-account") || p.startsWith("/account") },
 ];
 
-const HIDDEN_ON = ["/login", "/signup", "/register", "/forgot-password"];
+const HIDDEN_ON = ["/login", "/signup", "/register", "/forgot-password", "/select-location", "/product/"];
+
+const SCROLL_HIDE_ON = (pathname) =>
+  pathname === "/" || pathname.startsWith("/allproducts") || pathname.startsWith("/products");
+
+const SCROLL_THRESHOLD = 8;
 
 // Flipkart-style bottom tab bar, phones/tablets only (<992px) — hidden on desktop via CSS.
 const MobileBottomNav = () => {
   const location = useLocation();
-  const checkoutContext = useCheckout();
-  const cartItems = checkoutContext?.cartItems || [];
-  const cartCount = cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const offerZone = useOfferZoneSettings();
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
+
+  const scrollHideEnabled = SCROLL_HIDE_ON(location.pathname);
+
+  useEffect(() => {
+    setHidden(false);
+    lastScrollY.current = window.scrollY;
+
+    if (!scrollHideEnabled) return undefined;
+
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY.current;
+
+      if (Math.abs(delta) < SCROLL_THRESHOLD) return;
+
+      if (currentY <= 0) {
+        setHidden(false);
+      } else if (delta > 0) {
+        setHidden(true);
+      } else {
+        setHidden(false);
+      }
+
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [scrollHideEnabled, location.pathname]);
+
+  // Insert the admin-controlled Offer Zone tab right after Home when enabled.
+  const navItems = offerZone.enabled
+    ? [
+        ...BASE_NAV_ITEMS.slice(0, 1),
+        {
+          to: offerZone.link,
+          label: offerZone.label,
+          Icon: (props) => <OfferZoneIcon icon={offerZone.icon} {...props} />,
+          ActiveIcon: (props) => <OfferZoneIcon icon={offerZone.icon} {...props} />,
+          match: (p) => p.startsWith("/allproducts") && location.search.includes("discount"),
+          isOfferZone: true,
+        },
+        ...BASE_NAV_ITEMS.slice(1),
+      ]
+    : BASE_NAV_ITEMS;
 
   // Auth flows have their own fixed Login/Continue bar at the bottom —
   // stacking the site-wide tab bar under it ate real screen space and
@@ -33,8 +84,11 @@ const MobileBottomNav = () => {
   return (
     <>
       <div className="mobile-bottom-nav-spacer d-lg-none" aria-hidden="true" />
-      <nav className="mobile-bottom-nav d-lg-none" aria-label="Primary">
-        {NAV_ITEMS.map((item) => {
+      <nav
+        className={`mobile-bottom-nav d-lg-none ${scrollHideEnabled && hidden ? "mobile-bottom-nav--hidden" : ""}`}
+        aria-label="Primary"
+      >
+        {navItems.map((item) => {
           const isActive = item.match(location.pathname);
           const ItemIcon = isActive ? item.ActiveIcon : item.Icon;
           return (
@@ -45,9 +99,6 @@ const MobileBottomNav = () => {
             >
               <span className="mobile-bottom-nav-icon">
                 <ItemIcon size={22} />
-                {item.showBadge && cartCount > 0 && (
-                  <span className="mobile-bottom-nav-badge">{cartCount}</span>
-                )}
               </span>
               <span className="mobile-bottom-nav-label">{item.label}</span>
             </Link>

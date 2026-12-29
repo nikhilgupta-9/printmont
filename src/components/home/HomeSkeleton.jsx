@@ -275,6 +275,7 @@ export function getSkeletonForType(sectionType, isMobile = false) {
     case "banner":
       return <BannerSkeleton aspectRatio={isMobile ? "16 / 7" : "16 / 5"} />;
     case "product_carousel":
+    case "custom_carousel":
       return <CarouselSkeleton mobile={isMobile} />;
     case "compact_grid":
       return <GridSkeleton columns={isMobile ? 2 : 3} rows={2} />;
@@ -284,6 +285,21 @@ export function getSkeletonForType(sectionType, isMobile = false) {
       return <MosaicSkeleton />;
     case "featured_grid":
       return <GridSkeleton columns={isMobile ? 2 : 3} rows={2} />;
+    case "category_home_section":
+      return isMobile ? (
+        <div style={{ padding: "10px" }}>
+          <div className="shimmer-bg" style={{ height: "200px", borderRadius: "10px", marginBottom: "8px" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="shimmer-bg" style={{ height: "132px", borderRadius: "8px" }} />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div style={{ padding: "12px" }}>
+          <div className="shimmer-bg" style={{ height: "480px", borderRadius: "10px" }} />
+        </div>
+      );
     case "brand_directory":
       return <BannerSkeleton aspectRatio="16 / 3" />;
     case "gift_finder":

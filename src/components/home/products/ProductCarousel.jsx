@@ -15,12 +15,21 @@ import { getViewAllUrl } from "../../../utils/seo";
  * @param {string} [title="Products"] Carousel section title.
  * @param {string} [badgeText=""] Custom badge text for product cards (e.g. 'Customizable')
  */
+function isValidBgImageUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("data:image/")) return true;
+  return /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i.test(trimmed);
+}
+
 export default function ProductCarousel({
   apiUrl,
   products: initialProducts = [],
   title = "Products",
   badgeText = "",
   backgroundImageUrl,
+  cardsToShowDesktop,
   cardsToShowMobile = 2.25,
   viewAllUrl
 }) {
@@ -28,18 +37,24 @@ export default function ProductCarousel({
   const { products, loading, error } = useHomeProducts(apiUrl, initialProducts);
   const { canScrollLeft, canScrollRight, scroll } = useHorizontalScroll(scrollRef, [products]);
   const breakpoint = useBreakpoint();
+  const safeBgImageUrl = isValidBgImageUrl(backgroundImageUrl) ? backgroundImageUrl.trim() : null;
 
   const computedViewAllUrl = React.useMemo(() => {
     return getViewAllUrl({ viewAllUrl, apiUrl, title });
   }, [viewAllUrl, title, apiUrl]);
 
   const getResponsiveCardStyle = (size) => {
+    const deskCount = Number(cardsToShowDesktop);
+    const hasDesk = Number.isFinite(deskCount) && deskCount >= 1;
+    const effectiveDesk = hasDesk ? Math.max(4.5, deskCount) : 4.5;
+    const mobCount = Number(cardsToShowMobile);
+    const hasMob = Number.isFinite(mobCount) && mobCount >= 1;
     let cardsToShow;
     switch (size) {
-      case "xl": cardsToShow = 5.25; break; // 5 cards fully shown, 6th card 25% visible
-      case "lg": cardsToShow = 4.25; break; // 4 cards fully shown, 5th card 25% visible
-      case "md": cardsToShow = 3.25; break; // 3 cards fully shown, 4th card 25% visible
-      default: cardsToShow = cardsToShowMobile; break; // configurable on mobile (e.g. 1.65 or 2.25)
+      case "xl": cardsToShow = effectiveDesk; break;
+      case "lg": cardsToShow = effectiveDesk; break;
+      case "md": cardsToShow = Math.min(effectiveDesk, 3.5); break;
+      default: cardsToShow = hasMob ? mobCount : 2.25; break;
     }
     return {
       width: `calc((100% - (var(--home-card-gap, 8px) * (${cardsToShow} - 1))) / ${cardsToShow})`,
@@ -82,15 +97,16 @@ export default function ProductCarousel({
   return (
     <div
       className={`horizontal-scroll-wrapper position-relative m-0 p-1 product-carousel-wrapper ${
-        backgroundImageUrl ? "custom-bg-image" : ""
+        safeBgImageUrl ? "custom-bg-image" : ""
       }`}
       style={{
-        backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : "none",
-        backgroundColor: backgroundImageUrl ? "transparent" : "white",
+        backgroundImage: safeBgImageUrl ? `url(${safeBgImageUrl})` : "none",
+        backgroundColor: safeBgImageUrl ? "transparent" : "white",
         backgroundSize: "cover",
         backgroundRepeat: "no-repeat",
         border: "none",
-        padding: 0
+        padding: 0,
+        contain: "layout style"
       }}
     >
       <div className="pm-home-section-header">
@@ -136,7 +152,7 @@ export default function ProductCarousel({
         style={{ 
           scrollbarWidth: "none", 
           msOverflowStyle: "none",
-          gap: "5px"
+          gap: "var(--home-card-gap, 8px)"
         }}
       >
         {products.map((product, index) => {

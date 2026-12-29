@@ -185,7 +185,7 @@ const ContactUs = () => {
 
   return (
     <div className="contact-main-wrapper">
-      <Container className="py-4 py-md-5">
+      <Container className="py-1 py-md-5">
         {/* ========================================================
             DESKTOP VIEW (Matching media_1791188015887.jpg)
             ======================================================== */}
@@ -197,10 +197,10 @@ const ContactUs = () => {
 
               {/* Action Buttons: Track Order & FAQs */}
               <div className="d-flex gap-3 mb-3">
-                <Link to="/track-order" className="btn contact-btn-blue">
+                <Link to="/track-order" className="btn contact-btn-blue contact-btn-compact">
                   TRACK ORDER
                 </Link>
-                <Link to="/faq" className="btn contact-btn-blue">
+                <Link to="/faq" className="btn contact-btn-blue contact-btn-compact">
                   FAQS
                 </Link>
               </div>
@@ -606,10 +606,10 @@ const ContactUs = () => {
 
             {/* Action Buttons: Track Order & FAQs */}
             <div className="d-flex gap-2 mb-4">
-              <Link to="/track-order" className="btn contact-btn-blue text-center flex-grow-1">
+              <Link to="/track-order" className="btn contact-btn-blue text-center contact-btn-compact">
                 TRACK ORDER
               </Link>
-              <Link to="/faq" className="btn contact-btn-blue text-center flex-grow-1">
+              <Link to="/faq" className="btn contact-btn-blue text-center contact-btn-compact">
                 FAQS
               </Link>
             </div>
@@ -652,37 +652,41 @@ const ContactUs = () => {
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Regd Factory Address */}
-          <div className="contact-address-section mb-4 px-2">
-            <h6 className="contact-subheading mb-2">Regd Factory Address.</h6>
-            <div className="d-flex align-items-start gap-3">
-              <FaStore className="contact-main-icon flex-shrink-0 mt-1" />
-              <div>
-                <div className="fw-bold text-dark">Printmont Corporation.</div>
-                <div className="text-secondary small leading-relaxed">
-                  {addressOne}
+            {/* Regd Factory Address */}
+            <div className="contact-address-section mb-4">
+              <h6 className="contact-subheading mb-2">Regd Factory Address.</h6>
+              <div className="contact-item-row">
+                <div className="contact-icon-wrap">
+                  <FaStore className="contact-main-icon" />
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Corporate Offices */}
-          {addressTwo && (
-            <div className="contact-address-section mb-4 px-2">
-              <h6 className="contact-subheading mb-2">Corporate Offices.</h6>
-              <div className="d-flex align-items-start gap-3">
-                <FaStore className="contact-main-icon flex-shrink-0 mt-1" />
-                <div>
+                <div className="contact-text-wrap">
                   <div className="fw-bold text-dark">Printmont Corporation.</div>
                   <div className="text-secondary small leading-relaxed">
-                    {addressTwo}
+                    {addressOne}
                   </div>
                 </div>
               </div>
             </div>
-          )}
+
+            {/* Corporate Offices */}
+            {addressTwo && (
+              <div className="contact-address-section">
+                <h6 className="contact-subheading mb-2">Corporate Offices.</h6>
+                <div className="contact-item-row">
+                  <div className="contact-icon-wrap">
+                    <FaStore className="contact-main-icon" />
+                  </div>
+                  <div className="contact-text-wrap">
+                    <div className="fw-bold text-dark">Printmont Corporation.</div>
+                    <div className="text-secondary small leading-relaxed">
+                      {addressTwo}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </Container>
     </div>

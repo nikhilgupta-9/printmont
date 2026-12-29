@@ -47,9 +47,9 @@ const CartProductCard = ({ item, isSavedForLater = false, readOnly = false }) =>
             
             {/* Price Row (All inline) */}
             <div className="d-flex align-items-center flex-wrap gap-2 mb-1">
-              <span className="fs-6 fw-bold text-dark">₹{formattedPrice.toLocaleString('en-IN')}.</span>
-              <span className="text-decoration-line-through text-muted small">₹{formattedOriginalPrice.toLocaleString('en-IN')}</span>
-              <span className="text-success fw-bold small">{discountPercent}% off</span>
+              <span className="fs-6 text-dark" style={{ fontWeight: 800 }}>₹{formattedPrice.toLocaleString('en-IN')}.</span>
+              <span className="text-decoration-line-through text-muted small" style={{ fontWeight: 400 }}>₹{formattedOriginalPrice.toLocaleString('en-IN')}</span>
+              <span className="text-success small" style={{ fontWeight: 600 }}>{discountPercent}% off</span>
               {(item.offers > 0 || true) && (
                 <span className="text-success small fw-semibold">
                   {item.offers || 4} offers applied {'>'}
@@ -179,9 +179,9 @@ const CartProductCard = ({ item, isSavedForLater = false, readOnly = false }) =>
 
               {/* Price & Discounts */}
               <div className="d-flex align-items-baseline flex-wrap gap-2 mb-1">
-                <span className="fw-bold text-dark fs-6">₹ {formattedPrice.toLocaleString('en-IN')}.</span>
-                <span className="text-decoration-line-through text-muted small" style={{ fontSize: '12px' }}>₹{formattedOriginalPrice.toLocaleString('en-IN')}</span>
-                <span className="text-success fw-bold small" style={{ fontSize: '12px' }}>{discountPercent}% off</span>
+                <span className="text-dark fs-6" style={{ fontWeight: 800 }}>₹ {formattedPrice.toLocaleString('en-IN')}.</span>
+                <span className="text-decoration-line-through text-muted small" style={{ fontSize: '12px', fontWeight: 400 }}>₹{formattedOriginalPrice.toLocaleString('en-IN')}</span>
+                <span className="text-success small" style={{ fontSize: '12px', fontWeight: 600 }}>{discountPercent}% off</span>
               </div>
               
               {/* Offers applied */}

@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { GiHamburgerMenu } from "react-icons/gi";
-import { FaUserCircle, FaShoppingBag, FaRegUserCircle, FaChevronRight } from 'react-icons/fa';
-import { FaRegCircleUser } from 'react-icons/fa6';
-import { CiHeart } from "react-icons/ci";
-import { BsCart3 } from "react-icons/bs";
-import { IoLocationOutline, IoChevronDown } from "react-icons/io5";
+import { FaShoppingBag, FaRegUserCircle } from 'react-icons/fa';
+import { IoLocationOutline, IoChevronForward } from "react-icons/io5";
 import { AiOutlineClose } from "react-icons/ai";
 import {
   RiUser3Line,
@@ -14,7 +11,6 @@ import {
   RiCustomerService2Line,
   RiBuilding4Line,
   RiStore3Line,
-  RiFolder3Line,
   RiPriceTag3Line
 } from "react-icons/ri";
 import { Link, useNavigate } from 'react-router-dom';
@@ -25,6 +21,8 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import useAccountNavigation from '../../hooks/useAccountNavigation';
 import { useLocationContext } from '../../context/LocationContext';
+import useOfferZoneSettings from './useOfferZoneSettings';
+import OfferZoneIcon from './OfferZoneIcon';
 import "./MobileHeader.css";
 
 const MobileHeader = () => {
@@ -34,6 +32,7 @@ const MobileHeader = () => {
   const { user } = useAuth();
   const { accountPath, goToAccount } = useAccountNavigation();
   const { location, openLocationModal } = useLocationContext();
+  const offerZone = useOfferZoneSettings();
   const cartItems = checkoutContext?.cartItems || [];
   const cartCount = cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const [dropdowns, setDropdowns] = useState({});
@@ -285,6 +284,53 @@ const MobileHeader = () => {
 
   const visibleCategories = showAllCategories ? safeCategories : safeCategories.slice(0, 12);
 
+  const getCatImage = (node) => {
+    if (!node) return null;
+    const raw =
+      node.mobile?.sidebar_image ||
+      node.mobile_sidebar_image ||
+      node.images?.image ||
+      node.images?.desktop ||
+      node.image ||
+      node.icon;
+    if (!raw || typeof raw !== 'string' || raw.startsWith('fa')) return null;
+    return resolveImageUrl(raw);
+  };
+
+  const renderCatThumb = (node, sizeClass) => {
+    const imgUrl = getCatImage(node);
+    const iconSize = sizeClass === 'l1' ? 14 : sizeClass === 'l2' ? 12 : 10;
+    return (
+      <span className={`mob-sidebar-thumb mob-sidebar-thumb--${sizeClass}`} aria-hidden="true">
+        {imgUrl ? (
+          <img
+            src={imgUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="mob-sidebar-thumb-img"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              const fallback = e.currentTarget.nextElementSibling;
+              if (fallback) fallback.style.display = 'inline-flex';
+            }}
+          />
+        ) : null}
+        <span
+          className="mob-sidebar-thumb-fallback"
+          style={{ display: imgUrl ? 'none' : 'inline-flex' }}
+        >
+          <RiPriceTag3Line size={iconSize} />
+        </span>
+      </span>
+    );
+  };
+
+  const viewAllLabel = (name = '') => {
+    const trimmed = name.trim();
+    return /^all\s+/i.test(trimmed) ? trimmed : `All ${trimmed}`;
+  };
+
   const toggleDropdown = (key) => {
     setDropdowns((prev) => ({
       ...prev,
@@ -359,44 +405,74 @@ const MobileHeader = () => {
           {/* Right: Wishlist + Cart + Login */}
           <div className="d-flex align-items-center mob-header-icons-row">
             {/* Wishlist */}
-            <Link to="/wishlist" className="position-relative d-inline-flex align-items-center text-decoration-none p-1 mob-header-icon-link" aria-label="Wishlist">
-              <CiHeart size={26} color="#0b53a1" className="mob-header-icon" style={{ strokeWidth: 0.8 }} />
-              <span
-                className="badge rounded-pill position-absolute d-flex align-items-center justify-content-center mob-header-icon-badge"
-                style={{
-                  top: "10px",
-                  right: "-2px",
-                  backgroundColor: "#e11d48",
-                  color: "#ffffff",
-                  boxShadow: "0 1px 3px rgba(225,29,72,0.4)"
-                }}
+            <Link
+              to="/wishlist"
+              className="mob-header-icon-link mob-header-icon-btn"
+              aria-label="Wishlist"
+            >
+              <svg
+                className="mob-header-icon mob-header-icon--glyph"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.95"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
+                <path d="M12 20.4c-.3 0-.6-.1-.8-.3l-7-6.8C2.4 11.5 2.4 8.5 4.2 6.7c1.8-1.8 4.8-1.8 6.6 0l1.2 1.2 1.2-1.2c1.8-1.8 4.8-1.8 6.6 0 1.8 1.8 1.8 4.8 0 6.6l-7 6.8c-.2.2-.5.3-.8.3z" />
+              </svg>
+              <span className="mob-header-icon-badge">
                 {wishlistCount || 0}
               </span>
             </Link>
 
             {/* Cart */}
-            <Link to="/cart" className="position-relative d-inline-flex align-items-center text-decoration-none px-2 mob-header-icon-link" aria-label="Cart">
-              <BsCart3 size={21} color="#0b53a1" className="mob-header-icon" />
-              <span
-                className="badge rounded-pill position-absolute d-flex align-items-center justify-content-center mob-header-icon-badge"
-                style={{
-                  top: "4px",
-                  right: "-4px",
-                  backgroundColor: "#e11d48",
-                  color: "#ffffff",
-                  boxShadow: "0 1px 3px rgba(225,29,72,0.4)"
-                }}
+            <Link
+              to="/cart"
+              className="mob-header-icon-link mob-header-icon-btn"
+              aria-label="Cart"
+            >
+              <svg
+                className="mob-header-icon mob-header-icon--glyph"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.95"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
+                <circle cx="9.2" cy="19.8" r="1.45" fill="currentColor" stroke="none" />
+                <circle cx="17.8" cy="19.8" r="1.45" fill="currentColor" stroke="none" />
+                <path d="M2.5 3.8h2.6l2.3 10.6a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.5l1.4-6.4H6.1" />
+              </svg>
+              <span className="mob-header-icon-badge">
                 {cartCount || 0}
               </span>
             </Link>
 
             {/* Login / User */}
-            <Link to={accountPath} onClick={goToAccount} className="d-flex align-items-center gap-2 text-decoration-none mob-header-icon-link">
-              <span className="pm-mobile-account-btn pm-mobile-account-btn--sm on-light">
-                <FaRegCircleUser size={17} className="mob-header-icon" />
-              </span>
+            <Link
+              to={accountPath}
+              onClick={goToAccount}
+              className="mob-header-icon-link mob-header-account-link"
+              aria-label={user ? "Account" : "Login"}
+            >
+              <svg
+                className="mob-header-icon mob-header-icon--user"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.95"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9.4" />
+                <circle cx="12" cy="9.4" r="3" />
+                <path d="M6.8 18.6a5.8 5.8 0 0 1 10.4 0" />
+              </svg>
               <span className="mob-header-account-label">
                 {user
                   ? (user.first_name || user.firstName || (user.name || '').trim().split(/\s+/)[0] || (user.email ? user.email.split('@')[0] : '') || 'Account')
@@ -409,7 +485,7 @@ const MobileHeader = () => {
         {/* === ROW 2: LOCATION STRIP === */}
         <div className="px-1 pb-1 pt-0.5">
           <div 
-            className="d-flex align-items-center justify-content-between px-1 py-1.5 cursor-pointer rounded-2" 
+            className="d-flex align-items-center px-1 py-1.5 cursor-pointer rounded-2" 
             onClick={openLocationModal}
             style={{ 
               cursor: "pointer", 
@@ -417,7 +493,7 @@ const MobileHeader = () => {
             }}
             title="Click to select delivery location"
           >
-            <div className="d-flex align-items-center gap-1.5 text-truncate">
+            <div className="d-inline-flex align-items-center gap-1 mw-100">
               <IoLocationOutline size={15} color="#00529b" className="flex-shrink-0" />
               {location?.is_set ? (
                 <span className="text-dark text-truncate" style={{ fontSize: "12px" }}>
@@ -428,8 +504,8 @@ const MobileHeader = () => {
                   Deliver to <span style={{ color: "#00529b", fontWeight: 600 }}>Select City &amp; Pincode</span>
                 </span>
               )}
+              <IoChevronForward size={13} color="#00529b" className="flex-shrink-0" />
             </div>
-            <IoChevronDown size={12} color="#64748b" className="flex-shrink-0 ms-1" />
           </div>
         </div>
         </div>
@@ -503,6 +579,22 @@ const MobileHeader = () => {
         {/* 2. Middle Category Accordion List (White Background) */}
         <div className="mob-sidebar-body">
           <ul className="mob-sidebar-cat-list">
+            {offerZone.enabled && (
+              <li className="mob-sidebar-cat-item offer-zone-sidebar-item">
+                <Link
+                  to={offerZone.link}
+                  className="mob-sidebar-cat-row offer-zone-sidebar-link"
+                  onClick={closeOffcanvas}
+                >
+                  <span className="mob-sidebar-cat-left">
+                    <span className="offer-zone-sidebar-icon">
+                      <OfferZoneIcon icon={offerZone.icon} size={18} />
+                    </span>
+                    <span className="mob-sidebar-cat-title offer-zone-sidebar-title">{offerZone.label}</span>
+                  </span>
+                </Link>
+              </li>
+            )}
             {visibleCategories.map((item, index) => {
               const itemChildren = getArray(item.children || item.subcategories)
                 .filter(isSidebarVisible)
@@ -515,61 +607,145 @@ const MobileHeader = () => {
 
               const hasChildren = itemChildren.length > 0;
               const isExpanded = !!dropdowns[item.id];
-              const rawImg = item.images?.image || item.images?.desktop || item.image || item.icon;
-              const imgUrl = rawImg && !rawImg.startsWith('fa') ? resolveImageUrl(rawImg) : null;
 
               return (
-                <li className="mob-sidebar-cat-item" key={item.id || index}>
+                <li
+                  className={`mob-sidebar-cat-item${isExpanded ? ' is-expanded' : ''}`}
+                  key={item.id || index}
+                >
                   {hasChildren ? (
                     <>
-                      <div
+                      <button
+                        type="button"
                         className="mob-sidebar-cat-row"
                         onClick={() => toggleDropdown(item.id)}
+                        aria-expanded={isExpanded}
                       >
-                        <div className="mob-sidebar-cat-left">
-                          {imgUrl ? (
-                            <img src={imgUrl} alt="" className="mob-sidebar-cat-icon rounded-2 object-fit-cover" style={{ width: '28px', height: '28px' }} />
-                          ) : (
-                            <span className="mob-sidebar-cat-icon rounded-2" style={{ width: '28px', height: '28px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <RiPriceTag3Line size={16} color="#00529b" />
-                            </span>
-                          )}
+                        <span className="mob-sidebar-cat-left">
+                          {renderCatThumb(item, 'l1')}
                           <span className="mob-sidebar-cat-title">{item.name}</span>
-                        </div>
-                        <IoChevronDown
-                          size={15}
-                          style={{
-                            color: '#64748b',
-                            transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                            transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)'
-                          }}
-                        />
-                      </div>
+                        </span>
+                        <span className="mob-sidebar-cat-toggle-icon" aria-hidden="true">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M2.5 8H13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                            <path
+                              className="mob-sidebar-plus-vertical"
+                              d="M8 2.5V13.5"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
 
-                      {isExpanded && (
-                        <ul className="mob-sidebar-sub-list">
-                          <li>
-                            <Link
-                              to={`/category/${item.slug || item.id}`}
-                              className="mob-sidebar-sub-link fw-semibold"
-                              onClick={closeOffcanvas}
-                            >
-                              All {item.name}
-                            </Link>
-                          </li>
-                          {itemChildren.map((sub, sIdx) => (
-                            <li key={sub.id || sIdx}>
+                      <div
+                        className={`mob-sidebar-collapse${isExpanded ? ' mob-sidebar-collapse-open' : ''}`}
+                        aria-hidden={!isExpanded}
+                      >
+                        <div className="mob-sidebar-collapse-inner">
+                          <ul className="mob-sidebar-sub-list">
+                            {itemChildren.map((sub, sIdx) => {
+                              const subChildren = getArray(sub.children || sub.subcategories)
+                                .filter(isSidebarVisible)
+                                .slice()
+                                .sort((a, b) => {
+                                  const diff = getSidebarOrder(a) - getSidebarOrder(b);
+                                  if (diff !== 0) return diff;
+                                  return (a.name || '').localeCompare(b.name || '');
+                                });
+                              const hasSubChildren = subChildren.length > 0;
+                              const subKey = `${item.id}-${sub.id || sIdx}`;
+                              const isSubExpanded = !!dropdowns[subKey];
+
+                              return (
+                                <li
+                                  className={`mob-sidebar-sub-item${isSubExpanded ? ' is-sub-expanded' : ''}`}
+                                  key={sub.id || sIdx}
+                                >
+                                  {hasSubChildren ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="mob-sidebar-sub-row"
+                                        onClick={() => toggleDropdown(subKey)}
+                                        aria-expanded={isSubExpanded}
+                                      >
+                                        <span className="mob-sidebar-sub-left">
+                                          {renderCatThumb(sub, 'l2')}
+                                          <span className="mob-sidebar-sub-title">{sub.name}</span>
+                                        </span>
+                                        <span className="mob-sidebar-subcat-toggle-icon" aria-hidden="true">
+                                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                                            <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                          </svg>
+                                        </span>
+                                      </button>
+
+                                      <div
+                                        className={`mob-sidebar-collapse${isSubExpanded ? ' mob-sidebar-collapse-open' : ''}`}
+                                        aria-hidden={!isSubExpanded}
+                                      >
+                                        <div className="mob-sidebar-collapse-inner">
+                                          <ul className="mob-sidebar-subsub-list">
+                                            {subChildren.map((subSub, ssIdx) => (
+                                              <li key={subSub.id || ssIdx}>
+                                                <Link
+                                                  to={`/category/${subSub.slug || subSub.id}`}
+                                                  className="mob-sidebar-subsub-link"
+                                                  onClick={closeOffcanvas}
+                                                >
+                                                  {renderCatThumb(subSub, 'l3')}
+                                                  <span className="mob-sidebar-subsub-title">{subSub.name}</span>
+                                                </Link>
+                                              </li>
+                                            ))}
+                                            <li>
+                                              <Link
+                                                to={`/category/${sub.slug || sub.id}`}
+                                                className="mob-sidebar-subsub-link mob-sidebar-view-all-link"
+                                                onClick={closeOffcanvas}
+                                              >
+                                                {viewAllLabel(sub.name)}
+                                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                                  <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                                                </svg>
+                                              </Link>
+                                            </li>
+                                          </ul>
+                                        </div>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <Link
+                                      to={`/category/${sub.slug || sub.id}`}
+                                      className="mob-sidebar-sub-link"
+                                      onClick={closeOffcanvas}
+                                    >
+                                      <span className="mob-sidebar-sub-left">
+                                        {renderCatThumb(sub, 'l2')}
+                                        <span className="mob-sidebar-sub-title">{sub.name}</span>
+                                      </span>
+                                    </Link>
+                                  )}
+                                </li>
+                              );
+                            })}
+                            <li className="mob-sidebar-sub-item">
                               <Link
-                                to={`/category/${sub.slug || sub.id}`}
-                                className="mob-sidebar-sub-link"
+                                to={`/category/${item.slug || item.id}`}
+                                className="mob-sidebar-sub-link mob-sidebar-view-all-link"
                                 onClick={closeOffcanvas}
                               >
-                                {sub.name}
+                                {viewAllLabel(item.name)}
+                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                  <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
                               </Link>
                             </li>
-                          ))}
-                        </ul>
-                      )}
+                          </ul>
+                        </div>
+                      </div>
                     </>
                   ) : (
                     <Link
@@ -577,17 +753,15 @@ const MobileHeader = () => {
                       className="mob-sidebar-cat-row"
                       onClick={closeOffcanvas}
                     >
-                      <div className="mob-sidebar-cat-left">
-                        {imgUrl ? (
-                          <img src={imgUrl} alt="" className="mob-sidebar-cat-icon rounded-2 object-fit-cover" style={{ width: '28px', height: '28px' }} />
-                        ) : (
-                          <span className="mob-sidebar-cat-icon rounded-2" style={{ width: '28px', height: '28px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <RiPriceTag3Line size={16} color="#00529b" />
-                          </span>
-                        )}
+                      <span className="mob-sidebar-cat-left">
+                        {renderCatThumb(item, 'l1')}
                         <span className="mob-sidebar-cat-title">{item.name}</span>
-                      </div>
-                      <span style={{ fontSize: '13px', color: '#94a3b8' }}>&gt;</span>
+                      </span>
+                      <span className="mob-sidebar-cat-toggle-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                          <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
                     </Link>
                   )}
                 </li>
@@ -595,10 +769,11 @@ const MobileHeader = () => {
             })}
 
             {safeCategories.length > 12 && (
-              <li className="p-2 text-center bg-light border-bottom">
+              <li className="px-4 py-2">
                 <button
                   type="button"
-                  className="btn btn-sm btn-link text-primary fw-semibold text-decoration-none p-0"
+                  className="btn btn-sm btn-link fw-semibold text-decoration-none p-0"
+                  style={{ color: '#0b53a1' }}
                   onClick={() => setShowAllCategories(!showAllCategories)}
                 >
                   {showAllCategories ? "Show Less" : "+ More Categories"}

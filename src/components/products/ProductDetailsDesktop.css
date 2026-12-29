@@ -302,8 +302,8 @@
 
 .pdd-title {
   margin: 0 0 var(--pdd-s1);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 1.35;
   color: var(--pdd-text);
 }
@@ -369,19 +369,20 @@
 }
 
 .pdd-price__sp {
-  font-size: 28px;
-  font-weight: 600;
+  font-size: 26px;
+  font-weight: 800;
   line-height: 1;
 }
 
 .pdd-price__mrp {
-  font-size: 16px;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--pdd-muted);
   text-decoration: line-through;
 }
 
 .pdd-price__off {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pdd-green);
 }

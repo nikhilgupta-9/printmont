@@ -94,6 +94,8 @@ const HeaderManager = () => {
     if (currentPath.startsWith('/contact')) return 'Contact Us';
     if (currentPath.startsWith('/quick-links')) return 'Quick Links';
     if (currentPath.startsWith('/track-order')) return 'Track Order';
+    if (currentPath.startsWith('/categories')) return 'All Categories';
+    if (currentPath.startsWith('/select-location')) return 'Select Delivery Location';
     if (currentPath.startsWith('/category')) {
       if (currentPath.includes('/reviews')) {
         return categoryName ? `${categoryName} Reviews` : 'Customer Reviews';
@@ -145,6 +147,13 @@ const HeaderManager = () => {
                      currentPath.startsWith('/forgot-password');
 
   const isCartPage = currentPath.startsWith('/cart') || currentPath.startsWith('/checkout');
+  const isAllCategoriesMobile = currentPath.startsWith('/categories') && !isDesktop;
+  const isSelectLocationMobile = currentPath.startsWith('/select-location') && !isDesktop;
+
+  // Dedicated Flipkart-style pages render their own mobile top bar.
+  if (isAllCategoriesMobile || isSelectLocationMobile) {
+    return null;
+  }
 
   // If on Cart or Add Delivery Address / checkout steps:
   if (isCartPage && isDesktop) {

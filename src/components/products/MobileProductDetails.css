@@ -172,8 +172,8 @@
 
 .mpd-title {
   margin: 0 0 var(--mpd-s2);
-  font-size: 19px;
-  font-weight: 500;
+  font-size: 17px;
+  font-weight: 700;
   line-height: 1.35;
   color: var(--mpd-text);
 }
@@ -213,7 +213,7 @@
 
 .mpd-rating__count {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--mpd-blue);
 }
 
@@ -230,19 +230,20 @@
 }
 
 .mpd-price__sp {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
   line-height: 1.1;
 }
 
 .mpd-price__mrp {
-  font-size: 18px;
+  font-size: 13px;
+  font-weight: 400;
   color: #878787;
   text-decoration: line-through;
 }
 
 .mpd-price__off {
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--mpd-green);
 }

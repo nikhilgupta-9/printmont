@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLocation as useRouterLocation, useNavigate } from 'react-router-dom';
 import { API_ENDPOINTS } from '../config/apiEndpoints';
 
 const LocationContext = createContext();
@@ -16,6 +17,8 @@ const DEFAULT_LOCATION = {
 const STORAGE_KEY = 'printmont_delivery_location';
 
 export const LocationProvider = ({ children }) => {
+  const navigate = useNavigate();
+  const routerLocation = useRouterLocation();
   const [location, setLocationState] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -91,8 +94,10 @@ export const LocationProvider = ({ children }) => {
   }, []);
 
   const openLocationModal = useCallback(() => {
-    setIsLocationModalOpen(true);
-  }, []);
+    const from = routerLocation.pathname + routerLocation.search;
+    if (routerLocation.pathname === '/select-location') return;
+    navigate('/select-location', { state: { from } });
+  }, [navigate, routerLocation.pathname, routerLocation.search]);
 
   const closeLocationModal = useCallback(() => {
     setIsLocationModalOpen(false);

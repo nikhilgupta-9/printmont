@@ -2252,6 +2252,13 @@ body {
   font-family: "Inter", sans-serif;
 }
 
+/* Flipkart-style flat sidebar panel: no card shadow/rounded corners, just a thin right border */
+.pm-filter-sidebar-panel {
+  border: none;
+  border-right: 1px solid #e2e8f0;
+  border-radius: 0;
+}
+
 .pm-filter-sidebar .accordion-button {
   font-size: 12.5px;
   font-weight: 700;
@@ -2264,7 +2271,7 @@ body {
 }
 
 .pm-filter-sidebar .accordion-button:not(.collapsed) {
-  color: #0d6efd;
+  color: #111827;
 }
 
 .pm-filter-sidebar .accordion-button::after {
@@ -2306,6 +2313,17 @@ body {
   font-size: 13px;
   color: #374151;
   cursor: pointer;
+}
+
+/* Flipkart behavior: checked filter options turn bold black, accent matches theme */
+.pm-filter-sidebar .form-check-input:checked {
+  background-color: #0b53a1;
+  border-color: #0b53a1;
+}
+
+.pm-filter-sidebar .form-check-input:checked ~ .form-check-label .pm-filter-checkbox-label {
+  color: #111827;
+  font-weight: 600;
 }
 
 .pm-filter-count {
@@ -2442,7 +2460,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   border: none;
   background: transparent;
   font-size: 13.5px;
@@ -2469,8 +2487,8 @@ body {
   font-size: 10px;
   font-weight: 700;
   border-radius: 10px;
-  padding: 1px 5px;
-  margin-left: 2px;
+  padding: 4px;
+  margin-left: 4px;
 }
 
 /* Responsive Product Card Tweaks for 2-Column Mobile View */
@@ -2555,7 +2573,7 @@ body {
 
 .pm-exact-card-box {
   background: #ffffff;
-  border: 1px solid #c7cdd6 !important;
+  border: 1px solid #e5e7eb !important;
   border-radius: 0px !important;
   overflow: hidden;
   height: 100%;
@@ -2642,7 +2660,7 @@ body {
   overflow: hidden;
   position: relative;
   max-width: 100%;
-  padding: 6px;
+  padding: 2px;
   box-sizing: border-box;
 }
 
@@ -2695,7 +2713,7 @@ body {
 
 /* Info Box */
 .pm-exact-info-box {
-  padding: 6px 8px 8px 8px;
+  padding: 4px;
 }
 
 .pm-exact-title {
@@ -2740,23 +2758,13 @@ body {
 }
 
 .pm-exact-secured-img {
-  height: 17px;
+  height: 15px;
   width: auto;
   max-width: 65px;
   object-fit: contain;
   vertical-align: middle;
 }
 
-/* Min Qyt */
-.pm-exact-min-qty {
-  font-size: 11.5px;
-  color: #333333;
-}
-
-.pm-exact-min-qty strong {
-  font-weight: 700;
-  color: #000000;
-}
 
 /* Green Rating Pill */
 .pm-exact-rating-pill {
@@ -2795,12 +2803,12 @@ body {
   .pm-exact-discount-pct {
     font-size: 10.5px;
   }
+  .pm-exact-secured-img {
+    height: 13.5px;
+  }
   .pm-exact-customizable-bar {
     font-size: 10px;
     padding: 2.5px 0;
-  }
-  .pm-exact-min-qty {
-    font-size: 10.5px;
   }
   .pm-exact-reviews-count {
     font-size: 10px;

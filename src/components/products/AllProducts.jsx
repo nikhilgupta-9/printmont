@@ -8,6 +8,7 @@ import ProductCard from "./ProductCard";
 import FilterSidebar from "./FilterSidebar";
 import { ProductCardSkeleton, FilterSkeleton } from "./ProductCardSkeleton";
 import useProductFilters from "./useProductFilters";
+import { ManagedCarousels } from "../home";
 import { getCategoryUrl, updatePageSEO } from "../../utils/seo";
 import "./Product.css";
 
@@ -216,7 +217,7 @@ const AllProducts = ({ categoryScope = null }) => {
   const queryOrCategory = displayTitle || searchQuery || selectedCategory || "All Products";
 
   return (
-    <div className="bg-light min-vh-100 pb-4">
+    <div className="bg-light min-vh-100 pb-1 pb-lg-4">
       
       {/* ═══════════════════════════════════════════════════════════
           MOBILE SUB-HEADER FILTER & SORT BAR (Light grey bar)
@@ -252,12 +253,12 @@ const AllProducts = ({ categoryScope = null }) => {
       <div className="pm-mobile-filter-sort-bar-spacer d-block d-lg-none" aria-hidden="true" />
 
       {/* Main Layout Container */}
-      <div className="container-fluid max-width-1400 pt-1 pb-2 pt-lg-1 pb-lg-3 px-1 px-lg-1">
-        <div className="row g-2 g-md-3 g-lg-1">
+      <div className="container-fluid max-width-1400 pt-1 pb-1 pt-lg-1 pb-lg-3 px-1 px-lg-1">
+        <div className="row g-1 g-md-3 g-lg-1">
           
           {/* DESKTOP FILTER SIDEBAR (Left Column) */}
           <div className="col-lg-3 col-xl-2-5 d-none d-lg-block">
-            <div className="bg-white border rounded shadow-sm sticky-top" style={{ top: "100px" }}>
+            <div className="pm-filter-sidebar-panel bg-white sticky-top" style={{ top: "100px" }}>
               {loading ? (
                 <FilterSkeleton />
               ) : (
@@ -377,15 +378,15 @@ const AllProducts = ({ categoryScope = null }) => {
 
               {/* ACTIVE FILTER CHIPS */}
               {activeChips.length > 0 && (
-                <div className="d-flex flex-wrap align-items-center gap-1.5 mb-2.5 pb-2 border-bottom">
+                <div className="d-flex flex-wrap align-items-center gap-1 mb-1 pb-1 border-bottom">
                   <span className="fs-7 fw-semibold text-muted">Active:</span>
                   {activeChips.map((chip) => (
-                    <span key={chip.key} className="badge bg-light text-dark border d-inline-flex align-items-center p-1.5 fs-8">
+                    <span key={chip.key} className="badge bg-light text-dark border d-inline-flex align-items-center p-1 fs-8">
                       {chip.label}
                       <button
                         type="button"
                         onClick={chip.onRemove}
-                        className="btn-close ms-1.5 fs-9"
+                        className="btn-close ms-1 fs-9"
                         aria-label="Remove"
                       />
                     </span>
@@ -402,7 +403,7 @@ const AllProducts = ({ categoryScope = null }) => {
 
               {/* PRODUCT GRID (2 COLUMNS ON MOBILE, 4 COLUMNS ON DESKTOP) */}
               {loading ? (
-                <div className="row g-2">
+                <div className="row g-1 g-lg-2">
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                     <div className="col-6 col-md-4 col-lg-3 d-flex flex-column" key={i}>
                       <ProductCardSkeleton />
@@ -410,22 +411,22 @@ const AllProducts = ({ categoryScope = null }) => {
                   ))}
                 </div>
               ) : error ? (
-                <Alert variant="danger" className="m-3">
+                <Alert variant="danger" className="m-1 m-lg-3">
                   Failed to load products: {error}
                 </Alert>
               ) : products.length === 0 ? (
                 <div className="text-center py-5">
-                  <div className="mb-3">
+                  <div className="mb-1 mb-lg-3">
                     <FaFilter size={40} className="text-muted opacity-50" />
                   </div>
                   <h4 className="h6 fw-bold text-dark">No products found</h4>
-                  <p className="text-muted fs-7 mb-3">Try clearing some filters or searching for something else.</p>
+                  <p className="text-muted fs-7 mb-1 mb-lg-3">Try clearing some filters or searching for something else.</p>
                   <Button variant="primary" size="sm" onClick={clearAllFilters}>
                     Clear All Filters
                   </Button>
                 </div>
               ) : (
-                <div className="row g-2">
+                <div className="row g-1 g-lg-2">
                   {products.map((p) => (
                     <LazyProductItem key={p.id} product={p} />
                   ))}
@@ -434,7 +435,7 @@ const AllProducts = ({ categoryScope = null }) => {
 
               {/* PAGINATION */}
               {!loading && !error && totalPages > 1 && (
-                <div className="d-flex flex-column flex-md-row justify-content-between align-items-center mt-4 pt-3 border-top gap-2">
+                <div className="d-flex flex-column flex-md-row justify-content-between align-items-center mt-1 mt-lg-4 pt-1 pt-lg-3 border-top gap-1 gap-lg-2">
                   <div className="text-muted fs-7">
                     Page {currentPage} of {totalPages}
                   </div>
@@ -482,6 +483,10 @@ const AllProducts = ({ categoryScope = null }) => {
               )}
 
             </div>
+          </div>
+          {/* Managed Carousels (Doc 8: Product Listing Page) */}
+          <div className="mt-1 mt-lg-4">
+            <ManagedCarousels page="product" />
           </div>
         </div>
       </div>

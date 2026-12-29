@@ -880,22 +880,22 @@ const TrackOrder = () => {
             </div>
           </div>
 
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4 pt-3 border-top">
-            <div className="d-flex align-items-center gap-2 text-muted small">
-              <IoShieldCheckmarkOutline size={18} className="text-success" />
+          <div className="track-guide-footer-row mt-4 pt-3 border-top">
+            <div className="track-guide-secure-note text-muted small">
+              <IoShieldCheckmarkOutline size={18} className="text-success flex-shrink-0" />
               <span>100% Secure &amp; Real-time GPS synchronization</span>
             </div>
-            <div className="d-flex gap-2">
+            <div className="track-guide-actions-row">
               {user ? (
-                <Link to={`/${usernamePath}/orders`} className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold">
+                <Link to={`/${usernamePath}/orders`} className="track-guide-btn track-guide-btn-primary">
                   Open My Orders
                 </Link>
               ) : (
-                <Link to="/login?redirect=/track-order" className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold">
+                <Link to="/login?redirect=/track-order" className="track-guide-btn track-guide-btn-primary">
                   Sign In to Your Account
                 </Link>
               )}
-              <Link to="/help-center" className="btn btn-sm rounded-pill px-3 py-1 fw-semibold track-help-center-btn">
+              <Link to="/help-center" className="track-guide-btn track-help-center-btn">
                 Help Center
               </Link>
             </div>

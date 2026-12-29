@@ -86,7 +86,7 @@ const MyAccount = ({ onEditProfile }) => {
             links: [
                 {
                     img: "/printmont-coin.png",
-                    fallbackIcon: <FaCoins className="text-warning fs-5" />,
+                    fallbackIcon: <FaCoins className="theme-icon fs-5" />,
                     text: `Printmont SuperCoins (${coinBalance} Coins)`,
                     subtext: "Earn on every purchase, redeem reward vouchers.",
                     tag: `${coinBalance} Coins`,
@@ -99,13 +99,13 @@ const MyAccount = ({ onEditProfile }) => {
                     to: "/orders"
                 },
                 {
-                    icon: <FaHeart className="fs-5 text-danger" />,
+                    icon: <FaHeart className="theme-icon fs-5" />,
                     text: "Collection & Wishlist",
                     subtext: "All your curated product collections.",
                     to: user ? `/${usernamePath}/wishlist` : "/login?redirect=/user/wishlist"
                 },
                 {
-                    icon: <FaWallet className="fs-5 text-success" />,
+                    icon: <FaWallet className="theme-icon fs-5" />,
                     text: `My Wallet (₹${walletBalance.toFixed(2)})`,
                     subtext: "Add money, instant refunds & order cancellation reversals.",
                     tag: `₹${walletBalance.toFixed(2)} Cash`,
@@ -118,7 +118,7 @@ const MyAccount = ({ onEditProfile }) => {
                     to: user ? `/${usernamePath}/manage-address` : "/login?redirect=/user/manage-address"
                 },
                 {
-                    icon: <FaGift className="fs-5 text-primary" />,
+                    icon: <FaGift className="theme-icon fs-5" />,
                     text: "Gift Cards & Coupons",
                     subtext: "Manage discount coupons & gift vouchers.",
                     to: user ? `/${usernamePath}/giftcard` : "/login?redirect=/user/giftcard"
@@ -141,7 +141,7 @@ const MyAccount = ({ onEditProfile }) => {
             title: "My Activity",
             links: [
                 {
-                    icon: <FaStar className="fs-5 text-warning" />,
+                    icon: <FaStar className="theme-icon fs-5" />,
                     text: "Review & Ratings",
                     subtext: "Write reviews and feedback for purchased products.",
                     to: user ? `/${usernamePath}/reviews` : "/login?redirect=/user/reviews"
@@ -294,7 +294,7 @@ const MyAccount = ({ onEditProfile }) => {
                         LOGOUT
                     </button>
                 ) : (
-                    <Link to="/login?redirect=/my-account" className="account-logout-btn account-logout-btn--link">
+                    <Link to="/login?redirect=/my-account" className="account-logout-btn account-logout-btn--link account-logout-btn--login">
                         LOGIN
                     </Link>
                 )}

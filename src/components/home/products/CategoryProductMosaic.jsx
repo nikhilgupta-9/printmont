@@ -66,7 +66,7 @@ export default function CategoryProductMosaic({
     const colUrl = getViewAllUrl({ title: colTitle });
     return (
       <div
-        className="border bg-white rounded-3 h-100 custom-bg-image"
+        className="pm-mob-full-bleed border bg-white rounded-3 h-100 custom-bg-image"
         style={{
           ...(backgroundImageUrl ? { backgroundImage: `url(${backgroundImageUrl})`, backgroundSize: "cover" } : {})
         }}
@@ -78,7 +78,7 @@ export default function CategoryProductMosaic({
         >
           <Link 
             to={colUrl}
-            className="m-0 section-title mosaic-header-title fw-semibold text-black text-decoration-none"
+            className="pm-home-section-title m-0 section-title mosaic-header-title text-decoration-none"
           >
             {colTitle}
           </Link>
@@ -182,7 +182,7 @@ export default function CategoryProductMosaic({
     }
 
     return (
-      <div className="w-100 m-0 p-0">
+      <div className="pm-mob-full-bleed m-0 p-0">
         <div 
           className="category-product-mosaic-flat border rounded-1 w-100 shadow-sm"
           style={{ 
@@ -204,14 +204,14 @@ export default function CategoryProductMosaic({
             </Link>
           </div>
 
-          {/* Main Body: Left Featured Box + Right 2x4 Subcategories Grid */}
-          <div className="row g-2 align-items-stretch">
+          {/* Main Body: Left Featured Box + Right 2x3 Subcategories Grid (6 Cards) */}
+          <div className="row g-2 align-items-stretch" style={{ "--bs-gutter-x": "8px", "--bs-gutter-y": "8px" }}>
             
             {/* Left Promotional Showcase Block */}
-            <div className="col-12 col-md-4 col-lg-3">
+            <div className="col-12 col-md-4 col-lg-3 cat-mosaic-banner-col d-flex">
               <Link 
                 to={viewAllLink} 
-                className="d-block h-100 rounded-3 overflow-hidden bg-white border shadow-sm text-decoration-none position-relative group-hover"
+                className="d-block w-100 h-100 rounded-3 overflow-hidden bg-white border shadow-sm text-decoration-none position-relative group-hover"
                 style={{ 
                   minHeight: "340px",
                   borderColor: "rgba(0,0,0,0.08)",
@@ -231,9 +231,10 @@ export default function CategoryProductMosaic({
                   alt={title}
                   className="w-100 h-100"
                   style={{
+                    position: "absolute",
+                    inset: 0,
                     objectFit: "cover",
                     display: "block",
-                    minHeight: "340px",
                     transition: "transform 0.4s ease"
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.transform = "scale(1.03)"; }}
@@ -243,10 +244,10 @@ export default function CategoryProductMosaic({
               </Link>
             </div>
 
-            {/* Right 2x4 Subcategories Grid (8 Cards) with Large High-Visibility Images */}
-            <div className="col-12 col-md-8 col-lg-9">
-              <div className="row g-2 h-100">
-                {flatItems.slice(0, 8).map((item, idx) => {
+            {/* Right 2x3 Subcategories Grid (6 Cards) */}
+            <div className="col-12 col-md-8 col-lg-9 cat-mosaic-grid-col">
+              <div className="row g-2 h-100" style={{ "--bs-gutter-x": "4px", "--bs-gutter-y": "4px" }}>
+                {flatItems.slice(0, 6).map((item, idx) => {
                   const rawImg = item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
                   const itemName = item.title || item.name || "Sub Category";
                   const discountOffer = item.discount || (item.price ? `Min. 30% off` : "Min. 30% off");
@@ -255,7 +256,7 @@ export default function CategoryProductMosaic({
                     : (item.slug ? getCategoryUrl(item.slug, itemName) : getViewAllUrl({ title: itemName }));
 
                   return (
-                    <div className="col-6 col-sm-6 col-md-3 d-flex" key={item.id || idx}>
+                    <div className="col-6 col-sm-6 col-md-4 d-flex" key={item.id || idx}>
                       <Link
                         to={itemLink}
                         className="d-flex flex-column w-100 bg-white rounded-1 border shadow-sm text-decoration-none overflow-hidden"
@@ -267,7 +268,7 @@ export default function CategoryProductMosaic({
                           e.currentTarget.style.transform = "translateY(-4px)";
                           e.currentTarget.style.boxShadow = "0 10px 22px rgba(0,0,0,0.12)";
                           const imgEl = e.currentTarget.querySelector('.mosaic-flat-img');
-                          if (imgEl) imgEl.style.transform = "scale(1.08)";
+                          if (imgEl) imgEl.style.transform = "scale(1.03)";
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.transform = "translateY(0)";
@@ -276,23 +277,28 @@ export default function CategoryProductMosaic({
                           if (imgEl) imgEl.style.transform = "scale(1)";
                         }}
                       >
-                        {/* High-Visibility Square Image Container (1:1) */}
+                        {/* High-Visibility 4:3 Image Container — strictly fit inside card */}
                         <div 
-                          className="position-relative w-100 overflow-hidden bg-light d-flex align-items-center justify-content-center"
-                          style={{ 
-                            aspectRatio: "1 / 1",
-                            backgroundColor: "#f8fafc",
-                            padding: "4px"
-                          }}
+                          className="position-relative w-100 overflow-hidden bg-white flex-shrink-0"
+                          style={{ aspectRatio: "4 / 3" }}
                         >
                           <img
                             src={resolveImageUrl(rawImg)}
                             alt={itemName}
-                            className="mosaic-flat-img w-100 h-100"
+                            className="mosaic-flat-img"
                             style={{
+                              position: "absolute",
+                              inset: 0,
+                              width: "100%",
+                              height: "100%",
+                              maxWidth: "100%",
+                              maxHeight: "100%",
+                              padding: "6px",
+                              boxSizing: "border-box",
                               objectFit: "contain",
-                              aspectRatio: "1 / 1",
-                              transition: "transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)"
+                              objectPosition: "center",
+                              display: "block",
+                              transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
                             }}
                             onError={(e) => { 
                               e.target.onerror = null;
@@ -307,14 +313,14 @@ export default function CategoryProductMosaic({
                           style={{ borderColor: "#f1f5f9" }}
                         >
                           <div 
-                            className="fw-bold text-dark text-truncate mb-1"
+                            className="pm-cat-card-title fw-bold text-dark text-truncate mb-1"
                             style={{ fontSize: "0.85rem", lineHeight: "1.25" }}
                             title={itemName}
                           >
                             {itemName}
                           </div>
                           <div 
-                            className="fw-bold text-success text-truncate"
+                            className="pm-cat-card-offer fw-bold text-success text-truncate"
                             style={{ fontSize: "0.75rem", color: "#16a34a" }}
                           >
                             {discountOffer}
@@ -349,10 +355,10 @@ export default function CategoryProductMosaic({
   if (columnsState.length === 0) return null;
 
   return (
-    <div className="w-100 m-0 p-0">
+    <div className="pm-mob-full-bleed m-0 p-0">
       <div 
         className={`d-flex flex-column flex-lg-row align-items-stretch m-0 p-0 ${reverse ? "flex-lg-row-reverse" : ""}`}
-        style={{ gap: "8px" }}
+        style={{ gap: "4px" }}
       >
         {columnsState.map((col, index) => (
           <div 

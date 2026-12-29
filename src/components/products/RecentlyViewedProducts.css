@@ -3,7 +3,7 @@
 .rv-section-container {
   width: 100%;
   background-color: #ffffff;
-  padding: 12px 10px 10px 10px;
+  /* padding: 12px 10px 10px 10px; */
   border-radius: 6px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
   margin-top: 6px;
@@ -15,7 +15,7 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
-  padding: 0 4px;
+  /* padding: 0 4px; */
 }
 
 .rv-title {

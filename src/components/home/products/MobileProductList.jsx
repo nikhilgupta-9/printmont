@@ -54,7 +54,7 @@ export default function MobileProductList({
     return (
       <div className="bg-white w-100 p-0 m-0" style={containerStyle}>
         {title && (
-          <div className="pm-home-section-header mb-2">
+          <div className="pm-home-section-header mb-1">
             <h3 className="pm-home-section-title">{title}</h3>
           </div>
         )}

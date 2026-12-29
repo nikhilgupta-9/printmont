@@ -185,7 +185,7 @@ const Cart = () => {
                                         <div className="bg-white p-5 text-center my-3 shadow-sm rounded">
                                             <h5 className="fw-bold text-dark mb-3">Your Cart is Empty</h5>
                                             <p className="text-muted mb-4">Add products to your cart to see them here.</p>
-                                            <button className="btn checkout-cta rounded-pill px-4" onClick={() => navigate('/allproducts')}>
+                                            <button className="btn checkout-cta pm-continue-shopping-btn rounded-pill" onClick={() => navigate('/')}>
                                                 Continue Shopping
                                             </button>
                                         </div>

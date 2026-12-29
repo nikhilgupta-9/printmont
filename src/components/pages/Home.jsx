@@ -14,6 +14,7 @@ import {
   CustomerReviewCarousel,
   GiftFinderSection,
   BulkOrderWidget,
+  CategoryHomeSection,
   SectionRenderer,
   LazySection,
   BannerSkeleton,

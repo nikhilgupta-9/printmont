@@ -1,0 +1,538 @@
+/* Flipkart-style All Categories Split-Pane Page */
+.ac-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: #ffffff;
+  color: #111827;
+}
+
+/* Mobile Top App Bar */
+.ac-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1035;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 8px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.ac-topbar-left,
+.ac-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ac-topbar-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+.ac-icon-btn {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #1f2937;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.ac-icon-btn:active {
+  background-color: #f1f5f9;
+}
+
+.ac-cart-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: #e11d48;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ac-search-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.ac-search-input-flex {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Split Layout (fixed viewport height on mobile for independent rail + panel scroll) */
+.ac-shell {
+  display: flex;
+  width: 100%;
+  margin-top: 54px;
+  height: calc(100dvh - 54px - 56px - env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+/* Left Vertical Category Rail */
+.ac-rail {
+  width: 92px;
+  flex-shrink: 0;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: #f1f4f8;
+  border-right: 1px solid #e5e9f0;
+  padding-bottom: 18px;
+  scrollbar-width: none;
+}
+
+.ac-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.ac-rail-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 7px 10px 9px;
+  border: none;
+  border-bottom: 1px solid #e8edf3;
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease;
+}
+
+.ac-rail-item.is-active {
+  background-color: #ffffff;
+  border-right: 1px solid #ffffff;
+  margin-right: -1px;
+}
+
+.ac-rail-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background-color: #0b53a1;
+}
+
+.ac-rail-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: #ffffff;
+  border: 1px solid #e8edf3;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ac-rail-item.is-active .ac-rail-thumb {
+  border-color: rgba(11, 83, 161, 0.28);
+  box-shadow: 0 2px 8px rgba(11, 83, 161, 0.12);
+  transform: scale(1.03);
+}
+
+.ac-rail-thumb--foryou {
+  position: relative;
+  background: linear-gradient(145deg, #e8f1ff 0%, #dbeafe 100%);
+  color: #0b53a1;
+  border-color: rgba(11, 83, 161, 0.2);
+}
+
+.ac-foryou-spark {
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background-color: #f59e0b;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(245, 158, 11, 0.45);
+}
+
+.ac-rail-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.24;
+  color: #475569;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.ac-rail-item.is-active .ac-rail-label {
+  color: #0b53a1;
+  font-weight: 700;
+}
+
+/* Right Content Panel */
+.ac-panel {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: #ffffff;
+  scrollbar-width: none;
+}
+
+.ac-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.ac-panel-inner {
+  padding: 14px 12px 26px 12px;
+}
+
+.ac-cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ac-cat-header-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.ac-cat-header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b53a1;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.ac-section {
+  margin-bottom: 22px;
+}
+
+.ac-section:last-child {
+  margin-bottom: 4px;
+}
+
+.ac-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.ac-section-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.ac-section-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0b53a1;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* 3-Column Flipkart-style Grid */
+.ac-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+}
+
+.ac-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ac-card-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  background-color: #f4f6fa;
+  border: 1px solid #eef2f6;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.ac-card:active .ac-card-img-wrap {
+  transform: scale(0.96);
+  border-color: rgba(11, 83, 161, 0.35);
+}
+
+.ac-tile-media {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ac-tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ac-tile-fallback {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: #0b53a1;
+  background-color: #eff6ff;
+}
+
+/* Crisp bottom pill badge (matches Flipkart "SALE IS LIVE" / "NEW LAUNCH" bar) */
+.ac-card-badge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 3px;
+  background-color: #0f766e;
+  color: #ffffff;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ac-card-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.28;
+  color: #1f2937;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+/* Circular View All Tile */
+.ac-viewall-circle {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background-color: #f1f5fb;
+  color: #0b53a1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.ac-viewall-card:active .ac-viewall-circle {
+  transform: scale(0.95);
+  background-color: #e0ebfb;
+}
+
+/* Loading Skeletons */
+@keyframes acShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.ac-skel-box {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: acShimmer 1.3s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+.ac-rail-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 8px;
+}
+
+.ac-skel-rail-img {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+}
+
+.ac-skel-rail-txt {
+  width: 54px;
+  height: 9px;
+  border-radius: 4px;
+}
+
+.ac-skel-heading {
+  width: 130px;
+  height: 16px;
+  margin-bottom: 14px;
+  border-radius: 6px;
+}
+
+.ac-skel-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ac-skel-tile {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+}
+
+.ac-skel-caption {
+  width: 70%;
+  height: 10px;
+  border-radius: 4px;
+}
+
+/* Empty / Error state */
+.ac-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 16px;
+  gap: 12px;
+}
+
+.ac-state-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.ac-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: none;
+  background-color: #0b53a1;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Desktop fallback so /categories looks neat on wider screens too */
+@media (min-width: 992px) {
+  .ac-shell {
+    max-width: 1280px;
+    margin: 20px auto 40px auto;
+    height: auto;
+    min-height: 70vh;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  }
+
+  .ac-rail {
+    width: 180px;
+    height: auto;
+  }
+
+  .ac-panel {
+    height: auto;
+  }
+
+  .ac-panel-inner {
+    padding: 22px 24px 32px 24px;
+  }
+
+  .ac-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px 16px;
+  }
+
+  .ac-card-label {
+    font-size: 13px;
+  }
+}

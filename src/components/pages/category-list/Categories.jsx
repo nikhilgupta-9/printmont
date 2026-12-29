@@ -10,6 +10,8 @@ import { IoChevronForward } from "react-icons/io5";
 import { Link } from "react-router-dom";
 import { API_ENDPOINTS, ASSET_URL, resolveImageUrl } from "../../../config/apiEndpoints";
 import useHeaderSettings from "../../header/useHeaderSettings";
+import useOfferZoneSettings from "../../header/useOfferZoneSettings";
+import OfferZoneIcon from "../../header/OfferZoneIcon";
 import "./categories.css";
 
 // Site's blue theme (same blue used on the inner-page category bar background).
@@ -74,6 +76,7 @@ const Categories = ({
   mobileDesign
 }) => {
   const headerSettings = useHeaderSettings();
+  const offerZone = useOfferZoneSettings();
   const activeDesktopDesign = desktopDesign || (showImages ? (headerSettings?.homeDesktopDesign || 'design1') : (headerSettings?.innerDesktopDesign || 'design1'));
   const activeMobileDesign = mobileDesign || (showImages ? (headerSettings?.homeMobileDesign || 'design1') : (headerSettings?.innerMobileDesign || 'design1'));
 
@@ -219,22 +222,19 @@ const Categories = ({
     window.addEventListener('focus', handleSync);
     document.addEventListener('visibilitychange', handleSync);
 
-    // Light periodic check every 5 seconds so edits reflect without hard refresh
-    const syncInterval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchCategories();
-      }
-    }, 5000);
-
     return () => {
       window.removeEventListener('focus', handleSync);
       document.removeEventListener('visibilitychange', handleSync);
-      clearInterval(syncInterval);
     };
   }, [categories, limit, showImages]);
 
   useEffect(() => {
     if (!isSticky) return;
+
+    // Require meaningful scroll travel before toggling the sticky bar so
+    // tiny wheel ticks / trackpad inertia don't flap the bar over section headings.
+    let anchorY = window.scrollY;
+    let isShown = true;
 
     const handleScroll = () => {
       if (frameRef.current) return;
@@ -242,16 +242,25 @@ const Categories = ({
       frameRef.current = window.requestAnimationFrame(() => {
         const currentScrollY = window.scrollY;
         const threshold = window.innerWidth < 992 ? 80 : 150;
+        const delta = currentScrollY - anchorY;
 
         if (currentScrollY <= 10) {
-          setShow(true);
-        } else if (
-          currentScrollY > lastScrollYRef.current &&
-          currentScrollY > threshold
-        ) {
+          if (!isShown) {
+            isShown = true;
+            setShow(true);
+          }
+          anchorY = currentScrollY;
+        } else if (isShown && currentScrollY > threshold && delta > 24) {
+          isShown = false;
           setShow(false);
-        } else if (currentScrollY < lastScrollYRef.current) {
+          anchorY = currentScrollY;
+        } else if (!isShown && delta < -36) {
+          isShown = true;
           setShow(true);
+          anchorY = currentScrollY;
+        } else if ((isShown && delta < 0) || (!isShown && delta > 0)) {
+          // Follow continuing movement in the current state direction so reversal measures cleanly
+          anchorY = currentScrollY;
         }
 
         lastScrollYRef.current = currentScrollY;
@@ -712,6 +721,18 @@ const Categories = ({
               '--cat-img-shape': shapeBorderRadius
             }}
           >
+            {offerZone.enabled && (
+              <div className="category-desktop-item offer-zone-menu-item">
+                <Link to={offerZone.link} className="category-desktop-card text-decoration-none">
+                  <div className="category-thumb-wrapper offer-zone-thumb-wrapper">
+                    <OfferZoneIcon icon={offerZone.icon} size={24} />
+                  </div>
+                  <div className="category-label-wrapper">
+                    <span className="category-name">{offerZone.label}</span>
+                  </div>
+                </Link>
+              </div>
+            )}
             {displayCategories.map((item, index) => {
               const itemChildren = getArray(item.children)
                 .filter(isChildVisible)
@@ -838,9 +859,17 @@ const Categories = ({
           }}
         >
           <div 
-            className="fnp-inner-category-row mx-auto px-lg-3 position-relative" 
+            className="fnp-inner-category-row mx-auto px-lg-3 position-relative"
             style={{ width: '100%', maxWidth: '1440px' }}
           >
+            {offerZone.enabled && (
+              <div className="fnp-inner-cat-item offer-zone-menu-item">
+                <Link to={offerZone.link} className="fnp-inner-cat-link">
+                  <OfferZoneIcon icon={offerZone.icon} size={16} className="offer-zone-inline-icon" />
+                  <span className="fnp-inner-cat-title">{offerZone.label}</span>
+                </Link>
+              </div>
+            )}
             {displayCategories.map((item, index) => {
               const itemChildren = getArray(item.children)
                 .filter(isChildVisible)

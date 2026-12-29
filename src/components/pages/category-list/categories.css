@@ -47,6 +47,32 @@
   width: 100%;
 }
 
+/* Offer Zone — admin-controlled mega-menu entry, shown before the category list */
+.offer-zone-thumb-wrapper {
+  width: var(--cat-img-size, 56px);
+  height: var(--cat-img-size, 56px);
+  border-radius: var(--cat-img-shape, 50%);
+  background: linear-gradient(135deg, #e8f1fb 0%, #dbeafe 100%);
+  color: #0b53a1;
+  margin: 0 auto;
+}
+
+.offer-zone-menu-item .category-name {
+  color: #0b53a1;
+  font-weight: 700;
+}
+
+.offer-zone-inline-icon {
+  margin-right: 4px;
+  color: #0b53a1;
+  vertical-align: -2px;
+}
+
+.fnp-inner-cat-item.offer-zone-menu-item .fnp-inner-cat-title {
+  color: #0b53a1;
+  font-weight: 700;
+}
+
 /* Category thumbnail circular / square badge (Printmont Premium Style - Configurable via Admin) */
 .category-thumb-desktop,
 .category-thumb-desktop.categoires-img-width {

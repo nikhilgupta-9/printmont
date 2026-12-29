@@ -17,18 +17,6 @@ const fallbackCategories = [
   { id: 9, name: "Office Kit", slug: "decor-9", image: "/card/home-dec-1.jpeg" }
 ];
 
-const offerLabels = [
-  "Under ₹299",
-  "From ₹499",
-  "Up to 60% Off",
-  "Min. 40% Off",
-  "Special Deal",
-  "Under ₹199",
-  "Flat 50% Off",
-  "From ₹399",
-  "Top Rated"
-];
-
 export default function CompactCategoryGrid({
   title,
   categoryId,
@@ -155,14 +143,14 @@ export default function CompactCategoryGrid({
 
   if (loading) {
     return (
-      <div className="w-100 m-0" style={containerStyle}>
+      <div className="pm-cat-grid-compact w-100 m-0" style={containerStyle}>
         <div className="pm-home-section-header mb-2">
           <h3 className="pm-home-section-title" style={{ color: hasDarkBg ? "#ffffff" : "#1e293b" }}>{title}</h3>
         </div>
         <div className="card-grid-container">
           {Array.from({ length: limit }).map((_, idx) => (
             <div key={idx} className={colClass}>
-              <div className="card text-center bd p-1 w-100 bg-white" style={{ border: "none", borderRadius: "8px" }}>
+              <div className="card text-center bd p-1 w-100 bg-white pm-cat-grid-card" style={{ border: "none", borderRadius: "8px" }}>
                 <div className="shimmer-bg skeleton-img w-100 mb-2" style={{ aspectRatio: "1/1" }} />
                 <div className="shimmer-bg skeleton-title w-75 mx-auto" />
               </div>
@@ -182,7 +170,7 @@ export default function CompactCategoryGrid({
   if (categories.length === 0) return null;
 
   return (
-    <div className="w-100 m-0" style={containerStyle}>
+    <div className="pm-cat-grid-compact w-100 m-0" style={containerStyle}>
       <div className="pm-home-section-header mb-2">
         <h3 
           className="pm-home-section-title" 
@@ -208,7 +196,7 @@ export default function CompactCategoryGrid({
           >
             <Link 
               to={getCategoryUrl(category, category.name)} 
-              className="card text-center bd p-1.5 w-100 bg-white text-decoration-none text-dark shadow-sm d-flex flex-column h-100" 
+              className="card text-center bd p-1.5 w-100 bg-white text-decoration-none text-dark shadow-sm d-flex flex-column h-100 pm-cat-grid-card" 
               style={{ border: "none", borderRadius: "8px", transition: "transform 0.15s" }}
             >
               <div className="product-card-img-wrapper" style={{ overflow: "hidden", aspectRatio: "1/1", display: "flex", justifyContent: "center", alignItems: "center", flexShrink: 0, backgroundColor: "#f8fafc", borderRadius: "6px" }}>
@@ -225,14 +213,16 @@ export default function CompactCategoryGrid({
               </div>
               <div className="p-1 text-center mt-1 border-top" style={{ borderColor: "#f1f5f9" }}>
                 <p
-                  className="m-0 fw-bold text-truncate"
+                  className="pm-cat-card-title m-0 fw-bold text-truncate"
                   style={{ fontSize: "12px", color: "#1e293b", lineHeight: "1.2" }}
                 >
                   {category.name}
                 </p>
-                <span className="fw-bold" style={{ fontSize: "11px", color: "#059669" }}>
-                  {offerText || offerLabels[index % offerLabels.length]}
-                </span>
+                {(offerText || category.offer_text || category.tag || category.desktop_menu_tag) && (
+                  <span className="pm-cat-card-offer fw-bold" style={{ fontSize: "11px", color: "#059669" }}>
+                    {offerText || category.offer_text || category.tag || category.desktop_menu_tag}
+                  </span>
+                )}
               </div>
             </Link>
           </div>
@@ -243,10 +233,9 @@ export default function CompactCategoryGrid({
         <div className="p-0 mt-2">
           <Link
             to={resolvedViewAllUrl}
-            className="w-100 py-1.5 text-center text-decoration-none bg-white rounded shadow-sm fs-7 fw-bold d-flex align-items-center justify-content-center"
-            style={{ color: "#334155", fontSize: "12px", border: "1px solid #e2e8f0" }}
+            className="pm-cat-grid-bottom-btn"
           >
-            View all <MdKeyboardArrowRight size={16} className="ms-1 text-muted" />
+            View All <MdKeyboardArrowRight size={17} />
           </Link>
         </div>
       )}

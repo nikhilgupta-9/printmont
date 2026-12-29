@@ -10,6 +10,7 @@ import DesignUploadModal from './DesignUploadModal';
 import SaleCountdown from './SaleCountdown';
 import GiftVoucherOffer from './GiftVoucherOffer';
 import ProductBreadcrumb from './ProductBreadcrumb';
+import { ManagedCarousels } from '../home';
 import './ProductDetailsDesktop.css';
 import { useCheckout } from '../../context/CheckoutContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -2030,6 +2031,11 @@ const ProductDetails = () => {
 
           <div className="pdd-recent">
             <RecentlyViewedProducts currentProductId={productData?.id} title="Your Recently Viewed" />
+          </div>
+
+          {/* Managed Carousels (Doc 8: Product Detail Page) */}
+          <div className="pdd-carousel">
+            <ManagedCarousels page="product_detail" />
           </div>
 
         </div>

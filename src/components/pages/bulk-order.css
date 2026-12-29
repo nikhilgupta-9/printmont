@@ -3,12 +3,14 @@
    Pixel-perfect Mobile (from PDF) & Responsive Wide Desktop Layout
    ============================================================ */
 
+/* Themed per theme/THEME.md (orange/blue brand palette) */
 :root {
   --bk-theme: #0b53a1;
-  --bk-theme-dark: #084282;
-  --bk-theme-light: rgba(11, 83, 161, 0.08);
-  --bk-accent: #ea580c;
-  --bk-accent-light: rgba(234, 88, 12, 0.1);
+  --bk-theme-dark: #083b70;
+  --bk-theme-light: rgba(11, 83, 161, 0.1);
+  --bk-accent: #d9531e;
+  --bk-accent-dark: #b83e0e;
+  --bk-accent-light: rgba(217, 83, 30, 0.1);
   --bk-ink: #0f172a;
   --bk-body: #334155;
   --bk-border: #e2e8f0;
@@ -67,7 +69,7 @@
   padding: 1.5rem 1.25rem;
   background: #ffffff;
   border: 1px solid #edf2f7;
-  border-radius: 12px;
+  border-radius: 5px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
@@ -160,20 +162,18 @@
 .bk-product-card {
   background: #ffffff;
   border: 1px solid var(--bk-border);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 14px;
   height: 100%;
   display: flex;
   flex-direction: column;
   transition: all 0.25s ease;
   position: relative;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
 .bk-product-card:hover {
   transform: translateY(-3px);
   border-color: #cbd5e1;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.07);
 }
 
 .bk-product-img-wrap {
@@ -298,7 +298,7 @@
 .bk-benefit-card {
   background: #ffffff;
   border: 1px solid var(--bk-border);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 20px 22px;
   height: 100%;
   display: flex;
@@ -324,6 +324,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--bk-theme-light);
+  border: 1px solid rgba(11, 83, 161, 0.15);
   color: var(--bk-theme);
   font-weight: 800;
   font-size: 0.95rem;
@@ -331,6 +332,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: all 0.25s ease-in-out;
+}
+
+.bk-benefit-card:hover .bk-benefit-number {
+  background: var(--bk-accent);
+  border-color: var(--bk-accent);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
 }
 
 .bk-benefit-title {
@@ -352,7 +362,7 @@
 .bk-fulfillment-card {
   background: #ffffff;
   border: 1px solid var(--bk-border);
-  border-radius: 14px;
+  border-radius: 5px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   margin-bottom: 3.5rem;
@@ -424,7 +434,7 @@
 .bk-sample-cta {
   background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
   border: 1px solid var(--bk-border);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 20px 24px;
   margin-bottom: 3rem;
   display: flex;
@@ -448,7 +458,7 @@
 }
 
 .bk-sample-btn {
-  background: #6b21a8; /* Deep Purple from PDF */
+  background: var(--bk-accent);
   color: #ffffff !important;
   font-weight: 700;
   font-size: 0.9rem;
@@ -456,13 +466,14 @@
   border-radius: 8px;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(107, 33, 168, 0.3);
+  transition: all 0.2s ease-in-out;
+  box-shadow: 0 2px 6px rgba(217, 83, 30, 0.3);
 }
 
 .bk-sample-btn:hover {
-  background: #581c87;
+  background: var(--bk-accent-dark);
   transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.35);
 }
 
 /* ---------- FAQ Accordion Section ---------- */
@@ -472,7 +483,7 @@
 
 .bk-faq-item {
   border: 1px solid var(--bk-border);
-  border-radius: 8px;
+  border-radius: 5px;
   margin-bottom: 10px;
   overflow: hidden;
   background: #ffffff;
@@ -480,7 +491,11 @@
 }
 
 .bk-faq-item:hover {
-  border-color: #cbd5e1;
+  border-color: var(--bk-accent);
+}
+
+.bk-faq-item:hover .bk-faq-icon {
+  color: var(--bk-accent);
 }
 
 .bk-faq-question {
@@ -515,7 +530,7 @@
 .bk-bottom-contact-card {
   background: linear-gradient(135deg, #0b53a1 0%, #084282 100%);
   color: #ffffff;
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 32px 28px;
   text-align: center;
   margin-bottom: 2rem;
@@ -830,5 +845,79 @@
     width: 100%;
     justify-content: center;
     text-align: center;
+  }
+}
+
+/* ============================================================
+   Strict Mobile (< 576px): 4px body gutter + 4px card-to-card gap
+   (THEME.md Section 8). Placed last so it wins over the earlier
+   991.98/767.98px blocks that set 12-16px container padding.
+   ============================================================ */
+@media (max-width: 575.98px) {
+  .bk-container {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  .bk-product-grid .row,
+  .bk-why-partner-section .row {
+    --bs-gutter-x: 4px;
+    --bs-gutter-y: 4px;
+  }
+
+  .bk-benefit-card {
+    margin-bottom: 0;
+  }
+}
+
+/* ============================================================
+   Tablet (768px – 991.98px): intermediate scale-up between the
+   phone layout above and the desktop container below.
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .bk-fullwidth-banner-img {
+    max-height: 300px;
+  }
+
+  .bk-hero-section {
+    padding: 1.75rem 1.5rem;
+  }
+
+  .bk-title {
+    font-size: 1.9rem;
+  }
+
+  .bk-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .bk-section-title {
+    font-size: 1.5rem;
+  }
+
+  .bk-product-grid .row,
+  .bk-why-partner-section .row {
+    --bs-gutter-x: 16px;
+    --bs-gutter-y: 16px;
+  }
+
+  .bk-benefit-card {
+    padding: 20px;
+  }
+
+  .bk-fulfillment-img {
+    max-height: 300px;
+  }
+
+  .bk-fulfillment-content {
+    padding: 24px 26px;
+  }
+
+  .bk-faq-question {
+    font-size: 0.96rem;
+  }
+
+  .bk-bottom-contact-card {
+    padding: 28px 24px;
   }
 }

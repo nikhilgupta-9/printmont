@@ -456,10 +456,10 @@ const FilterSidebar = ({
                   value={[priceMin, priceMax]}
                   onChange={handleSliderChange}
                   pushable={true}
-                  trackStyle={[{ backgroundColor: "#0d6efd", height: 5 }]}
+                  trackStyle={[{ backgroundColor: "#0b53a1", height: 5 }]}
                   handleStyle={[
-                    { borderColor: "#0d6efd", backgroundColor: "#fff" },
-                    { borderColor: "#0d6efd", backgroundColor: "#fff" }
+                    { borderColor: "#0b53a1", backgroundColor: "#fff" },
+                    { borderColor: "#0b53a1", backgroundColor: "#fff" }
                   ]}
                   railStyle={{ backgroundColor: "#e2e8f0", height: 5 }}
                 />

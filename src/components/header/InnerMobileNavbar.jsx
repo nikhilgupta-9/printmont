@@ -127,15 +127,7 @@ const InnerMobileNavbar = ({
               <img
                 src="/pm-white-icon.png"
                 alt="Brand Icon"
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  objectFit: 'contain',
-                  border: '1.5px solid rgba(255,255,255,0.4)',
-                  padding: '1px',
-                  backgroundColor: 'rgba(255,255,255,0.1)'
-                }}
+                style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'contain' }}
                 onError={(e) => { e.target.src = '/PrintLogo.png'; }}
               />
             </Link>
@@ -160,8 +152,9 @@ const InnerMobileNavbar = ({
               onClick={goToAccount}
               className="pm-mobile-account-btn"
               title={user ? "My Account" : "Login"}
+              style={{ color: textColor, width: 'auto', height: 'auto', background: 'transparent' }}
             >
-              <FaRegCircleUser size={20} />
+              <FaRegCircleUser size={20} color={textColor} />
             </Link>
           </div>
         </div>

@@ -128,6 +128,8 @@ const Footer = () => {
                      location.pathname.startsWith('/signup') || 
                      location.pathname.startsWith('/register') || 
                      location.pathname.startsWith('/forgot-password');
+  const isAllCategoriesPage = location.pathname.startsWith('/categories');
+  const isSelectLocationPage = location.pathname.startsWith('/select-location');
 
   const resolveFooterNavLink = (rawUrl) => {
     if (!rawUrl) return "/";
@@ -487,7 +489,7 @@ const Footer = () => {
       </footer>
 
       {/* 4. Mobile Footer View (< 992px) */}
-      {!isAuthPage && (
+      {!isAuthPage && !isAllCategoriesPage && !isSelectLocationPage && (
         <div className="mobile-footer-wrapper big-screen-foot">
           <MobileFooter footerData={footerData} />
         </div>

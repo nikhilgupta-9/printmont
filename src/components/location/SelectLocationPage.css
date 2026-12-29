@@ -1,0 +1,940 @@
+/* Flipkart-style Dedicated Delivery Location Page (Mobile, Tablet & Desktop) */
+.slp-page {
+  min-height: calc(100vh - 104px);
+  background-color: #f1f3f6;
+  color: #1f2937;
+  padding-bottom: 8px;
+}
+
+/* Mobile & Tablet Top App Bar */
+.slp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 8px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+}
+
+.slp-back-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #1f2937;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.slp-back-btn:active {
+  background-color: #f1f5f9;
+}
+
+.slp-topbar-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slp-topbar-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.25;
+}
+
+.slp-topbar-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Responsive Container */
+.slp-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+/* Desktop Header & Breadcrumb */
+.slp-desktop-head {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-top: 8px;
+}
+
+.slp-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.slp-breadcrumb a {
+  color: #0b53a1;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.slp-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.slp-desktop-title {
+  margin: 0 0 4px 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.slp-desktop-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.slp-current-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px;
+  border-radius: 5px;
+  background-color: #ffffff;
+  border: 1px solid #dbeafe;
+  color: #0b53a1;
+  flex-shrink: 0;
+}
+
+.slp-current-pill-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+.slp-current-pill-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0b53a1;
+  line-height: 1.3;
+}
+
+/* Main Grid Layout */
+.slp-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.slp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Card Surface */
+.slp-card {
+  background-color: #ffffff;
+  border-radius: 5px;
+  border: 1px solid #e8edf3;
+  padding: 8px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.slp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.slp-card-title {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+.slp-city-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.slp-manage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b53a1;
+  text-decoration: none;
+}
+
+/* Pincode Search Form */
+.slp-search-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.slp-search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  height: 44px;
+  border-radius: 5px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #f8fafc;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.slp-search-box:focus-within {
+  border-color: #0b53a1;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(11, 83, 161, 0.1);
+}
+
+.slp-search-icon {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.slp-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.slp-search-input::placeholder {
+  color: #94a3b8;
+}
+
+.slp-clear-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.slp-check-btn {
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: not-allowed;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.slp-check-btn.is-ready {
+  background-color: #0b53a1;
+  border-color: #0b53a1;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.slp-check-btn.is-ready:hover {
+  background-color: #084180;
+}
+
+/* Pincode Verification Result Card */
+.slp-pin-result {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.slp-pin-result.is-success {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.slp-pin-result-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.slp-pin-ok-icon {
+  color: #16a34a;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.slp-pin-city {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #14532d;
+}
+
+.slp-pin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #166534;
+}
+
+.slp-deliver-btn {
+  padding: 8px 8px;
+  border-radius: 5px;
+  border: none;
+  background-color: #0b53a1;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.slp-deliver-btn:hover {
+  background-color: #084180;
+}
+
+.slp-inline-alert {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px;
+  border-radius: 5px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 12.5px;
+}
+
+.slp-sameday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Search Suggestions */
+.slp-search-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 4px 4px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.slp-results-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 5px;
+  overflow: hidden;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.slp-results-list li + li {
+  border-top: 1px solid #f1f5f9;
+}
+
+.slp-result-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px;
+  border: none;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.slp-result-row:hover,
+.slp-result-row:active {
+  background-color: #f0f7ff;
+}
+
+.slp-result-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.slp-result-pin {
+  color: #0b53a1;
+  flex-shrink: 0;
+}
+
+.slp-result-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.slp-result-sub {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.slp-empty-hint {
+  margin: 8px 0 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.slp-divider {
+  height: 1px;
+  background-color: #eef2f6;
+  margin: 8px 0 8px 0;
+}
+
+/* GPS Row (Flipkart style) */
+.slp-gps-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.slp-gps-row:hover,
+.slp-gps-row:active {
+  background-color: #f0f7ff;
+}
+
+.slp-gps-row:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.slp-gps-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #eff6ff;
+  color: #0b53a1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slp-gps-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.slp-gps-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0b53a1;
+}
+
+.slp-gps-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.slp-chevron {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+/* Auto-detected current city card */
+.slp-detected-card {
+  margin-top: 8px;
+  padding: 8px 8px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fbff 100%);
+  border: 1.5px solid #bfdbfe;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.slp-detected-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0b53a1;
+}
+
+.slp-detected-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.slp-detected-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: #dbeafe;
+  color: #0b53a1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slp-detected-text {
+  min-width: 0;
+}
+
+.slp-detected-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0b53a1;
+  line-height: 1.2;
+}
+
+.slp-detected-city {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
+.slp-detected-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.slp-cities-head-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slp-cities-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.slp-city-tile.is-detected,
+.slp-city-tile.has-tag {
+  padding-top: 8px;
+}
+
+.slp-city-tile.is-detected {
+  border-color: #60a5fa;
+  background-color: #f8fbff;
+}
+
+.slp-city-tag {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 4px 4px;
+  border-radius: 5px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.slp-city-tag.is-your-city {
+  background-color: #0b53a1;
+  color: #ffffff;
+}
+
+.slp-city-tag.is-nearby {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+/* Saved Addresses (Flipkart radio list) */
+.slp-login-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 5px;
+  background-color: #f8fafc;
+  border: 1px dashed #cbd5e1;
+}
+
+.slp-login-prompt-text {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+  flex: 1;
+  min-width: 180px;
+}
+
+.slp-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 8px;
+  border-radius: 5px;
+  border: 1.5px solid #0b53a1;
+  background-color: #ffffff;
+  color: #0b53a1;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.slp-login-btn:hover {
+  background-color: #0b53a1;
+  color: #ffffff;
+}
+
+.slp-addr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slp-addr-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 5px;
+  border: 1.5px solid #e5e7eb;
+  background-color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.slp-addr-item:hover {
+  border-color: #93c5fd;
+  background-color: #f8fbff;
+}
+
+.slp-addr-item.is-active {
+  border-color: #0b53a1;
+  background-color: #f0f7ff;
+}
+
+.slp-radio {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid #94a3b8;
+  flex-shrink: 0;
+  margin-top: 2px;
+  position: relative;
+}
+
+.slp-radio.is-checked {
+  border-color: #0b53a1;
+}
+
+.slp-radio.is-checked::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background-color: #0b53a1;
+}
+
+.slp-addr-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.slp-addr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.slp-addr-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.slp-addr-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background-color: #f1f5f9;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.slp-addr-default {
+  font-size: 10px;
+  font-weight: 700;
+  color: #0b53a1;
+  background-color: #dbeafe;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+
+.slp-addr-line {
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.slp-addr-city {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 2px;
+}
+
+/* Popular Delivery Cities Grid */
+.slp-cities-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.slp-city-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 8px 8px 8px 8px;
+  border-radius: 5px;
+  border: 1.5px solid #e8edf3;
+  background-color: #ffffff;
+  text-align: center;
+  cursor: pointer;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.slp-city-tile:hover {
+  border-color: #93c5fd;
+  background-color: #f8fbff;
+  box-shadow: 0 2px 8px rgba(11, 83, 161, 0.08);
+}
+
+.slp-city-tile:active {
+  transform: scale(0.97);
+}
+
+.slp-city-tile.is-active {
+  border-color: #0b53a1;
+  background-color: #f0f7ff;
+}
+
+.slp-city-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: #0b53a1;
+}
+
+.slp-city-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #f1f5f9;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.slp-city-tile.is-active .slp-city-icon {
+  background-color: #dbeafe;
+  color: #0b53a1;
+}
+
+.slp-city-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.slp-city-pin {
+  font-size: 10.5px;
+  color: #64748b;
+  line-height: 1;
+}
+
+.slp-city-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.slp-city-eta {
+  font-size: 10px;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+@keyframes slpShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.slp-city-skel {
+  height: 108px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: slpShimmer 1.3s ease-in-out infinite;
+}
+
+/* Tablet View (576px - 991px) */
+@media (min-width: 576px) {
+  .slp-container {
+    max-width: 760px;
+    padding: 18px 20px;
+  }
+
+  .slp-card {
+    padding: 18px 20px;
+  }
+
+  .slp-cities-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Desktop View (>= 992px) */
+@media (min-width: 992px) {
+  .slp-container {
+    max-width: 1120px;
+    padding: 20px 24px 40px 24px;
+  }
+
+  .slp-layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .slp-card {
+    padding: 22px 24px;
+    border-radius: 5px;
+  }
+
+  .slp-cities-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .slp-city-tile {
+    padding: 14px 8px 12px 8px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .slp-cities-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

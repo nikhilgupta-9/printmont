@@ -120,7 +120,7 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
   // --- MOBILE VIEW LAYOUT ---
   if (isMobileView) {
     return (
-      <div className="w-100 m-0 p-0">
+      <div className="pm-mob-full-bleed m-0 p-0">
         <div 
           className="d-flex flex-column m-0 p-0"
           style={{ gap: "var(--home-gap, 10px)" }}
@@ -134,34 +134,25 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
             return (
               <div key={idx} className="col-12 p-0">
                 <div 
-                  className="border bg-white rounded-3 d-flex flex-column shadow-sm"
+                  className="pm-mob-full-bleed border bg-white rounded-3 d-flex flex-column shadow-sm"
                   style={{ overflow: "hidden" }}
                 >
                   {/* Header */}
                   <div 
                     className="d-flex justify-content-between align-items-center border-bottom"
-                    style={{ padding: "8px 12px" }}
+                    style={{ padding: "8px 10px" }}
                   >
                     <h4 
-                      className="m-0 section-title fw-bold text-black" 
-                      style={{ fontSize: "15px", letterSpacing: "-0.2px" }}
+                      className="pm-home-section-title m-0 section-title" 
                     >
                       {cat.title || section?.label || "Top Selection (Category)"}
                     </h4>
                     <Link 
                       to={getSectionViewAllUrl(cat.title)}
-                      className="btn btn-sm text-white text-decoration-none fw-bold d-inline-flex align-items-center shadow-sm"
-                      style={{ 
-                        backgroundColor: "#2e3891", 
-                        borderColor: "#2e3891", 
-                        fontSize: "11px", 
-                        borderRadius: "4px",
-                        padding: "3px 8px",
-                        lineHeight: "1.2"
-                      }}
+                      className="pm-home-view-all-btn"
                       aria-label="View all items"
                     >
-                      View All <span className="ms-1" style={{ fontSize: "12px", lineHeight: "1" }}>»</span>
+                      View All <span className="ms-1" style={{ fontSize: "12px", lineHeight: "1" }}>›</span>
                     </Link>
                   </div>
 

@@ -9,7 +9,8 @@ import {
   ProductCarousel,
   MultiColumnBannerCarousel,
   ResponsiveBannerSet,
-  MobileProductList
+  MobileProductList,
+  ManagedCarousels
 } from "../../home";
 import TwoImgCarousel   from "../carousel/TwoImgCarousel";
 import BannerSmall      from "../sections/BannerSmall";
@@ -492,6 +493,9 @@ const CategoryPage = () => {
             <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
           </div>
 
+          {/* Managed Carousels (Doc 8: Category Page) */}
+          <ManagedCarousels device="desktop" page="category" className="cp-card-section" />
+
         </div>
       </div>
 
@@ -714,6 +718,11 @@ const CategoryPage = () => {
 
         {/* 24 - Category Information Custom Live Text Field */}
         <CategoryInfoTextField initialText={categoryInfo?.description || categoryPageData.description} />
+
+        {/* Managed Carousels (Doc 8: Mobile Category Page) */}
+        <div className="px-2 pb-3">
+          <ManagedCarousels device="mobile" page="category" />
+        </div>
 
       </div>
     </div>

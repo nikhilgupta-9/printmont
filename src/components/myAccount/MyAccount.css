@@ -1,6 +1,14 @@
 /* ============================================================
    MY ACCOUNT HUB (Mobile Theme Matched)
+   Themed per theme/THEME.md (orange/blue brand palette, themed icon
+   hover, tablet scale-down, 8px mobile gutter / 4px section gap)
    ============================================================ */
+:root {
+  --acct-orange: #d9531e;
+  --acct-orange-hover: #b83e0e;
+  --acct-blue: #0b53a1;
+  --acct-blue-hover: #083b70;
+}
 
 .account-container {
   background-color: #ffffff;
@@ -91,7 +99,7 @@
 }
 
 .buyer-login-btn {
-  background-color: #0b53a1;
+  background-color: var(--acct-blue);
   color: #ffffff;
   font-size: 0.8rem;
   font-weight: 700;
@@ -101,12 +109,13 @@
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease-in-out;
 }
 
 .buyer-login-btn:hover {
-  background-color: #094282;
+  background-color: var(--acct-blue-hover);
   color: #ffffff;
+  box-shadow: 0 4px 10px rgba(11, 83, 161, 0.3);
 }
 
 /* 2. Section Title Bar */
@@ -157,15 +166,29 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background-color: #f0f6fc;
+  background-color: rgba(11, 83, 161, 0.1);
+  border: 1px solid rgba(11, 83, 161, 0.15);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: all 0.25s ease-in-out;
+}
+
+.account-menu-row:hover .account-icon-badge {
+  background-color: var(--acct-orange);
+  border-color: var(--acct-orange);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
 }
 
 .theme-icon {
-  color: #0b53a1;
+  color: var(--acct-blue);
+  transition: color 0.25s ease-in-out;
+}
+
+.account-menu-row:hover .theme-icon {
+  color: #ffffff;
 }
 
 .account-img-icon {
@@ -184,6 +207,11 @@
   font-weight: 600;
   color: #2d3748;
   line-height: 1.25;
+  transition: color 0.2s ease-in-out;
+}
+
+.account-menu-row:hover .account-menu-title {
+  color: var(--acct-orange);
 }
 
 .account-menu-subtext {
@@ -216,16 +244,23 @@
 .account-chevron {
   color: #a0aec0;
   font-size: 1.1rem;
+  transition: all 0.2s ease-in-out;
 }
 
-/* 4. Fixed Bottom Logout Bar
-   Fixed (not sticky) and pinned to the real viewport edges so it always
-   spans the full screen width, even on tablet where .account-container
-   itself is capped at 680px and centered with side margins. */
+.account-menu-row:hover .account-chevron {
+  color: var(--acct-orange);
+  transform: translateX(3px);
+}
+
+/* 4. Sticky Bottom Logout Bar
+   Sticky (not fixed) so it only clings to the screen while the account
+   menu itself is still scrolling past. The moment .account-container's
+   content ends (Footer starts, rendered outside this component by
+   App.jsx), this bar is no longer "stuck" and scrolls away normally —
+   so it can never sit on top of / hide the global Footer below it,
+   whatever bottom padding does or doesn't exist on .account-container. */
 .account-logout-wrapper {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: sticky;
   width: 100%;
   padding: 10px 16px;
   background-color: #ffffff;
@@ -236,12 +271,6 @@
   bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   z-index: 10;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.03);
-}
-
-/* Fixed takes the bar out of flow, so give the scrolling content enough
-   bottom padding that the last menu row never hides behind it. */
-.account-container {
-  padding-bottom: 72px;
 }
 
 @media (min-width: 992px) {
@@ -285,6 +314,7 @@
   justify-content: center;
   text-decoration: none;
 }
+
 
 /* ============================================================
    Tablet range (768–991px): the fixed 520px mobile-phone width
@@ -356,8 +386,48 @@
     font-size: 1.05rem;
     padding: 14px;
   }
+}
 
+/* ============================================================
+   Strict Mobile (< 576px): 8px outer gutter + 4px section gap
+   (THEME.md Section 8)
+   ============================================================ */
+@media (max-width: 575.98px) {
   .account-container {
-    padding-bottom: 76px;
+    max-width: 100%;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .buyer-profile-card {
+    padding: 10px 8px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+  }
+
+  .account-section-bar {
+    padding: 8px 8px;
+    margin-bottom: 4px;
+  }
+
+  .account-menu-row {
+    padding: 10px 8px;
+  }
+
+  .account-icon-badge {
+    width: 34px;
+    height: 34px;
+  }
+
+  .account-menu-title {
+    font-size: 0.86rem;
+  }
+
+  .account-menu-subtext {
+    font-size: 0.7rem;
+  }
+
+  .account-logout-wrapper {
+    padding: 4px 0 4px 0;
   }
 }

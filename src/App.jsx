@@ -8,7 +8,6 @@ import { AuthProvider } from "./context/AuthContext";
 import { CheckoutProvider } from "./context/CheckoutContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import { LocationProvider } from "./context/LocationContext";
-import LocationModal from "./components/location/LocationModal";
 import HeaderManager from "./components/header/HeaderManager";
 import Home from './components/pages/Home';
 import Footer from "./components/footer/Footer";
@@ -61,6 +60,8 @@ const UserWalletRedirect = lazy(() => import("./components/user/UserWalletRedire
 const UserReviews = lazy(() => import("./components/user/UserReviews"));
 const BannerPreview = lazy(() => import("./components/pages/BannerPreview"));
 const CategoryPage = lazy(() => import("./components/pages/category-list/CategoryPage"));
+const AllCategoriesPage = lazy(() => import("./components/pages/category-list/AllCategoriesPage"));
+const SelectLocationPage = lazy(() => import("./components/location/SelectLocationPage"));
 const BusinessSolutions = lazy(() => import("./components/businessSolutions/BusinessSolutions"));
 const Advertising = lazy(() => import("./components/advertising/Advertising"));
 const BecomeASeller = lazy(() => import("./components/becomeSeller/BecomeASeller"));
@@ -239,7 +240,6 @@ function App() {
               <Toaster position="top-center" reverseOrder={false} />
               {/* 👇 Use the HeaderManager here instead of Header */}
               <HeaderManager />
-              <LocationModal />
 
         {/* All Routes */}
         <Suspense fallback={<div style={{minHeight:"60vh"}} />}>
@@ -298,6 +298,9 @@ function App() {
           <Route path="/bulk-order" element={<BulkOrderPage />} />
           <Route path="/franchise" element={<FranchisePage />} />
           <Route path="/franchises" element={<FranchisePage />} />
+          <Route path="/categories" element={<AllCategoriesPage />} />
+          <Route path="/select-location" element={<SelectLocationPage />} />
+          <Route path="/location" element={<Navigate to="/select-location" replace />} />
           <Route path="/category" element={<CategoryPage />} />
           <Route path="/category/:id" element={<CategoryPage />} />
           <Route path="/category/:id/reviews" element={<AllReviewsPage />} />

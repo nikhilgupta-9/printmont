@@ -18,6 +18,36 @@
   background-color: #f8fafc;
 }
 
+/* Replaces Bootstrap's px-3 on every section wrapper: 4px side gutter
+   on phones (< 768px), restored to 16px on tablet. */
+.bs-section-px {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+@media (min-width: 768px) {
+  .bs-section-px {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Why Printmont section: smaller bottom gap on phones only.
+   Tablet (>= 768px) keeps the normal mb-4 (24px) gap, and the
+   separate desktop component/CSS is untouched either way. */
+@media (max-width: 767.98px) {
+  .bs-why-printmont-section {
+    margin-bottom: 8px !important;
+  }
+
+  /* Portfolio Showcase ("Work We Delivered...") cards: 4px gap on phones
+     only. Bootstrap's g-2 (8px) stays as-is on tablet/desktop. */
+  .bs-portfolio-row {
+    --bs-gutter-x: 4px;
+    --bs-gutter-y: 4px;
+  }
+}
+
 .bs-hero-banner-section {
   width: 100%;
   overflow: hidden;
@@ -64,10 +94,10 @@
 /* Mobile Lead Card */
 .bs-lead-mobile {
   background: #ffffff;
-  border-radius: 12px;
+  border-radius: 5px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
   border: 1px solid #e2e8f0;
-  padding: 18px;
+  padding: 12px;
   margin-bottom: 24px;
 }
 
@@ -168,11 +198,14 @@
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
   margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .bs-industry-img-wrap {
   width: 100%;
-  aspect-ratio: 16/9;
+  aspect-ratio: 1/1;
   position: relative;
   background-color: #f1f5f9;
 }
@@ -181,6 +214,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+.bs-industry-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .bs-industry-tag {
@@ -193,10 +234,6 @@
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 4px;
-}
-
-.bs-industry-body {
-  padding: 12px;
 }
 
 .bs-industry-headline {
@@ -222,6 +259,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 /* Mobile Corporate Department Cards */
@@ -406,6 +445,44 @@
   color: #64748b;
 }
 
+/* Customer Review carousel dots — themed per theme/THEME.md
+   (default: soft blue tint, active: brand orange pill) */
+.bs-review-slider .slick-dots {
+  position: static;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 0;
+  line-height: 0;
+}
+
+.bs-review-slider .slick-dots li {
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.bs-review-slider .slick-dots li button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: rgba(11, 83, 161, 0.18);
+  transition: all 0.25s ease-in-out;
+}
+
+.bs-review-slider .slick-dots li button::before {
+  content: none;
+}
+
+.bs-review-slider .slick-dots li.slick-active button {
+  width: 20px;
+  border-radius: 4px;
+  background-color: #d9531e;
+}
+
 /* FAQ Items */
 .bs-faq-item {
   background: #ffffff;
@@ -433,6 +510,92 @@
   line-height: 1.5;
   border-top: 1px solid #f8fafc;
   padding-top: 8px;
+}
+
+/* ==========================================================================
+   📲 TABLET STYLES (768px – 1023.98px)
+   BusinessSolutionsMobile renders for every screen < lg (1024px), so
+   tablets were getting the exact same single-column phone layout with no
+   scale-up at all. Industry/Why-Printmont cards already go 2-per-row from
+   576px via their Bootstrap Col (sm={6}); this block scales up spacing,
+   typography and the banner/lead-form so tablet doesn't look like a
+   stretched phone page.
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .bs-hero-banner-img {
+    height: 260px;
+    border-radius: 12px;
+  }
+
+  .bs-partner-banner-img {
+    height: 220px;
+  }
+
+  .bs-mobile-content {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .bs-section-title {
+    font-size: 24px;
+  }
+
+  .bs-section-subtitle {
+    font-size: 14px;
+  }
+
+  .bs-lead-mobile {
+    padding: 26px;
+  }
+
+  .bs-industry-headline,
+  .bs-corp-headline {
+    font-size: 15px;
+  }
+
+  .bs-industry-desc,
+  .bs-corp-desc {
+    font-size: 13px;
+  }
+
+  .bs-corp-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .bs-corp-card {
+    margin-bottom: 0;
+  }
+
+  .bs-portfolio-info {
+    padding: 10px;
+  }
+
+  .bs-portfolio-title {
+    font-size: 13px;
+  }
+
+  .bs-stats-card {
+    padding: 20px;
+  }
+
+  .bs-stat-value {
+    font-size: 24px;
+  }
+
+  .bs-review-card {
+    padding: 20px;
+  }
+
+  .bs-faq-question {
+    font-size: 14px;
+    padding: 14px 16px;
+  }
+
+  .bs-faq-answer {
+    font-size: 13px;
+  }
 }
 
 /* ==========================================================================
