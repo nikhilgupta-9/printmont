@@ -114,6 +114,9 @@ if ($error !== '') {
     $data['desktop_bg_image'] = ($createLevel >= 2) ? uploadEditImg('desktop_bg_image', 'bg', '') : '';
     $data['mobile_bg_image'] = uploadEditImg('mobile_bg_image', 'bg', '');
     $data['mobile_image']    = uploadEditImg('mobile_image', 'home', '');
+    if (empty($data['image'])) {
+        $data['image'] = !empty($data['desktop_image']) ? $data['desktop_image'] : $data['mobile_image'];
+    }
 
     $newId = $controller->createCategory($data);
     if ($newId) {

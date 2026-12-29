@@ -22,6 +22,46 @@ $unread_count = $notificationController->getUnreadCount($currentUserId);
     backdrop-filter: blur(8px);
     flex-shrink: 0 !important;
 }
+.navbar .sidebar-toggle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #fb7376 0%, #ea5541 100%);
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    box-shadow: 0 3px 10px rgba(234, 85, 65, 0.3);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.navbar .sidebar-toggle:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(234, 85, 65, 0.4);
+}
+.navbar .sidebar-toggle .hamburger,
+.navbar .sidebar-toggle .hamburger::before,
+.navbar .sidebar-toggle .hamburger::after {
+    background: #ffffff !important;
+    width: 17px !important;
+    height: 2px !important;
+    border-radius: 2px;
+}
+.navbar .sidebar-toggle .hamburger::before {
+    top: -5px !important;
+}
+.navbar .sidebar-toggle .hamburger::after {
+    bottom: -5px !important;
+}
+@media (max-width: 575.98px) {
+    .navbar.navbar-bg {
+        padding: 0.45rem 0.65rem !important;
+    }
+    .navbar .sidebar-toggle {
+        width: 34px;
+        height: 34px;
+        margin-right: 8px;
+    }
+}
 .notification-item.unread {
     background-color: rgba(59, 125, 221, 0.06);
     border-left: 3px solid #3b7ddd;

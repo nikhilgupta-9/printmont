@@ -61,15 +61,16 @@ class HomeLayoutModel {
     public function createSection(array $data): int|false {
         return $this->db->insert(
             "INSERT INTO {$this->table}
-             (page_target, section_type, section_key, label, columns_per_row, is_slider, 
+             (page_target, section_type, section_key, label, columns_per_row, layout_format, is_slider, 
               api_action, category_ids, sub_category_ids, product_ids, product_limit, badge_text, background_image_url, display_order, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $data['page_target'],
                 $data['section_type'],
                 $data['section_key'],
                 $data['label'],
                 $data['columns_per_row'] ?? 1,
+                $data['layout_format'] ?? null,
                 $data['is_slider'] ?? 0,
                 $data['api_action'] ?? null,
                 $data['category_ids'] ?? null,
@@ -90,7 +91,7 @@ class HomeLayoutModel {
     public function updateSection(int $id, array $data): bool {
         return (bool)$this->db->execute(
             "UPDATE {$this->table} SET
-             section_type = ?, label = ?, columns_per_row = ?, is_slider = ?, api_action = ?, 
+             section_type = ?, label = ?, columns_per_row = ?, layout_format = ?, is_slider = ?, api_action = ?, 
              category_ids = ?, sub_category_ids = ?, product_ids = ?,
              product_limit = ?, badge_text = ?, background_image_url = ?, status = ?,
              updated_at = NOW()
@@ -99,6 +100,7 @@ class HomeLayoutModel {
                 $data['section_type'],
                 $data['label'],
                 $data['columns_per_row'] ?? 1,
+                $data['layout_format'] ?? null,
                 $data['is_slider'] ?? 0,
                 $data['api_action'] ?? null,
                 $data['category_ids'] ?? null,

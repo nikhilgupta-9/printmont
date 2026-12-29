@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once(__DIR__ . '/../controllers/HomeLayoutController.php');
+require_once(__DIR__ . '/../includes/carousel-helpers.php');
 $controller = new HomeLayoutController();
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -169,6 +170,9 @@ if ($method === 'GET') {
             'career'             => 'show_on_career',
             'business_solutions' => 'show_on_business_solutions',
             'advertising'        => 'show_on_advertising',
+            'about_us'           => 'show_on_about_us',
+            'user_dashboard'     => 'show_on_user_dashboard',
+            'dashboard'          => 'show_on_user_dashboard',
         ];
         $col = $colMap[$reqPage] ?? '';
         if ($col) {
@@ -206,13 +210,30 @@ if ($method === 'GET') {
         }
 
         $carousels = $db->fetchAll(
-            "SELECT c.*, cat.name as category_name, cat.slug as category_slug 
-             FROM carousels c 
-             LEFT JOIN categories cat ON c.desktop_home_category_id = cat.id 
-             WHERE $where 
+            "SELECT c.*,
+                    cat.name as category_name, cat.slug as category_slug,
+                    mcat.name as mobile_category_name, mcat.slug as mobile_category_slug
+             FROM carousels c
+             LEFT JOIN categories cat ON c.desktop_home_category_id = cat.id
+             LEFT JOIN categories mcat ON c.mobile_home_category_id = mcat.id
+             WHERE $where
              ORDER BY $orderBy",
             $params
         );
+        // Filter by home_show flag when fetching home page carousels
+        if ($reqPage === 'home' || $reqPage === 'home_page') {
+            $carousels = array_values(array_filter($carousels, function($row) use ($device) {
+                if ($device === 'mobile') return ($row['mobile_home_show'] ?? 'yes') === 'yes';
+                if ($device === 'desktop') return ($row['desktop_home_show'] ?? 'yes') === 'yes';
+                return true;
+            }));
+        }
+        // Enrich each carousel with live items (products or categories) using shared helper
+        $resolveDevice = ($device === 'mobile') ? 'mobile' : 'desktop';
+        foreach ($carousels as &$cRow) {
+            $cRow = enrichCustomCarouselPayload($db, $cRow, $resolveDevice);
+        }
+        unset($cRow);
         echo json_encode(['success' => true, 'data' => $carousels]);
         exit;
     }
@@ -430,7 +451,7 @@ if ($method === 'GET') {
             if (!empty($ids)) {
                 $placeholders = implode(',', array_fill(0, count($ids), '?'));
                 $subs = $db->fetchAll(
-                    "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), '') as image_url, parent_id, level 
+                    "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), NULLIF(mobile_sidebar_image, ''), NULLIF(image, ''), '') as image_url, parent_id, level 
                      FROM categories 
                      WHERE id IN ($placeholders) AND status = 'active' 
                      ORDER BY FIELD(id, " . implode(',', $ids) . ")",
@@ -443,7 +464,7 @@ if ($method === 'GET') {
 
         if ($parentId > 0) {
             $subs = $db->fetchAll(
-                "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), '') as image_url, parent_id, level 
+                "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), NULLIF(mobile_sidebar_image, ''), NULLIF(image, ''), '') as image_url, parent_id, level 
                  FROM categories 
                  WHERE parent_id = ? AND status = 'active' 
                  ORDER BY name ASC",
@@ -453,7 +474,7 @@ if ($method === 'GET') {
                 $childIds = array_column($subs, 'id');
                 $placeholders = implode(',', array_fill(0, count($childIds), '?'));
                 $subSubs = $db->fetchAll(
-                    "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), '') as image_url, parent_id, level 
+                    "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), NULLIF(mobile_sidebar_image, ''), NULLIF(image, ''), '') as image_url, parent_id, level 
                      FROM categories 
                      WHERE parent_id IN ($placeholders) AND status = 'active' 
                      ORDER BY name ASC",
@@ -465,7 +486,7 @@ if ($method === 'GET') {
             }
         } else {
             $subs = $db->fetchAll(
-                "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), '') as image_url, parent_id, level 
+                "SELECT id, name, slug, COALESCE(NULLIF(desktop_image, ''), NULLIF(mobile_image, ''), NULLIF(mobile_sidebar_image, ''), NULLIF(image, ''), '') as image_url, parent_id, level 
                  FROM categories 
                  WHERE level >= 2 AND status = 'active' 
                  ORDER BY name ASC"
@@ -746,6 +767,30 @@ if ($method === 'GET') {
                     'slogan'             => $isMob ? '' : ($catRow['desktop_home_tag'] ?? ''),
                     'items'              => $items,
                 ];
+            }
+            $section['banners'] = [];
+        } elseif ($section['section_type'] === 'custom_carousel') {
+            $cId = 0;
+            if (preg_match('/custom_carousel_(?:desktop|mobile)_(\d+)$/', $section['section_key'] ?? '', $m)) {
+                $cId = (int)$m[1];
+            }
+            $cRow = $cId > 0
+                ? $db->fetch(
+                    "SELECT c.*,
+                            cat.name as category_name, cat.slug as category_slug,
+                            mcat.name as mobile_category_name, mcat.slug as mobile_category_slug
+                     FROM carousels c
+                     LEFT JOIN categories cat ON c.desktop_home_category_id = cat.id
+                     LEFT JOIN categories mcat ON c.mobile_home_category_id = mcat.id
+                     WHERE c.id = ? AND c.status = 'active' LIMIT 1",
+                    [$cId]
+                )
+                : null;
+            if ($cRow) {
+                $section['carousel_data'] = enrichCustomCarouselPayload($db, $cRow, $target);
+                if (empty($section['view_all_url']) && !empty($section['carousel_data']['view_all_url'])) {
+                    $section['view_all_url'] = $section['carousel_data']['view_all_url'];
+                }
             }
             $section['banners'] = [];
         } else {

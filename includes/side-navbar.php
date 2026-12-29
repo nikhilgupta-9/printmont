@@ -154,6 +154,7 @@ $page_groups = [
 		'header-menu-list.php',
 		'add-top-icon.php',
 		'add-menu-page.php',
+		'offer-zone-menu.php',
 		'header-menu-design.php',
 		'category-menu-description.php',
 		'header-search-settings.php'
@@ -442,14 +443,14 @@ html, body {
 		top: 0 !important;
 		bottom: 0 !important;
 		left: 0 !important;
-		width: 268px !important;
-		min-width: 268px !important;
-		max-width: 268px !important;
+		width: 260px !important;
+		min-width: 260px !important;
+		max-width: 260px !important;
 		height: 100vh !important;
 		max-height: 100vh !important;
 		z-index: 1000 !important;
 		overflow: hidden !important;
-		transition: margin-left .3s cubic-bezier(0.4, 0, 0.2, 1), left .3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+		transition: margin-left .28s cubic-bezier(0.4, 0, 0.2, 1), left .28s cubic-bezier(0.4, 0, 0.2, 1) !important;
 	}
 
 	.sidebar-content {
@@ -460,12 +461,12 @@ html, body {
 	}
 
 	body:not([data-sidebar-position=right]) .sidebar.collapsed {
-		margin-left: -268px !important;
+		margin-left: -260px !important;
 	}
 
 	.main {
-		margin-left: 268px !important;
-		width: calc(100% - 268px) !important;
+		margin-left: 260px !important;
+		width: calc(100% - 260px) !important;
 		min-width: 0 !important;
 		height: 100vh !important;
 		max-height: 100vh !important;
@@ -476,7 +477,7 @@ html, body {
 		flex: 1 1 auto !important;
 		scroll-behavior: smooth !important;
 		-webkit-overflow-scrolling: touch !important;
-		transition: margin-left .3s cubic-bezier(0.4, 0, 0.2, 1), width .3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+		transition: margin-left .28s cubic-bezier(0.4, 0, 0.2, 1), width .28s cubic-bezier(0.4, 0, 0.2, 1) !important;
 	}
 
 	body:not([data-sidebar-position=right]) .sidebar.collapsed ~ .main,
@@ -492,21 +493,21 @@ html, body {
 		top: 0 !important;
 		bottom: 0 !important;
 		left: 0 !important;
-		width: 280px !important;
-		min-width: 280px !important;
-		max-width: 280px !important;
+		width: 276px !important;
+		min-width: 276px !important;
+		max-width: 276px !important;
 		height: 100vh !important;
 		max-height: 100vh !important;
 		z-index: 1050 !important;
 		overflow: hidden !important;
-		margin-left: -280px !important;
+		margin-left: -276px !important;
 		box-shadow: none !important;
-		transition: margin-left .3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow .3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+		transition: margin-left .28s cubic-bezier(0.4, 0, 0.2, 1), box-shadow .28s cubic-bezier(0.4, 0, 0.2, 1) !important;
 	}
 
 	body:not([data-sidebar-position=right]) .sidebar.collapsed {
 		margin-left: 0 !important;
-		box-shadow: 0 0 35px rgba(0, 0, 0, 0.7) !important;
+		box-shadow: 0 0 32px rgba(15, 23, 42, 0.18) !important;
 	}
 
 	.main {
@@ -521,12 +522,12 @@ html, body {
 		left: 0;
 		right: 0;
 		bottom: 0;
-		background: rgba(3, 23, 44, 0.65);
-		backdrop-filter: blur(4px);
+		background: rgba(15, 23, 42, 0.42);
+		backdrop-filter: blur(3px);
 		z-index: 1040;
 		opacity: 0;
 		visibility: hidden;
-		transition: opacity .3s ease, visibility .3s ease;
+		transition: opacity .25s ease, visibility .25s ease;
 	}
 
 	.sidebar-mobile-backdrop.show {
@@ -535,20 +536,25 @@ html, body {
 	}
 }
 
-/* Sidebar Theme Aesthetics */
+/* ==========================================================================
+   PRINTMONT CLEAN WHITE STANDARD ADMIN SIDEBAR
+   Background: #ffffff | Border: #e5e7eb | Brand Accent: #0b53a1
+   ========================================================================== */
 .sidebar,
 body[data-theme=default] .sidebar,
-body[data-theme=dark] .sidebar {
-	background: linear-gradient(180deg, #03172c 0%, #062343 45%, #03162a 100%) !important;
-	background-image: radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.12) 0%, transparent 40%), radial-gradient(circle at 90% 100%, rgba(11, 83, 161, 0.15) 0%, transparent 45%), linear-gradient(180deg, #03172c 0%, #062343 45%, #03162a 100%) !important;
-	border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-	box-shadow: 4px 0 24px rgba(3, 23, 44, 0.35) !important;
+body[data-theme=dark] .sidebar,
+body[data-theme=light] .sidebar {
+	background: #ffffff !important;
+	background-image: none !important;
+	border-right: 1px solid #e5e7eb !important;
+	box-shadow: 1px 0 12px rgba(15, 23, 42, 0.03) !important;
 }
 
 .sidebar-content,
 body[data-theme=default] .sidebar-content,
-body[data-theme=dark] .sidebar-content {
-	background: transparent !important;
+body[data-theme=dark] .sidebar-content,
+body[data-theme=light] .sidebar-content {
+	background: #ffffff !important;
 	display: flex !important;
 	flex-direction: column !important;
 	height: 100vh !important;
@@ -557,7 +563,7 @@ body[data-theme=dark] .sidebar-content {
 	overflow-x: hidden !important;
 	-webkit-overflow-scrolling: touch !important;
 	scrollbar-width: thin;
-	scrollbar-color: rgba(56, 189, 248, 0.25) transparent;
+	scrollbar-color: #cbd5e1 transparent;
 }
 
 .sidebar-content::-webkit-scrollbar {
@@ -567,11 +573,11 @@ body[data-theme=dark] .sidebar-content {
 	background: transparent;
 }
 .sidebar-content::-webkit-scrollbar-thumb {
-	background: rgba(56, 189, 248, 0.2);
-	border-radius: 4px;
+	background: #cbd5e1;
+	border-radius: 999px;
 }
 .sidebar-content::-webkit-scrollbar-thumb:hover {
-	background: rgba(56, 189, 248, 0.45);
+	background: #94a3b8;
 }
 
 .sidebar .simplebar-wrapper,
@@ -589,7 +595,7 @@ body[data-theme=dark] .sidebar-content {
 	flex-direction: column !important;
 	min-height: 100% !important;
 	height: auto !important;
-	padding-bottom: 4rem !important;
+	padding-bottom: 2.5rem !important;
 }
 
 /* Brand Header */
@@ -597,126 +603,44 @@ body[data-theme=dark] .sidebar-content {
 	display: flex !important;
 	align-items: center !important;
 	justify-content: space-between !important;
-	min-height: 72px !important;
-	padding: 1rem 1.1rem !important;
-	background: rgba(255,255,255,.025) !important;
-	border-bottom: 1px solid rgba(255,255,255,.07) !important;
+	min-height: 56px !important;
+	padding: 0 14px !important;
+	background: #ffffff !important;
+	border-bottom: 1px solid #f1f5f9 !important;
 	text-decoration: none !important;
+	flex-shrink: 0 !important;
 }
 
 .sidebar-brand-logo {
-	height: 32px;
-	width: auto;
-	object-fit: contain;
-	filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+	height: 30px !important;
+	max-width: 152px !important;
+	width: auto !important;
+	object-fit: contain !important;
+	filter: none !important;
 }
 
 .sidebar-brand-fallback-text {
-	font-size: 1.15rem;
+	font-size: 1.05rem;
 	font-weight: 800;
-	color: #ffffff;
-	letter-spacing: -0.5px;
+	color: #0b53a1;
+	letter-spacing: -0.02em;
 }
 
 .sidebar-brand-badge {
-	background: rgba(56, 189, 248, 0.12);
-	border: 1px solid rgba(56, 189, 248, 0.3);
-	color: #38bdf8;
-	font-size: 0.62rem;
-	font-weight: 800;
-	border-radius: 6px;
-	padding: 2px 7px;
-	letter-spacing: 0.5px;
-	text-transform: uppercase;
-}
-
-/* User Profile Widget */
-.sidebar-user {
-	margin: 12px 12px 10px !important;
-	padding: 10px 12px !important;
-	background: rgba(255, 255, 255, 0.04) !important;
-	border: 1px solid rgba(255, 255, 255, 0.08) !important;
-	border-radius: 12px !important;
-	backdrop-filter: blur(10px) !important;
-	transition: all 0.2s ease !important;
-}
-
-.sidebar-user:hover {
-	background: rgba(255, 255, 255, 0.07) !important;
-	border-color: rgba(56, 189, 248, 0.3) !important;
-	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2) !important;
-}
-
-.sidebar-user .avatar {
-	width: 36px !important;
-	height: 36px !important;
-	object-fit: cover !important;
-	border: 2px solid rgba(56, 189, 248, 0.4) !important;
-	box-shadow: 0 0 10px rgba(56, 189, 248, 0.25) !important;
-}
-
-.sidebar-online-indicator {
-	position: absolute;
-	bottom: 0;
-	right: 0;
-	width: 9px;
-	height: 9px;
-	background: #10b981;
-	border: 2px solid #03172c;
-	border-radius: 50%;
-	box-shadow: 0 0 6px #10b981;
-}
-
-.sidebar-user-name {
-	color: #ffffff !important;
+	background: #eff6ff !important;
+	border: 1px solid #dbeafe !important;
+	color: #0b53a1 !important;
+	font-size: 0.6rem !important;
 	font-weight: 700 !important;
-	font-size: 0.85rem !important;
-	letter-spacing: -0.2px !important;
-	line-height: 1.25;
-}
-
-.sidebar-user-role {
-	margin-top: 2px;
-}
-
-.sidebar-role-pill {
-	display: inline-block;
-	background: rgba(11, 83, 161, 0.35);
-	border: 1px solid rgba(56, 189, 248, 0.25);
-	color: #38bdf8;
-	font-size: 0.65rem;
-	font-weight: 700;
-	border-radius: 20px;
-	padding: 1px 7px;
-	text-transform: uppercase;
-	letter-spacing: 0.3px;
-}
-
-.sidebar-user-options {
-	color: #94a3b8 !important;
-	background: rgba(255, 255, 255, 0.06);
-	width: 26px;
-	height: 26px;
-	border-radius: 7px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	transition: all 0.15s ease;
-	text-decoration: none !important;
-}
-
-.sidebar-user-options:hover {
-	color: #ffffff !important;
-	background: rgba(255, 255, 255, 0.12);
-}
-
-.no-caret::after {
-	display: none !important;
+	border-radius: 6px !important;
+	padding: 3px 7px !important;
+	letter-spacing: 0.06em !important;
+	text-transform: uppercase !important;
 }
 
 /* Quick Search Box */
 .sidebar-search-box {
-	margin: 0 12px 10px !important;
+	margin: 8px 10px 4px !important;
 }
 
 .sidebar-search-inner {
@@ -730,37 +654,37 @@ body[data-theme=dark] .sidebar-content {
 	left: 11px;
 	width: 14px !important;
 	height: 14px !important;
-	color: #64748b !important;
+	color: #94a3b8 !important;
 	pointer-events: none;
 	transition: color 0.15s ease;
 }
 
 .sidebar-search-input {
 	width: 100%;
-	height: 35px;
-	background: rgba(255, 255, 255, 0.04) !important;
-	border: 1px solid rgba(255, 255, 255, 0.09) !important;
-	border-radius: 9px !important;
-	padding: 5px 28px 5px 33px !important;
-	font-size: 0.8rem !important;
-	color: #ffffff !important;
+	height: 36px !important;
+	background: #f8fafc !important;
+	border: 1px solid #e2e8f0 !important;
+	border-radius: 8px !important;
+	padding: 6px 28px 6px 33px !important;
+	font-size: 0.8125rem !important;
+	color: #1e293b !important;
 	outline: none !important;
-	transition: all 0.2s ease !important;
+	transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
 .sidebar-search-input::placeholder {
-	color: #64748b !important;
-	font-size: 0.76rem !important;
+	color: #94a3b8 !important;
+	font-size: 0.78rem !important;
 }
 
 .sidebar-search-input:focus {
-	background: rgba(255, 255, 255, 0.08) !important;
-	border-color: #38bdf8 !important;
-	box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
+	background: #ffffff !important;
+	border-color: #0b53a1 !important;
+	box-shadow: 0 0 0 3px rgba(11, 83, 161, 0.1) !important;
 }
 
 .sidebar-search-inner:focus-within .sidebar-search-icon {
-	color: #38bdf8 !important;
+	color: #0b53a1 !important;
 }
 
 .sidebar-search-clear {
@@ -776,123 +700,194 @@ body[data-theme=dark] .sidebar-content {
 }
 
 .sidebar-search-clear:hover {
-	color: #ffffff;
+	color: #334155;
+}
+
+/* Navigation List */
+.sidebar-nav {
+	padding: 4px 0 8px 0 !important;
+	margin: 0 !important;
+	list-style: none !important;
 }
 
 /* Section Headers */
 .sidebar-header {
 	background: transparent !important;
-	color: #38bdf8 !important;
-	font-size: 0.67rem !important;
-	font-weight: 800 !important;
+	color: #94a3b8 !important;
+	font-size: 0.64rem !important;
+	font-weight: 700 !important;
 	text-transform: uppercase !important;
-	letter-spacing: 0.09em !important;
-	padding: 1.15rem 1.15rem 0.4rem !important;
+	letter-spacing: 0.08em !important;
+	padding: 10px 14px 3px !important;
 	display: flex !important;
 	align-items: center !important;
 	gap: 8px !important;
-	opacity: 0.95 !important;
 }
 
 .sidebar-header::after {
 	content: "" !important;
 	flex: 1 !important;
 	height: 1px !important;
-	background: linear-gradient(90deg, rgba(56, 189, 248, 0.25) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+	background: #f1f5f9 !important;
 }
 
 /* Menu Items & Links */
 .sidebar-item {
-	margin: 2px 8px !important;
+	margin: 0 8px !important;
 }
 
 .sidebar-link,
 a.sidebar-link {
 	background: transparent !important;
-	color: #cbd5e1 !important;
+	color: #334155 !important;
+	border: none !important;
 	border-left: none !important;
-	border-radius: 9px !important;
-	padding: 0.58rem 0.85rem !important;
-	font-size: 0.84rem !important;
+	border-radius: 7px !important;
+	min-height: 32px !important;
+	padding: 5px 10px !important;
+	font-size: 0.82rem !important;
 	font-weight: 500 !important;
+	line-height: 1.3 !important;
 	display: flex !important;
 	align-items: center !important;
-	gap: 10px !important;
-	transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+	gap: 9px !important;
+	transition: background-color 0.15s ease, color 0.15s ease !important;
 	position: relative !important;
 	text-decoration: none !important;
 }
 
+.sidebar-link > span.align-middle {
+	flex: 1 1 auto !important;
+	min-width: 0 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
 .sidebar-link i,
 .sidebar-link svg {
-	color: #94a3b8 !important;
-	width: 16px !important;
-	height: 16px !important;
-	transition: all 0.18s ease !important;
+	color: #64748b !important;
+	width: 17px !important;
+	height: 17px !important;
+	stroke-width: 1.8 !important;
 	flex-shrink: 0 !important;
+	transition: color 0.15s ease !important;
 }
 
 .sidebar-link:hover {
-	background: rgba(255, 255, 255, 0.08) !important;
-	color: #ffffff !important;
-	transform: translateX(3px) !important;
+	background: #f1f5f9 !important;
+	color: #0f172a !important;
+	transform: none !important;
 }
 
 .sidebar-link:hover i,
 .sidebar-link:hover svg {
-	color: #38bdf8 !important;
-	transform: scale(1.1) !important;
+	color: #0b53a1 !important;
+	transform: none !important;
 }
 
 /* Active Main Menu Item */
 .sidebar-item.active > .sidebar-link,
-.sidebar-item.active .sidebar-link:hover {
-	background: linear-gradient(135deg, #0A54A0 0%, #08427D 100%) !important;
-	color: #ffffff !important;
-	font-weight: 700 !important;
-	box-shadow: 0 4px 14px rgba(10, 84, 160, 0.35) !important;
+.sidebar-item.active > .sidebar-link:hover {
+	background: #eff6ff !important;
+	color: #0b53a1 !important;
+	font-weight: 600 !important;
+	box-shadow: none !important;
 	border-left: none !important;
-	transform: translateX(2px) !important;
+	transform: none !important;
+}
+
+.sidebar-item.active > .sidebar-link::before {
+	content: "";
+	position: absolute;
+	left: -8px;
+	top: 5px;
+	bottom: 5px;
+	width: 3px;
+	border-radius: 0 4px 4px 0;
+	background: #0b53a1;
 }
 
 .sidebar-item.active > .sidebar-link i,
 .sidebar-item.active > .sidebar-link svg {
-	color: #ffffff !important;
+	color: #0b53a1 !important;
 }
 
-/* Nested Dropdowns */
+/* Active Collapsed Parent Highlight (subtle tint when group is open) */
+.sidebar-item > .sidebar-link[data-bs-toggle="collapse"]:not(.collapsed) {
+	background: #f8fafc !important;
+	color: #0f172a !important;
+	font-weight: 600 !important;
+}
+
+.sidebar-item > .sidebar-link[data-bs-toggle="collapse"]:not(.collapsed) i,
+.sidebar-item > .sidebar-link[data-bs-toggle="collapse"]:not(.collapsed) svg {
+	color: #0b53a1 !important;
+}
+
+/* Nested Submenus */
 .sidebar-dropdown {
-	background: rgba(0, 0, 0, 0.22) !important;
-	border-radius: 9px !important;
-	margin: 3px 2px 5px 12px !important;
-	padding: 5px 3px 5px 10px !important;
-	border-left: 2px solid rgba(56, 189, 248, 0.35) !important;
+	background: transparent !important;
+	border-radius: 0 !important;
+	margin: 1px 2px 3px 18px !important;
+	padding: 1px 0 1px 8px !important;
+	border-left: 1.5px solid #e2e8f0 !important;
 }
 
 .sidebar-dropdown .sidebar-item {
-	margin: 1px 0 !important;
+	margin: 0 !important;
 }
 
 .sidebar-dropdown .sidebar-link {
-	padding: 0.42rem 0.75rem !important;
-	font-size: 0.8rem !important;
-	color: #94a3b8 !important;
-	background: transparent !important;
-	border-radius: 7px !important;
+	min-height: 28px !important;
+	padding: 4px 8px !important;
+	font-size: 0.785rem !important;
 	font-weight: 500 !important;
+	color: #475569 !important;
+	background: transparent !important;
+	border-radius: 6px !important;
+	gap: 8px !important;
+}
+
+/* Crisp 6px dot instead of bulky 17px empty circle inside submenus */
+.sidebar-dropdown .sidebar-link svg.feather-circle,
+.sidebar-dropdown .sidebar-link i[data-feather="circle"] {
+	width: 6px !important;
+	height: 6px !important;
+	min-width: 6px !important;
+	margin: 0 2px !important;
+	fill: #94a3b8 !important;
+	stroke: none !important;
+	color: #94a3b8 !important;
+	opacity: 0.65 !important;
 }
 
 .sidebar-dropdown .sidebar-link:hover {
-	color: #ffffff !important;
-	background: rgba(255, 255, 255, 0.07) !important;
-	transform: translateX(3px) !important;
+	color: #0f172a !important;
+	background: #f1f5f9 !important;
+	transform: none !important;
 }
 
-.sidebar-dropdown .sidebar-item.active > .sidebar-link {
-	background: rgba(56, 189, 248, 0.16) !important;
-	color: #38bdf8 !important;
-	font-weight: 700 !important;
+.sidebar-dropdown .sidebar-link:hover svg.feather-circle {
+	fill: #0b53a1 !important;
+	opacity: 1 !important;
+}
+
+.sidebar-dropdown .sidebar-item.active > .sidebar-link,
+.sidebar-dropdown .sidebar-item.active > .sidebar-link:hover {
+	background: #eff6ff !important;
+	color: #0b53a1 !important;
+	font-weight: 600 !important;
 	box-shadow: none !important;
+}
+
+.sidebar-dropdown .sidebar-item.active > .sidebar-link::before {
+	display: none !important;
+}
+
+.sidebar-dropdown .sidebar-item.active > .sidebar-link svg.feather-circle {
+	fill: #0b53a1 !important;
+	opacity: 1 !important;
 }
 
 .sidebar-dropdown .sidebar-link:before {
@@ -905,8 +900,9 @@ a.sidebar-link {
 	display: inline-block !important;
 	width: 6px !important;
 	height: 6px !important;
-	border-right: 2px solid #94a3b8 !important;
-	border-bottom: 2px solid #94a3b8 !important;
+	flex-shrink: 0 !important;
+	border-right: 1.6px solid #94a3b8 !important;
+	border-bottom: 1.6px solid #94a3b8 !important;
 	transform: rotate(45deg) !important;
 	transition: transform 0.2s ease, border-color 0.2s ease !important;
 	margin-left: auto !important;
@@ -916,204 +912,76 @@ a.sidebar-link {
 }
 
 .sidebar [data-bs-toggle=collapse]:hover:after {
-	border-color: #ffffff !important;
+	border-color: #0b53a1 !important;
 }
 
 .sidebar [data-bs-toggle=collapse]:not(.collapsed):after {
 	transform: rotate(-135deg) !important;
-	border-color: #38bdf8 !important;
+	border-color: #0b53a1 !important;
 }
 
-/* Sidebar Badges */
+/* Sidebar Active Dot Badge */
 .sidebar-badge {
-	font-size: 0.68rem !important;
-	font-weight: 700 !important;
-	padding: 2px 7px !important;
-	border-radius: 12px !important;
-	background: rgba(56, 189, 248, 0.18) !important;
-	color: #38bdf8 !important;
-	border: 1px solid rgba(56, 189, 248, 0.32) !important;
-	margin-left: auto !important;
-	letter-spacing: 0.2px !important;
+	width: 6px !important;
+	height: 6px !important;
+	padding: 0 !important;
+	border-radius: 50% !important;
+	font-size: 0 !important;
+	background: #0b53a1 !important;
+	border: 0 !important;
+	box-shadow: 0 0 0 3px rgba(11, 83, 161, 0.12) !important;
+	margin-left: 4px !important;
+	flex-shrink: 0 !important;
 }
 
-/* Sidebar Live Status Card */
+.no-caret::after {
+	display: none !important;
+}
+
+/* Sidebar Live Status Footer Card */
 .sidebar-status-card {
-	background: rgba(255, 255, 255, 0.03);
-	border: 1px solid rgba(255, 255, 255, 0.07);
-	border-radius: 10px;
-	padding: 10px 12px;
-	margin: 14px 10px 20px;
+	background: #f8fafc !important;
+	border: 1px solid #e2e8f0 !important;
+	border-radius: 10px !important;
+	padding: 10px 12px !important;
+	margin: auto 12px 18px !important;
+}
+
+.sidebar-status-title {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 0.76rem;
+	font-weight: 700;
+	color: #0f172a;
+}
+
+.sidebar-status-meta {
+	font-size: 0.7rem;
+	color: #64748b;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 2px;
 }
 
 .sidebar-live-dot {
-	width: 8px;
-	height: 8px;
-	background: #10b981;
+	width: 7px;
+	height: 7px;
+	background: #16a34a;
 	border-radius: 50%;
 	display: inline-block;
-	box-shadow: 0 0 8px #10b981;
 	animation: pulseLive 2s infinite;
 }
 
 @keyframes pulseLive {
-	0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-	70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-	100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-}
-
-/* Refined Printmont admin navigation */
-.sidebar,
-body[data-theme=default] .sidebar,
-body[data-theme=dark] .sidebar {
-	background: #101b2b !important;
-	background-image: linear-gradient(180deg, #142238 0%, #101b2b 45%, #0d1725 100%) !important;
-	border-right: 1px solid rgba(255,255,255,.07) !important;
-	box-shadow: 8px 0 28px rgba(15, 23, 42, .12) !important;
-}
-
-.sidebar-brand-logo {
-	height: 30px !important;
-	max-width: 158px !important;
-}
-
-.sidebar-brand-badge {
-	background: rgba(59,130,246,.12) !important;
-	border: 1px solid rgba(96,165,250,.22) !important;
-	color: #a9c9ff !important;
-	font-size: .6rem !important;
-	letter-spacing: .08em !important;
-	padding: 4px 8px !important;
-}
-
-.sidebar-user {
-	margin: 14px 12px 12px !important;
-	padding: 11px 12px !important;
-	background: rgba(255,255,255,.045) !important;
-	border-color: rgba(255,255,255,.075) !important;
-	border-radius: 11px !important;
-	box-shadow: inset 0 1px rgba(255,255,255,.025) !important;
-}
-
-.sidebar-user:hover {
-	background: rgba(255,255,255,.065) !important;
-	border-color: rgba(148,181,235,.24) !important;
-	box-shadow: none !important;
-}
-
-.sidebar-user .avatar {
-	width: 38px !important;
-	height: 38px !important;
-	border: 2px solid rgba(148,181,235,.45) !important;
-	box-shadow: none !important;
-}
-
-.sidebar-user-name { font-size: .82rem !important; letter-spacing: 0 !important; }
-.sidebar-role-pill {
-	background: rgba(59,130,246,.12) !important;
-	border-color: rgba(96,165,250,.2) !important;
-	color: #b6cefa !important;
-	font-size: .61rem !important;
-	letter-spacing: .045em !important;
-	padding: 2px 7px !important;
-}
-
-.sidebar-search-box { margin: 2px 12px 10px !important; }
-.sidebar-search-input {
-	background: rgba(255,255,255,.055) !important;
-	border-color: rgba(255,255,255,.09) !important;
-	border-radius: 8px !important;
-	height: 37px !important;
-}
-.sidebar-search-input:focus {
-	background: rgba(255,255,255,.085) !important;
-	border-color: rgba(96,165,250,.7) !important;
-	box-shadow: 0 0 0 3px rgba(59,130,246,.14) !important;
-}
-
-.sidebar-header {
-	color: #8293ad !important;
-	font-size: .63rem !important;
-	letter-spacing: .11em !important;
-	padding: 1.15rem 1.1rem .45rem !important;
-}
-.sidebar-header::after {
-	background: linear-gradient(90deg, rgba(148,163,184,.2), transparent) !important;
-}
-
-.sidebar-item { margin: 2px 9px !important; }
-.sidebar-link,
-a.sidebar-link {
-	min-height: 40px !important;
-	padding: .58rem .78rem !important;
-	gap: 11px !important;
-	border-radius: 8px !important;
-	color: #c1ccdc !important;
-	font-size: .82rem !important;
-	font-weight: 500 !important;
-}
-.sidebar-link i,
-.sidebar-link svg {
-	color: #8e9db2 !important;
-	width: 17px !important;
-	height: 17px !important;
-}
-.sidebar-link:hover {
-	background: rgba(255,255,255,.065) !important;
-	color: #fff !important;
-	transform: none !important;
-}
-.sidebar-link:hover i,
-.sidebar-link:hover svg { color: #a9c9ff !important; transform: none !important; }
-
-.sidebar-item.active > .sidebar-link,
-.sidebar-item.active .sidebar-link:hover {
-	position: relative !important;
-	background: rgba(59,130,246,.17) !important;
-	color: #f5f8ff !important;
-	font-weight: 650 !important;
-	box-shadow: inset 0 0 0 1px rgba(96,165,250,.16) !important;
-	transform: none !important;
-}
-.sidebar-item.active > .sidebar-link::before {
-	content: "";
-	position: absolute;
-	left: -1px;
-	top: 9px;
-	bottom: 9px;
-	width: 3px;
-	border-radius: 0 4px 4px 0;
-	background: #72a8ff;
-}
-.sidebar-item.active > .sidebar-link i,
-.sidebar-item.active > .sidebar-link svg { color: #a9c9ff !important; }
-.sidebar-item.active .sidebar-badge {
-	width: 6px !important;
-	height: 6px !important;
-	padding: 0 !important;
-	font-size: 0 !important;
-	background: #7bb1ff !important;
-	border: 0 !important;
-	box-shadow: 0 0 0 3px rgba(123,177,255,.12) !important;
-}
-
-.sidebar-dropdown {
-	background: rgba(5,12,22,.28) !important;
-	border-color: rgba(123,177,255,.25) !important;
-	margin-left: 13px !important;
-}
-.sidebar-dropdown .sidebar-link { min-height: 35px !important; }
-.sidebar-dropdown .sidebar-item.active > .sidebar-link {
-	background: rgba(59,130,246,.13) !important;
-	color: #b8d0fa !important;
-}
-.sidebar-status-card {
-	background: rgba(255,255,255,.035) !important;
-	border-color: rgba(255,255,255,.07) !important;
+	0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+	70% { box-shadow: 0 0 0 5px rgba(22, 163, 74, 0); }
+	100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
 }
 
 @media (max-width: 575.98px) {
-	.sidebar { width: min(288px, 86vw) !important; min-width: min(288px, 86vw) !important; max-width: min(288px, 86vw) !important; }
+	.sidebar { width: min(280px, 86vw) !important; min-width: min(280px, 86vw) !important; max-width: min(280px, 86vw) !important; }
 	.sidebar-content { padding-bottom: env(safe-area-inset-bottom) !important; }
 }
 </style>
@@ -1192,7 +1060,7 @@ a.sidebar-link {
 	<div class="sidebar-content js-simplebar">
 		<a class='sidebar-brand text-decoration-none' href='dashboard.php'>
 			<div class="d-flex align-items-center gap-2">
-				<img src="img/PrintwhiteLogo.png" alt="Printmont" class="sidebar-brand-logo" onerror="this.style.display='none'; document.getElementById('sidebar-brand-fallback-text').style.display='inline-flex';" />
+				<img src="img/PrintLogo.png" alt="Printmont" class="sidebar-brand-logo" onerror="this.style.display='none'; document.getElementById('sidebar-brand-fallback-text').style.display='inline-flex';" />
 				<span id="sidebar-brand-fallback-text" class="sidebar-brand-fallback-text" style="display:none;">PRINTMONT</span>
 			</div>
 			<span class="sidebar-brand-badge">ADMIN</span>
@@ -1632,15 +1500,15 @@ a.sidebar-link {
 			<?php if (shouldDisplay($menu_access['home_page'], $user_role)): ?>
 				<li class="sidebar-item">
 					<a data-bs-target="#master-module" data-bs-toggle="collapse"
-						class="sidebar-link <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('carousels', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
+						class="sidebar-link <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
 						<i class="align-middle" data-feather="box"></i>
 						<span class="align-middle">Master Module</span>
-						<?php if (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('carousels', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
+						<?php if (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
 							<span class="sidebar-badge">●</span>
 						<?php endif; ?>
 					</a>
 					<ul id="master-module"
-						class="sidebar-dropdown list-unstyled collapse <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('carousels', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>"
+						class="sidebar-dropdown list-unstyled collapse <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>"
 						data-bs-parent="#sidebar">
 						<li class="sidebar-item <?php echo isActivePage('customization-options.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='customization-options.php'>
@@ -1657,15 +1525,15 @@ a.sidebar-link {
 
 						<li class="sidebar-item">
 							<a data-bs-target="#home-settings" data-bs-toggle="collapse"
-								class="sidebar-link <?php echo (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('carousels', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
+								class="sidebar-link <?php echo (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
 								<i class="align-middle" data-feather="layout"></i>
 								<span class="align-middle">Home Page Layout</span>
-								<?php if (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('carousels', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
+								<?php if (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
 									<span class="sidebar-badge">●</span>
 								<?php endif; ?>
 							</a>
 							<ul id="home-settings"
-								class="sidebar-dropdown list-unstyled collapse <?php echo (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('carousels', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>">
+								class="sidebar-dropdown list-unstyled collapse <?php echo (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>">
 								<li class="sidebar-item <?php echo isActivePage('home-layout-manager.php', $current_page) ? 'active' : ''; ?>">
 									<a class='sidebar-link' href='home-layout-manager.php'>
 										<i class="align-middle" data-feather="circle"></i>
@@ -1676,18 +1544,6 @@ a.sidebar-link {
 									<a class='sidebar-link' href='product-layout-manager.php'>
 										<i class="align-middle" data-feather="smartphone"></i>
 										<span class="align-middle">Product Detail Layout (Mobile)</span>
-									</a>
-								</li>
-								<li class="sidebar-item <?php echo isActivePage('carousels.php', $current_page) ? 'active' : ''; ?>">
-									<a class='sidebar-link' href='carousels.php'>
-										<i class="align-middle" data-feather="circle"></i>
-										<span class="align-middle">All Carousels</span>
-									</a>
-								</li>
-								<li class="sidebar-item <?php echo isActivePage('add-carousel.php', $current_page) ? 'active' : ''; ?>">
-									<a class='sidebar-link' href='add-carousel.php'>
-										<i class="align-middle" data-feather="circle"></i>
-										<span class="align-middle">Add Carousel</span>
 									</a>
 								</li>
 								<li class="sidebar-item <?php echo isActivePage('home-products.php', $current_page) ? 'active' : ''; ?>">
@@ -1703,6 +1559,48 @@ a.sidebar-link {
 									</a>
 								</li>
 							</ul>
+						</li>
+					</ul>
+				</li>
+			<?php endif; ?>
+
+			<?php if (shouldDisplay($menu_access['carousels'], $user_role)): ?>
+				<?php $isManageCarouselsActive = isActiveGroup('carousels', $current_page, $page_groups); ?>
+				<li class="sidebar-item">
+					<a data-bs-target="#manage-carousels" data-bs-toggle="collapse"
+						class="sidebar-link <?php echo $isManageCarouselsActive ? '' : 'collapsed'; ?>">
+						<i class="align-middle" data-feather="sliders"></i>
+						<span class="align-middle">Manage Carousels</span>
+						<?php if ($isManageCarouselsActive): ?>
+							<span class="sidebar-badge">●</span>
+						<?php endif; ?>
+					</a>
+					<ul id="manage-carousels"
+						class="sidebar-dropdown list-unstyled collapse <?php echo $isManageCarouselsActive ? 'show' : ''; ?>"
+						data-bs-parent="#sidebar">
+						<li class="sidebar-item <?php echo ($current_page === 'add-carousel.php' && (($_GET['type'] ?? 'product') === 'product') && empty($_GET['target'])) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='add-carousel.php?type=product'>
+								<i class="align-middle" data-feather="plus-circle"></i>
+								<span class="align-middle">1. Add New Products Carousel</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo ($current_page === 'add-carousel.php' && ($_GET['type'] ?? '') === 'category') ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='add-carousel.php?type=category'>
+								<i class="align-middle" data-feather="folder-plus"></i>
+								<span class="align-middle">2. Add New Category Carousel</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo isActivePage('carousels.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='carousels.php'>
+								<i class="align-middle" data-feather="list"></i>
+								<span class="align-middle">3. All Carousels</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo ($current_page === 'add-carousel.php' && ($_GET['target'] ?? '') === 'dashboard') ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='add-carousel.php?type=product&target=dashboard'>
+								<i class="align-middle" data-feather="layout"></i>
+								<span class="align-middle">4. User Dashboard: Product &amp; Category Carousel</span>
+							</a>
 						</li>
 					</ul>
 				</li>
@@ -1763,6 +1661,12 @@ a.sidebar-link {
 								<span class="align-middle">Top Icons</span>
 							</a>
 						</li>
+						<li class="sidebar-item <?php echo isActivePage('offer-zone-menu.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='offer-zone-menu.php'>
+								<i class="align-middle" data-feather="tag"></i>
+								<span class="align-middle">Offer Zone</span>
+							</a>
+						</li>
 						<li class="sidebar-category-label">Look &amp; Content</li>
 						<li class="sidebar-item <?php echo isActivePage('header-menu-design.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='header-menu-design.php'>
@@ -1798,7 +1702,7 @@ a.sidebar-link {
 					<a data-bs-target="#banner-management" data-bs-toggle="collapse"
 						class="sidebar-link <?php echo isActiveGroup('banners', $current_page, $page_groups) ? '' : 'collapsed'; ?>">
 						<i class="align-middle" data-feather="image"></i>
-						<span class="align-middle">Banners &amp; Carousels</span>
+						<span class="align-middle">Banners &amp; Sliders</span>
 						<?php if (isActiveGroup('banners', $current_page, $page_groups)): ?>
 							<span class="sidebar-badge">●</span>
 						<?php endif; ?>
@@ -1818,12 +1722,6 @@ a.sidebar-link {
 								<span class="align-middle">Add Banner</span>
 							</a>
 						</li>
-						<li class="sidebar-item <?php echo isActivePage('add-carousel.php', $current_page) ? 'active' : ''; ?>">
-							<a class='sidebar-link' href='add-carousel.php'>
-								<i class="align-middle" data-feather="plus-circle"></i>
-								<span class="align-middle">Add Carousel</span>
-							</a>
-						</li>
 						<li class="sidebar-item <?php echo isActivePage('add-banner-carousel.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='add-banner-carousel.php'>
 								<i class="align-middle" data-feather="sliders"></i>
@@ -1834,12 +1732,6 @@ a.sidebar-link {
 							<a class='sidebar-link' href='banner-carousels.php'>
 								<i class="align-middle" data-feather="layers"></i>
 								<span class="align-middle">All Banner Sliders</span>
-							</a>
-						</li>
-						<li class="sidebar-item <?php echo isActivePage('carousels.php', $current_page) ? 'active' : ''; ?>">
-							<a class='sidebar-link' href='carousels.php'>
-								<i class="align-middle" data-feather="box"></i>
-								<span class="align-middle">All Carousels</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('deactivated-banners.php', $current_page) ? 'active' : ''; ?>">
@@ -2439,14 +2331,13 @@ a.sidebar-link {
 		<!-- Sidebar Status Footer Card -->
 		<div class="sidebar-status-card">
 			<div class="d-flex align-items-center justify-content-between mb-1">
-				<span class="d-flex align-items-center gap-2 text-white small fw-bold">
+				<span class="sidebar-status-title">
 					<span class="sidebar-live-dot"></span> System Live
 				</span>
-				<!-- <span class="sidebar-badge" style="margin-left:0; font-size:0.62rem; padding: 1px 7px;">v2.6 PRO</span> -->
 			</div>
-			<div style="font-size: 0.72rem; color: #94a3b8; display:flex; justify-content:space-between; align-items:center;">
+			<div class="sidebar-status-meta">
 				<span>Printmont Admin Core</span>
-				<span class="text-white-50"><?php echo date('H:i'); ?> IST</span>
+				<span><?php echo date('H:i'); ?> IST</span>
 			</div>
 		</div>
 

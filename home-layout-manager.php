@@ -34,7 +34,7 @@ $activeMobile = count(array_filter($mobileSections, fn($s) => $s['status'] === '
 $totalBanners = $db->fetch("SELECT COUNT(*) as count FROM banners WHERE status = 'active'")['count'] ?? 0;
 $totalBannerSections = $db->fetch("SELECT COUNT(*) as count FROM banner_sections WHERE status = 'active'")['count'] ?? 0;
 
-$activeTabParam = $_GET['tab'] ?? '';
+$activeTabParam = $_GET['tab'] ?? ($_GET['target'] ?? '');
 $isMobileActive = ($activeTabParam === 'mobile');
 ?>
 <!DOCTYPE html>
@@ -470,6 +470,76 @@ $isMobileActive = ($activeTabParam === 'mobile');
             .sortable-item > div:first-child { min-width: 0; }
             .sortable-item > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
         }
+        /* Visual Layout Format Selector (1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.25) */
+        .layout-fmt-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+            gap: 8px;
+        }
+        .layout-fmt-card {
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            padding: 8px 6px 7px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .layout-fmt-card:hover {
+            border-color: #0A54A0;
+            background: #f0f7ff;
+            transform: translateY(-1px);
+        }
+        .layout-fmt-card.active {
+            border-color: #0A54A0;
+            background: #eff6ff;
+            box-shadow: 0 0 0 1px #0A54A0;
+        }
+        .layout-fmt-preview {
+            display: flex;
+            align-items: stretch;
+            gap: 3px;
+            height: 26px;
+            margin-bottom: 5px;
+            overflow: hidden;
+            border-radius: 4px;
+            background: #f8fafc;
+            padding: 2px;
+            border: 1px solid #e2e8f0;
+        }
+        .layout-fmt-bar {
+            height: 100%;
+            border-radius: 2px;
+            background: #94a3b8;
+            flex-shrink: 0;
+        }
+        .layout-fmt-card.active .layout-fmt-bar {
+            background: #0A54A0;
+        }
+        .layout-fmt-bar.is-peek {
+            background: #cbd5e1;
+            border: 1px dashed #64748b;
+        }
+        .layout-fmt-card.active .layout-fmt-bar.is-peek {
+            background: #93c5fd;
+            border-color: #0A54A0;
+        }
+        .layout-fmt-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+        .layout-fmt-card.active .layout-fmt-label {
+            color: #0A54A0;
+        }
+        .layout-fmt-sub {
+            font-size: 10px;
+            color: #64748b;
+            line-height: 1.2;
+            margin-top: 1px;
+        }
     </style>
 </head>
 
@@ -849,6 +919,23 @@ $isMobileActive = ($activeTabParam === 'mobile');
                             </div>
                         </div>
 
+                        <!-- Visual Visible-Cards / Layout Format Picker (Desktop & Mobile) -->
+                        <div class="mb-4 p-3 rounded-3 border bg-light" id="layout-format-box">
+                            <input type="hidden" id="section-layout-format" name="layout_format" value="">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                <div>
+                                    <label class="form-label fw-bold mb-0 small text-dark">
+                                        <i class="fas fa-columns text-primary me-1"></i> Cards Per Row / Carousel Format
+                                    </label>
+                                    <div class="text-muted" style="font-size: 11px;">
+                                        Desktop: minimum <strong>4.5</strong> cards (4.5–7). Mobile: choose <strong>1–4.5</strong> cards (including peek like 1.5, 2.5, 3.5).
+                                    </div>
+                                </div>
+                                <span class="badge bg-primary" id="layoutFormatDeviceBadge">Desktop View</span>
+                            </div>
+                            <div class="layout-fmt-grid" id="layoutFormatGrid"></div>
+                        </div>
+
                         <div class="row g-3 mb-4" id="section-key-container">
                             <div class="col-md-8">
                                 <label class="form-label fw-semibold">Section Key Identifier</label>
@@ -873,9 +960,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 <i class="fas fa-boxes-stacked text-warning me-2"></i>Product Display & Source Settings
                             </h6>
 
-                            <!-- Product Limit & Grid Columns & Badge Text -->
+                            <!-- Product Limit & Badge Text (Card layout format is controlled once at the top visual picker) -->
                             <div class="row g-3 mb-3">
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold">
                                         Product Count <span class="text-danger">*</span>
                                     </label>
@@ -894,26 +981,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                     </div>
                                 </div>
 
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">
-                                        <i class="fas fa-th text-info me-1"></i> Grid Layout (Cards/Row)
-                                    </label>
-                                    <select class="form-select fw-semibold mb-2" id="product-columns" onchange="syncColumnsField(this.value)">
-                                        <option value="1">1 Card / Row (Full Width List)</option>
-                                        <option value="2">2 Cards / Row (Standard 2-Col Grid)</option>
-                                        <option value="3">3 Cards / Row (Compact 3-Col Grid)</option>
-                                        <option value="4">4 Cards / Row (4-Col Grid)</option>
-                                    </select>
-                                    <div class="d-flex gap-1 flex-wrap">
-                                        <span class="text-muted small me-1 align-self-center">Presets:</span>
-                                        <button type="button" class="preset-badge-btn" onclick="syncColumnsField(1)">1 Col</button>
-                                        <button type="button" class="preset-badge-btn" onclick="syncColumnsField(2)">2 Col</button>
-                                        <button type="button" class="preset-badge-btn" onclick="syncColumnsField(3)">3 Col</button>
-                                        <button type="button" class="preset-badge-btn" onclick="syncColumnsField(4)">4 Col</button>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold">Badge Text (Top Card Tag)</label>
                                     <input type="text" class="form-control" id="product-badge-text" name="badge_text"
                                         placeholder="e.g. CUSTOMIZABLE, BESTSELLER">
@@ -1054,7 +1122,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 </button>
                             </div>
 
-                            <div class="row g-3 mb-3">
+                            <div class="row g-3 mb-3" id="banner-columns-row">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold" id="columns-label">Columns Per Row (Layout Grid)</label>
                                     <select class="form-select" id="section-columns" name="columns_per_row">
@@ -1401,8 +1469,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 });
             });
 
-            // Restore active tab from localStorage if not specified in URL
-            const urlTab = new URLSearchParams(window.location.search).get('tab');
+            // Restore active tab from localStorage if not specified in URL (`?tab=` or `?target=`)
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlTab = urlParams.get('tab') || urlParams.get('target');
             if (!urlTab) {
                 const savedTab = localStorage.getItem('pm_active_layout_tab');
                 if (savedTab === 'mobile') {
@@ -1446,6 +1515,31 @@ $isMobileActive = ($activeTabParam === 'mobile');
                         }, 3500);
                     }
                 }, 300);
+            }
+
+            // Deep-link direct Edit modal from Manage Carousels (`?target=desktop&edit_id=5`)
+            const editIdParam = urlParams.get('edit_id');
+            if (editIdParam) {
+                const targetCard = document.querySelector(`[data-id="${CSS.escape(editIdParam)}"]`);
+                if (targetCard) {
+                    const inMobile = Boolean(targetCard.closest('#mobile-pane'));
+                    const tabBtn = document.getElementById(inMobile ? 'mobile-tab' : 'desktop-tab');
+                    if (tabBtn && !tabBtn.classList.contains('active')) {
+                        new bootstrap.Tab(tabBtn).show();
+                    }
+                    setTimeout(() => {
+                        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        targetCard.style.transition = 'all 0.35s ease';
+                        targetCard.style.boxShadow = '0 0 0 3px #0A54A0, 0 8px 24px rgba(10, 84, 160, 0.22)';
+                        targetCard.style.borderColor = '#0A54A0';
+                        const editBtn = targetCard.querySelector(`[data-edit-section-id="${CSS.escape(editIdParam)}"]`);
+                        if (editBtn) editBtn.click();
+                        setTimeout(() => {
+                            targetCard.style.boxShadow = '';
+                            targetCard.style.borderColor = '';
+                        }, 3000);
+                    }, 250);
+                }
             }
 
             document.body.style.opacity = '1';
@@ -1609,6 +1703,15 @@ $isMobileActive = ($activeTabParam === 'mobile');
             }
         }
 
+        function setPanelInputsEnabled(panelEl, enabled) {
+            if (!panelEl) return;
+            panelEl.querySelectorAll('input, select, textarea').forEach(el => {
+                // Prevent hidden duplicate field names (badge_text, category_ids, background_image_url)
+                // from overwriting the visible active panel on FormData submit.
+                el.disabled = !enabled;
+            });
+        }
+
         function handleTypeChange(type) {
             const isBannerOrSlider = ['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel'].includes(type);
             const isProduct = ['product_carousel', 'compact_product_grid', 'mobile_list', 'featured_grid'].includes(type);
@@ -1617,19 +1720,52 @@ $isMobileActive = ($activeTabParam === 'mobile');
             const isWidget = ['gift_finder', 'bulk_widget', 'brand_directory', 'why_us', 'footer'].includes(type);
 
             const bannerOpts = document.getElementById('banner-slider-options');
-            if (bannerOpts) bannerOpts.style.display = isBannerOrSlider ? 'block' : 'none';
+            if (bannerOpts) {
+                bannerOpts.style.display = isBannerOrSlider ? 'block' : 'none';
+                setPanelInputsEnabled(bannerOpts, isBannerOrSlider);
+            }
 
             const productOpts = document.getElementById('product-options');
-            if (productOpts) productOpts.style.display = isProduct ? 'block' : 'none';
+            if (productOpts) {
+                productOpts.style.display = isProduct ? 'block' : 'none';
+                setPanelInputsEnabled(productOpts, isProduct);
+            }
 
             const catOpts = document.getElementById('category-options');
-            if (catOpts) catOpts.style.display = isCategory ? 'block' : 'none';
+            if (catOpts) {
+                catOpts.style.display = isCategory ? 'block' : 'none';
+                setPanelInputsEnabled(catOpts, isCategory);
+            }
 
             const reviewOpts = document.getElementById('review-options');
-            if (reviewOpts) reviewOpts.style.display = isReview ? 'block' : 'none';
+            if (reviewOpts) {
+                reviewOpts.style.display = isReview ? 'block' : 'none';
+                setPanelInputsEnabled(reviewOpts, isReview);
+            }
 
             const widgetOpts = document.getElementById('widget-options');
-            if (widgetOpts) widgetOpts.style.display = isWidget ? 'block' : 'none';
+            if (widgetOpts) {
+                widgetOpts.style.display = isWidget ? 'block' : 'none';
+                setPanelInputsEnabled(widgetOpts, isWidget);
+            }
+
+            const showFmtPicker = isProduct || ['slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel', 'banner_category_slider'].includes(type);
+            const fmtBox = document.getElementById('layout-format-box');
+            if (fmtBox) {
+                fmtBox.style.display = showFmtPicker ? 'block' : 'none';
+                const fmtInput = document.getElementById('section-layout-format');
+                if (fmtInput) fmtInput.disabled = !showFmtPicker;
+                if (showFmtPicker) {
+                    const targetDev = document.getElementById('section-page-target')?.value || 'desktop';
+                    renderLayoutFormatPicker(targetDev, fmtInput?.value || '');
+                }
+            }
+
+            // Hide legacy banner columns dropdown whenever visual format picker is shown (no duplicate control)
+            const bannerColsRow = document.getElementById('banner-columns-row');
+            if (bannerColsRow) {
+                bannerColsRow.style.display = (isBannerOrSlider && !showFmtPicker) ? '' : 'none';
+            }
 
             const addSlideBtn = document.getElementById('add-slide-btn');
             const columnsLabel = document.getElementById('columns-label');
@@ -1655,6 +1791,77 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     loadSubcategories(currentMainCat, document.getElementById('category-sub-ids')?.value || '');
                 }
             }
+        }
+
+        const LAYOUT_FORMAT_OPTIONS = {
+            mobile: [
+                { val: '1',    label: '1',    sub: 'Full Card' },
+                { val: '1.5',  label: '1.5',  sub: '1 + Peek' },
+                { val: '2',    label: '2',    sub: '2 Cards' },
+                { val: '2.5',  label: '2.5',  sub: '2 + Peek' },
+                { val: '3',    label: '3',    sub: '3 Cards' },
+                { val: '3.5',  label: '3.5',  sub: '3 + Peek' },
+                { val: '4',    label: '4',    sub: '4 Cards' },
+                { val: '4.5',  label: '4.5',  sub: '4 + Peek' },
+            ],
+            desktop: [
+                { val: '4.5',  label: '4.5',  sub: 'Min Default' },
+                { val: '5',    label: '5',    sub: '5 Cards' },
+                { val: '5.25', label: '5.25', sub: '5 + Peek' },
+                { val: '5.5',  label: '5.5',  sub: '5 + Half' },
+                { val: '6',    label: '6',    sub: '6 Cards' },
+                { val: '6.5',  label: '6.5',  sub: '6 + Half' },
+                { val: '7',    label: '7',    sub: '7 Cards' },
+            ]
+        };
+
+        function buildFormatPreviewBars(val) {
+            const num = parseFloat(val) || 1;
+            const full = Math.floor(num);
+            const frac = num - full;
+            const totalUnits = full + (frac > 0 ? frac : 0);
+            let html = '';
+            for (let i = 0; i < full; i++) {
+                const pct = ((1 / totalUnits) * 100).toFixed(2);
+                html += `<span class="layout-fmt-bar" style="width:${pct}%"></span>`;
+            }
+            if (frac > 0.05) {
+                const pct = ((frac / totalUnits) * 100).toFixed(2);
+                html += `<span class="layout-fmt-bar is-peek" style="width:${pct}%"></span>`;
+            }
+            return html;
+        }
+
+        function renderLayoutFormatPicker(device, selectedVal) {
+            const isMob = device === 'mobile';
+            const badge = document.getElementById('layoutFormatDeviceBadge');
+            if (badge) {
+                badge.textContent = isMob ? 'Mobile View' : 'Desktop View';
+                badge.className = isMob ? 'badge bg-info text-dark' : 'badge bg-primary';
+            }
+            const grid = document.getElementById('layoutFormatGrid');
+            if (!grid) return;
+            const opts = isMob ? LAYOUT_FORMAT_OPTIONS.mobile : LAYOUT_FORMAT_OPTIONS.desktop;
+            const normalizedSelected = selectedVal ? String(parseFloat(selectedVal)) : '';
+            grid.innerHTML = opts.map(opt => {
+                const active = (normalizedSelected !== '' && normalizedSelected === String(parseFloat(opt.val))) ? 'active' : '';
+                return `<button type="button" class="layout-fmt-card ${active}" data-fmt="${opt.val}" onclick="selectLayoutFormat('${opt.val}')">
+                    <div class="layout-fmt-preview">${buildFormatPreviewBars(opt.val)}</div>
+                    <div class="layout-fmt-label">${opt.label}</div>
+                    <div class="layout-fmt-sub">${opt.sub}</div>
+                </button>`;
+            }).join('');
+        }
+
+        function selectLayoutFormat(val) {
+            const hidden = document.getElementById('section-layout-format');
+            if (hidden) hidden.value = val;
+            document.querySelectorAll('#layoutFormatGrid .layout-fmt-card').forEach(btn => {
+                btn.classList.toggle('active', String(parseFloat(btn.dataset.fmt)) === String(parseFloat(val)));
+            });
+            const rounded = Math.max(1, Math.min(4, Math.round(parseFloat(val) || 1)));
+            const secCols = document.getElementById('section-columns');
+            if (secCols && secCols.querySelector(`option[value="${rounded}"]`)) secCols.value = String(rounded);
         }
 
         document.getElementById('section-columns').addEventListener('change', function () {
@@ -2412,9 +2619,8 @@ $isMobileActive = ($activeTabParam === 'mobile');
 
         function syncColumnsField(val) {
             const num = parseInt(val) || 1;
-            document.getElementById('section-columns').value = num;
-            const prodCols = document.getElementById('product-columns');
-            if (prodCols) prodCols.value = num;
+            const secCols = document.getElementById('section-columns');
+            if (secCols) secCols.value = num;
 
             const type = document.getElementById('section-type').value;
             if (type === 'banner') {
@@ -2434,7 +2640,10 @@ $isMobileActive = ($activeTabParam === 'mobile');
             syncColumnsField(2);
 
             const activeTab = document.querySelector('#layoutTabs .nav-link.active').id;
-            document.getElementById('section-page-target').value = activeTab.includes('desktop') ? 'desktop' : 'mobile';
+            const createDev = activeTab.includes('desktop') ? 'desktop' : 'mobile';
+            document.getElementById('section-page-target').value = createDev;
+            const defaultFmt = createDev === 'mobile' ? '2.5' : '4.5';
+            document.getElementById('section-layout-format').value = defaultFmt;
 
             selectedProducts = [];
             setProductSourceMode('auto');
@@ -2474,7 +2683,22 @@ $isMobileActive = ($activeTabParam === 'mobile');
             const cols = parseInt(sec.columns_per_row) || (['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider'].includes(sec.section_type) ? 1 : 2);
             syncColumnsField(cols);
 
+            const isMobSec = (sec.page_target === 'mobile');
+            let savedFmt = (sec.layout_format !== null && sec.layout_format !== undefined && String(sec.layout_format).trim() !== '')
+                ? String(sec.layout_format).trim()
+                : '';
+            if (!savedFmt) {
+                if (sec.section_type === 'product_carousel') savedFmt = isMobSec ? '2.5' : '4.5';
+                else if (sec.section_type === 'one_and_half_carousel' || sec.section_type === 'peeking_slider') savedFmt = isMobSec ? '1.5' : '4.5';
+                else savedFmt = isMobSec ? String(cols) : String(Math.max(4.5, cols));
+            } else if (!isMobSec && parseFloat(savedFmt) < 4.5) {
+                savedFmt = '4.5';
+            }
+            const fmtHidden = document.getElementById('section-layout-format');
+            if (fmtHidden) fmtHidden.value = savedFmt;
+
             handleTypeChange(sec.section_type);
+            renderLayoutFormatPicker(isMobSec ? 'mobile' : 'desktop', savedFmt);
 
             if (['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel'].includes(sec.section_type)) {
                 generateSlotsForEdit(sec.banners || []);
@@ -2661,6 +2885,21 @@ $isMobileActive = ($activeTabParam === 'mobile');
 
             const form = document.getElementById('sectionForm');
             const formData = new FormData(form);
+            // Because hidden option panels are disabled to avoid duplicate field names,
+            // explicitly attach cross-panel summary fields for Review & Category sections.
+            if (isReview) {
+                formData.set('product_limit', String(parseInt(document.getElementById('review-limit')?.value) || 5));
+            }
+            if (['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic'].includes(secType)) {
+                formData.set('columns_per_row', String(document.getElementById('section-columns')?.value || 2));
+                formData.set('product_limit', String(document.getElementById('product-limit')?.value || 4));
+            }
+            const fmtBox = document.getElementById('layout-format-box');
+            const fmtVal = document.getElementById('section-layout-format')?.value || '';
+            if (fmtBox && fmtBox.style.display !== 'none' && fmtVal) {
+                formData.set('layout_format', fmtVal);
+                formData.set('columns_per_row', String(Math.max(1, Math.round(parseFloat(fmtVal) || 1))));
+            }
             const isEdit = document.getElementById('section-id').value !== '';
             const url = isEdit ? 'api/home-layout-api.php?action=update' : 'api/home-layout-api.php?action=create';
 
@@ -2682,6 +2921,8 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     localStorage.setItem('pm_active_layout_tab', currentTarget);
                     const nextUrl = new URL(window.location.href);
                     nextUrl.searchParams.set('tab', currentTarget);
+                    nextUrl.searchParams.delete('target');
+                    nextUrl.searchParams.delete('edit_id');
                     window.location.href = nextUrl.toString();
                 } else {
                     showToast(data.error || 'Failed to save section', false);
@@ -2856,7 +3097,11 @@ function renderSectionItem($sec, $orderNum) {
                             </span>
                         <?php endif; ?>
 
-                        <?php if ($sec['columns_per_row'] > 1): ?>
+                        <?php if (!empty($sec['layout_format'])): ?>
+                            <span class="meta-tag" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;">
+                                <i class="fas fa-columns"></i> Format: <strong><?php echo htmlspecialchars($sec['layout_format']); ?> Cards/Row</strong>
+                            </span>
+                        <?php elseif ($sec['columns_per_row'] > 1): ?>
                             <span class="meta-tag">
                                 <i class="fas fa-columns text-info"></i> <?php echo $sec['columns_per_row']; ?> Columns
                             </span>
@@ -2901,8 +3146,18 @@ function renderSectionItem($sec, $orderNum) {
                 </a>
             <?php endif; ?>
 
+            <!-- Direct Manage Carousels link for synced custom_carousel sections -->
+            <?php if (($sec['section_type'] ?? '') === 'custom_carousel' && preg_match('/custom_carousel_(?:desktop|mobile)_(\d+)$/', $sec['section_key'] ?? '', $cm)): ?>
+                <a href="add-carousel.php?id=<?php echo (int)$cm[1]; ?>"
+                   class="btn btn-sm btn-outline-info px-2 fw-semibold"
+                   title="Open full settings in Manage Carousels">
+                    <i class="fas fa-sliders-h me-1"></i> Carousel
+                </a>
+            <?php endif; ?>
+
             <!-- Edit Button -->
             <button type="button" class="btn btn-sm btn-outline-primary px-3 fw-semibold"
+                data-edit-section-id="<?php echo (int)$sec['id']; ?>"
                 aria-label="Edit <?php echo htmlspecialchars($sec['label'] ?: 'Untitled Section'); ?>"
                 onclick="openEditModal(<?php echo htmlspecialchars(json_encode($sec)); ?>)">
                 <i class="fas fa-edit me-1"></i> Edit

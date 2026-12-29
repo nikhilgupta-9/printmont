@@ -643,7 +643,13 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                             <tbody>
                                                 <?php foreach ($tableCategories as $cat): ?>
                                                     <?php 
-                                                        $thumb = $cat['desktop_menu_image'] ?: ($cat['image'] ?: '');
+                                                        $thumb = !empty($cat['desktop_menu_image'])
+                                                            ? $cat['desktop_menu_image']
+                                                            : (!empty($cat['image'])
+                                                                ? $cat['image']
+                                                                : (!empty($cat['desktop_image'])
+                                                                    ? $cat['desktop_image']
+                                                                    : (!empty($cat['mobile_image']) ? $cat['mobile_image'] : '')));
                                                     ?>
                                                     <tr>
                                                         <!-- Media / Image -->
@@ -892,7 +898,13 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                     function renderCategoryTreeNode($nodes, $depth = 1) {
                                         foreach ($nodes as $node) {
                                             $hasChildren = !empty($node['children']);
-                                            $thumb = !empty($node['desktop_menu_image']) ? $node['desktop_menu_image'] : (!empty($node['image']) ? $node['image'] : '');
+                                            $thumb = !empty($node['desktop_menu_image'])
+                                                ? $node['desktop_menu_image']
+                                                : (!empty($node['image'])
+                                                    ? $node['image']
+                                                    : (!empty($node['desktop_image'])
+                                                        ? $node['desktop_image']
+                                                        : (!empty($node['mobile_image']) ? $node['mobile_image'] : '')));
                                             ?>
                                             <div class="tree-node tree-level-<?php echo $depth; ?> p-3 mb-2" data-cat-id="<?php echo $node['id']; ?>">
                                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">

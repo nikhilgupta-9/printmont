@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "label": "Offer Zone",
+  "icon": "tag",
+  "link": "/allproducts?discount=1"
+}

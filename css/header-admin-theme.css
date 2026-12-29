@@ -17,7 +17,7 @@ body {
 .content h2.h3 { color: #343a40 !important; font-size: 1.35rem; font-weight: 600 !important; }
 .content h3 { font-size: 1.25rem; font-weight: 600 !important; }
 .content h4 { font-size: 1rem; font-weight: 600; }
-.content p { font-size: .875rem; }
+.content p { font-size: .575rem; }
 .content .small, .content small { font-size: .8125rem; }
 .content .text-muted { color: #6c757d !important; }
 

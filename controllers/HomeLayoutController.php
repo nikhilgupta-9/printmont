@@ -134,6 +134,7 @@ class HomeLayoutController {
             'section_key' => $newKey,
             'label' => $newLabel,
             'columns_per_row' => $section['columns_per_row'],
+            'layout_format' => $section['layout_format'] ?? null,
             'is_slider' => $section['is_slider'],
             'api_action' => $section['api_action'],
             'category_ids' => $section['category_ids'] ?? null,
@@ -218,8 +219,20 @@ class HomeLayoutController {
         $isSlider = in_array($sectionType, ['slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel']) ? 1 : 0;
         $isBannerType = in_array($sectionType, ['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel']);
 
+        $layoutFormat = null;
+        if (isset($post['layout_format']) && trim((string)$post['layout_format']) !== '') {
+            $rawFmt = trim((string)$post['layout_format']);
+            if (is_numeric($rawFmt) && (float)$rawFmt >= 1 && (float)$rawFmt <= 8) {
+                $fmtNum = (float)$rawFmt;
+                if ($pageTarget === 'desktop' && $fmtNum < 4.5) {
+                    $fmtNum = 4.5;
+                }
+                $layoutFormat = rtrim(rtrim(number_format($fmtNum, 2, '.', ''), '0'), '.');
+            }
+        }
+
         if ($isBannerType) {
-            $columnsPerRow = (int)($post['columns_per_row'] ?? 1);
+            $columnsPerRow = $layoutFormat !== null ? max(1, (int)round((float)$layoutFormat)) : (int)($post['columns_per_row'] ?? 1);
             // 1. Create entry in banner_sections
             $bannerSectionId = $this->db->insert(
                 "INSERT INTO banner_sections (page, section_key, label, columns_per_row, is_slider, status) 
@@ -241,6 +254,7 @@ class HomeLayoutController {
                 'section_key' => $sectionKey,
                 'label' => $label,
                 'columns_per_row' => $columnsPerRow,
+                'layout_format' => $layoutFormat,
                 'is_slider' => $isSlider,
                 'display_order' => $maxOrder + 1,
                 'status' => 'active'
@@ -260,7 +274,8 @@ class HomeLayoutController {
                 'section_type' => $sectionType,
                 'section_key' => $sectionKey,
                 'label' => $label,
-                'columns_per_row' => (int)($post['columns_per_row'] ?? 2),
+                'columns_per_row' => $layoutFormat !== null ? max(1, (int)round((float)$layoutFormat)) : (int)($post['columns_per_row'] ?? 2),
+                'layout_format' => $layoutFormat,
                 'api_action' => $apiAction,
                 'category_ids' => !empty($post['category_ids']) ? $post['category_ids'] : null,
                 'sub_category_ids' => !empty($post['sub_category_ids']) ? $post['sub_category_ids'] : null,
@@ -295,7 +310,22 @@ class HomeLayoutController {
         $label = isset($post['label']) ? trim($post['label']) : ($section['label'] ?? '');
 
         $sectionType = trim($post['section_type'] ?? $section['section_type']);
-        $columnsPerRow = (int)($post['columns_per_row'] ?? $section['columns_per_row']);
+        $layoutFormat = $section['layout_format'] ?? null;
+        if (array_key_exists('layout_format', $post)) {
+            $rawFmt = trim((string)$post['layout_format']);
+            if ($rawFmt === '') {
+                $layoutFormat = null;
+            } elseif (is_numeric($rawFmt) && (float)$rawFmt >= 1 && (float)$rawFmt <= 8) {
+                $fmtNum = (float)$rawFmt;
+                if (($post['page_target'] ?? 'desktop') === 'desktop' && $fmtNum < 4.5) {
+                    $fmtNum = 4.5;
+                }
+                $layoutFormat = rtrim(rtrim(number_format($fmtNum, 2, '.', ''), '0'), '.');
+            }
+        }
+        $columnsPerRow = $layoutFormat !== null
+            ? max(1, (int)round((float)$layoutFormat))
+            : (int)($post['columns_per_row'] ?? $section['columns_per_row']);
         $isSlider = in_array($sectionType, ['slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel']) ? 1 : 0;
         $isBannerType = in_array($sectionType, ['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel']);
 
@@ -333,6 +363,7 @@ class HomeLayoutController {
             'section_type' => $sectionType,
             'label' => $label,
             'columns_per_row' => $columnsPerRow,
+            'layout_format' => $layoutFormat,
             'is_slider' => $isSlider,
             'api_action' => $apiAction,
             'category_ids' => !empty($post['category_ids']) ? $post['category_ids'] : null,

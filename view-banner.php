@@ -156,7 +156,7 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="shortcut icon" href="img/icons/icon-48x48.png" />
-    <title>Banners &amp; Carousels Master Module | Printmont Admin</title>
+    <title>Banners &amp; Sliders Master Manager | Printmont Admin</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -252,20 +252,14 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                     <a href="add-banner.php" class="module-nav-link">
                         <i class="fas fa-plus-circle text-primary"></i> Add Banner
                     </a>
-                    <a href="add-carousel.php" class="module-nav-link">
-                        <i class="fas fa-plus-circle text-purple"></i> Add Carousel
-                    </a>
                     <a href="add-banner-carousel.php" class="module-nav-link">
                         <i class="fas fa-sliders-h text-warning"></i> Add Banner Slider
-                    </a>
-                    <a href="carousels.php" class="module-nav-link">
-                        <i class="fas fa-boxes text-info"></i> Product Carousels
                     </a>
                     <a href="banner-carousels.php" class="module-nav-link">
                         <i class="fas fa-layer-group text-success"></i> Banner Sliders
                     </a>
                     <a href="view-banner.php" class="module-nav-link active ms-auto">
-                        <i class="fas fa-th-list"></i> Master Module
+                        <i class="fas fa-th-list"></i> Banners &amp; Sliders
                     </a>
                 </div>
 
@@ -273,18 +267,18 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                 <div class="row mb-3 align-items-center">
                     <div class="col-md-7">
                         <h1 class="h3 mb-1 text-gray-800">
-                            <strong>Banners &amp; Carousels Master Module</strong>
+                            <strong>Banners &amp; Sliders Master Manager</strong>
                         </h1>
                         <p class="text-muted small mb-0">
-                            Unified management for all promotional banners and carousels. Turn items On/Off and control multi-page display across Home and 8 Other Storefront Pages.
+                            Unified management for promotional image banners and banner sliders. For Product &amp; Category carousels, use the dedicated <strong>Manage Carousels</strong> menu.
                         </p>
                     </div>
                     <div class="col-md-5 text-md-end mt-2 mt-md-0 d-flex gap-2 justify-content-md-end flex-wrap">
                         <a href="add-banner.php" class="btn btn-primary btn-sm px-3 shadow-sm">
                             <i class="fas fa-plus me-1"></i> Add New Banner
                         </a>
-                        <a href="add-carousel.php" class="btn btn-outline-primary btn-sm px-3 shadow-sm">
-                            <i class="fas fa-sliders-h me-1"></i> Add New Carousel
+                        <a href="add-banner-carousel.php" class="btn btn-outline-primary btn-sm px-3 shadow-sm">
+                            <i class="fas fa-sliders-h me-1"></i> Add Banner Slider
                         </a>
                         <a href="about-us-page.php#band-carousels" class="btn btn-outline-info btn-sm px-3 shadow-sm">
                             <i class="fas fa-info-circle me-1"></i> About Us Carousels

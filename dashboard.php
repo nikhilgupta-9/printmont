@@ -249,9 +249,9 @@ if ($hour < 12) {
 				top: 0 !important;
 				bottom: 0 !important;
 				left: 0 !important;
-				width: 268px !important;
-				min-width: 268px !important;
-				max-width: 268px !important;
+				width: 260px !important;
+				min-width: 260px !important;
+				max-width: 260px !important;
 				height: 100vh !important;
 				max-height: 100vh !important;
 				z-index: 1000 !important;
@@ -267,12 +267,12 @@ if ($hour < 12) {
 			}
 
 			body:not([data-sidebar-position=right]) .sidebar.collapsed {
-				margin-left: -268px !important;
+				margin-left: -260px !important;
 			}
 
 			.main {
-				margin-left: 268px !important;
-				width: calc(100% - 268px) !important;
+				margin-left: 260px !important;
+				width: calc(100% - 260px) !important;
 				min-width: 0 !important;
 				height: 100vh !important;
 				max-height: 100vh !important;
@@ -695,56 +695,331 @@ if ($hour < 12) {
 			flex-shrink: 0;
 		}
 
-		/* Responsive tweaks */
+		/* Responsive tweaks & compact mobile padding */
 		@media (max-width: 767.98px) {
-			main.content { padding: 1rem .75rem !important; }
-			.welcome-banner {
-				padding: 1.25rem 1rem;
-				border-radius: 14px;
-				margin-bottom: 1rem;
-			}
-			.welcome-title {
-				font-size: 1.2rem;
-				line-height: 1.3;
-			}
-			.welcome-subtitle { font-size: .82rem; line-height: 1.5; }
-			.welcome-banner .col-lg-5 { text-align: left !important; }
-			.welcome-banner .justify-content-lg-end { justify-content: flex-start !important; }
-			.quick-btn { flex: 1 1 auto; justify-content: center; }
-			.dashboard-kpis { --bs-gutter-x: .65rem; --bs-gutter-y: .65rem; }
-			.dashboard-kpis > div { min-width: 0; }
-			.dashboard-kpis .stat-widget { min-height: 142px; padding: .85rem .75rem; border-radius: 12px; }
-			.dashboard-kpis .stat-title { font-size: .66rem; line-height: 1.25; letter-spacing: .025em; }
-			.stat-value {
-				font-size: clamp(1.1rem, 5vw, 1.35rem);
-				overflow-wrap: anywhere;
-			}
-			.stat-widget {
-				padding: 1rem 0.85rem;
-			}
-			.stat-widget .stat-icon-wrapper {
-				width: 42px;
-				height: 42px;
-				font-size: 1.1rem;
-			}
-			.quick-btn {
-				font-size: 0.775rem;
-				padding: 0.4rem 0.75rem;
-			}
-			.dashboard-card h5 { font-size: 1rem !important; }
-			.dashboard-card .chart { height: 230px !important; }
-			.dashboard-card .chart.chart-sm { height: 180px !important; }
-			.dashboard-card.p-3.p-md-4 { padding: 1rem !important; }
-			.hub-tile { min-height: 76px; padding: .7rem; }
-			.hub-tile-icon { width: 36px; height: 36px; margin-right: .55rem; }
-			.hub-tile-title { font-size: .78rem; }
-			.hub-tile-desc { font-size: .68rem; }
+			main.content { padding: 8px !important; }
+			.dashboard-card { border-radius: 10px; }
+			.dashboard-card h5 { font-size: 0.94rem !important; }
+			.dashboard-card .chart { height: 210px !important; }
+			.dashboard-card .chart.chart-sm { height: 170px !important; }
+			.dashboard-card .chart.chart-md { height: 210px !important; }
+			.hub-tile { min-height: 66px; padding: 0.6rem; }
+			.hub-tile-icon { width: 34px; height: 34px; margin-right: 0.5rem; }
+			.hub-tile-title { font-size: 0.76rem; }
+			.hub-tile-desc { font-size: 0.66rem; }
+			.table-modern th,
+			.table-modern td { padding: 0.6rem 0.65rem; font-size: 0.78rem; }
 		}
 		@media (max-width: 380px) {
-			.dashboard-kpis .stat-icon-wrapper { width: 34px !important; height: 34px !important; font-size: .95rem !important; }
-			.dashboard-kpis .stat-value { font-size: 1.05rem; }
-			.dashboard-kpis .stat-caption { font-size: .68rem; }
-			.quick-btn { padding: .4rem .55rem; }
+			.dash-action-btn { padding: 5px 8px; font-size: 0.72rem; }
+			.color-kpi-value { font-size: 1.05rem !important; }
+			.color-kpi-icon { width: 26px !important; height: 26px !important; }
+		}
+
+		/* ==========================================================================
+		   COLORFUL EXECUTIVE DASHBOARD CARDS (Reference UI Style - Compact)
+		   ========================================================================== */
+		.dash-page-header {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			margin-bottom: 10px;
+			padding: 10px 14px;
+			background: #ffffff;
+			border: 1px solid #e5e7eb;
+			border-radius: 10px;
+			box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+		}
+		.dash-page-title {
+			font-size: 1.2rem;
+			font-weight: 700;
+			color: #0f172a;
+			margin: 0;
+			letter-spacing: -0.02em;
+			line-height: 1.2;
+		}
+		.dash-page-sub {
+			font-size: 0.75rem;
+			color: #64748b;
+			margin: 2px 0 0 0;
+		}
+		.dash-actions-wrap {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+		.dash-action-btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 5px;
+			padding: 6px 12px;
+			border-radius: 7px;
+			font-size: 0.78rem;
+			font-weight: 600;
+			text-decoration: none;
+			white-space: nowrap;
+			transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+		}
+		.dash-action-btn.primary {
+			background: #0b53a1;
+			color: #ffffff;
+			border: 1px solid #0b53a1;
+		}
+		.dash-action-btn.primary:hover {
+			background: #084180;
+			color: #ffffff;
+			transform: translateY(-1px);
+		}
+		.dash-action-btn.outline {
+			background: #f8fafc;
+			color: #334155;
+			border: 1px solid #e2e8f0;
+		}
+		.dash-action-btn.outline:hover {
+			background: #eff6ff;
+			color: #0b53a1;
+			border-color: #bfdbfe;
+		}
+
+		/* Soft Green Live Alert Strip */
+		.dash-success-banner {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 8px 12px;
+			margin-bottom: 10px;
+			background: #e8f8ee;
+			border: 1px solid #b8e8ca;
+			border-radius: 9px;
+			color: #166534;
+			font-size: 0.82rem;
+			line-height: 1.35;
+		}
+		.dash-success-pill {
+			display: inline-flex;
+			align-items: center;
+			padding: 2px 8px;
+			border-radius: 5px;
+			background: #28b463;
+			color: #ffffff;
+			font-size: 0.68rem;
+			font-weight: 700;
+			flex-shrink: 0;
+			margin-right: 6px;
+		}
+		.dash-banner-close {
+			background: transparent;
+			border: none;
+			color: #4b5563;
+			font-size: 1.2rem;
+			line-height: 1;
+			cursor: pointer;
+			padding: 0 2px;
+			opacity: 0.75;
+			flex-shrink: 0;
+		}
+		.dash-banner-close:hover {
+			opacity: 1;
+			color: #111827;
+		}
+
+		/* Row 1: Vibrant Sparkline KPI Cards */
+		.color-kpi-card {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			min-height: 132px;
+			padding: 14px 16px 10px;
+			border-radius: 10px;
+			color: #ffffff !important;
+			text-decoration: none !important;
+			overflow: hidden;
+			box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+			transition: transform 0.18s ease, box-shadow 0.18s ease;
+			height: 100%;
+		}
+		.color-kpi-card:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+			color: #ffffff !important;
+		}
+		.color-kpi-card.is-cyan {
+			background: linear-gradient(135deg, #22b8dc 0%, #159fc2 100%);
+		}
+		.color-kpi-card.is-coral {
+			background: linear-gradient(135deg, #fb7376 0%, #f1585c 100%);
+		}
+		.color-kpi-card.is-amber {
+			background: linear-gradient(135deg, #ffca1a 0%, #f3a600 100%);
+		}
+		.color-kpi-card.is-green {
+			background: linear-gradient(135deg, #39c97a 0%, #24ab62 100%);
+		}
+		.color-kpi-top {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 6px;
+			position: relative;
+			z-index: 2;
+		}
+		.color-kpi-top > div {
+			min-width: 0;
+		}
+		.color-kpi-value {
+			font-size: 1.55rem;
+			font-weight: 800;
+			line-height: 1.15;
+			color: #ffffff;
+			letter-spacing: -0.02em;
+			text-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+			overflow-wrap: anywhere;
+		}
+		.color-kpi-label {
+			font-size: 0.78rem;
+			font-weight: 500;
+			color: rgba(255, 255, 255, 0.94);
+			margin-top: 3px;
+			line-height: 1.25;
+		}
+		.color-kpi-icon {
+			width: 32px;
+			height: 32px;
+			border-radius: 8px;
+			background: rgba(255, 255, 255, 0.2);
+			color: #ffffff;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+		}
+		.color-kpi-icon svg {
+			width: 16px !important;
+			height: 16px !important;
+		}
+		.color-kpi-wave {
+			display: block;
+			width: 100%;
+			height: 40px;
+			margin-top: 6px;
+			position: relative;
+			z-index: 1;
+		}
+
+		/* Row 2: Vibrant Split Metric Cards */
+		.color-split-card {
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			border-radius: 10px;
+			overflow: hidden;
+			color: #ffffff !important;
+			text-decoration: none !important;
+			box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+			transition: transform 0.18s ease, box-shadow 0.18s ease;
+			height: 100%;
+		}
+		.color-split-card:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+			color: #ffffff !important;
+		}
+		.color-split-card.is-indigo {
+			background: linear-gradient(135deg, #4b6cb7 0%, #3b5598 100%);
+		}
+		.color-split-card.is-dark {
+			background: linear-gradient(135deg, #232526 0%, #111315 100%);
+		}
+		.color-split-card.is-ocean {
+			background: linear-gradient(135deg, #0095d9 0%, #0073b1 100%);
+		}
+		.color-split-card.is-rose {
+			background: linear-gradient(135deg, #fa7070 0%, #e1306c 100%);
+		}
+		.color-split-top {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 14px 10px 10px;
+			gap: 4px;
+		}
+		.color-split-top svg {
+			width: 28px !important;
+			height: 28px !important;
+			color: #ffffff;
+			opacity: 0.96;
+		}
+		.color-split-tag {
+			font-size: 0.68rem;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.07em;
+			color: rgba(255, 255, 255, 0.88);
+		}
+		.color-split-bottom {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			background: rgba(0, 0, 0, 0.12);
+			border-top: 1px solid rgba(255, 255, 255, 0.16);
+		}
+		.color-split-stat {
+			padding: 9px 6px;
+			text-align: center;
+			min-width: 0;
+		}
+		.color-split-stat + .color-split-stat {
+			border-left: 1px solid rgba(255, 255, 255, 0.18);
+		}
+		.color-split-num {
+			font-size: 1.15rem;
+			font-weight: 800;
+			line-height: 1.2;
+			color: #ffffff;
+		}
+		.color-split-lbl {
+			font-size: 0.7rem;
+			color: rgba(255, 255, 255, 0.88);
+			margin-top: 1px;
+		}
+
+		@media (max-width: 575.98px) {
+			.dash-page-header {
+				padding: 10px;
+				gap: 8px;
+				margin-bottom: 8px;
+			}
+			.dash-page-title { font-size: 1.08rem; }
+			.dash-page-sub { font-size: 0.7rem; }
+			.dash-actions-wrap { width: 100%; }
+			.dash-action-btn { flex: 1 1 auto; padding: 6px 8px; font-size: 0.74rem; }
+			.dash-success-banner {
+				padding: 7px 10px;
+				margin-bottom: 8px;
+				font-size: 0.75rem;
+			}
+			.color-kpi-card {
+				min-height: 112px;
+				padding: 11px 10px 6px;
+				border-radius: 9px;
+			}
+			.color-kpi-value { font-size: 1.2rem; }
+			.color-kpi-label { font-size: 0.69rem; margin-top: 2px; }
+			.color-kpi-icon { width: 28px; height: 28px; border-radius: 7px; }
+			.color-kpi-icon svg { width: 14px !important; height: 14px !important; }
+			.color-kpi-wave { height: 28px; margin-top: 4px; }
+			.color-split-card { border-radius: 9px; }
+			.color-split-top { padding: 11px 8px 7px; gap: 3px; }
+			.color-split-top svg { width: 22px !important; height: 22px !important; }
+			.color-split-tag { font-size: 0.62rem; }
+			.color-split-stat { padding: 7px 4px; }
+			.color-split-num { font-size: 0.98rem; }
+			.color-split-lbl { font-size: 0.64rem; }
 		}
 	</style>
 </head>
@@ -756,69 +1031,184 @@ if ($hour < 12) {
 		<div class="main">
 			<?php include_once "includes/top-navbar.php"; ?>
 
-			<main class="content p-3 p-md-4">
+			<main class="content p-2 p-md-3">
 				<div class="container-fluid p-0">
 
-					<!-- Welcome & Operations Banner -->
-					<div class="welcome-banner">
-						<div class="row align-items-center gy-3">
-							<div class="col-lg-7 col-md-12">
-								<div class="d-flex align-items-center gap-2 mb-1">
-									<span class="badge bg-white text-primary fw-bold px-2 py-1" style="font-size: 0.75rem;">PRINTMONT STORE</span>
-									<span class="text-white-50" style="font-size: 0.8rem;">• <?php echo date('l, d F Y'); ?></span>
-								</div>
-								<h1 class="welcome-title"><?php echo $greeting; ?>, <?php echo $admin_name; ?>!</h1>
-								<p class="welcome-subtitle">Track paid sales, orders to process, product availability and customer activity.</p>
-							</div>
-							<div class="col-lg-5 col-md-12 text-lg-end text-start">
-								<div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-									<a href="product.php" class="quick-btn">
-										<i data-feather="plus-circle" style="width: 16px; height: 16px;"></i> Add Product
-									</a>
-									<a href="orders.php" class="quick-btn">
-										<i data-feather="shopping-bag" style="width: 16px; height: 16px;"></i> All Orders
-									</a>
-									<a href="http://localhost:5174/" target="_blank" rel="noopener" class="quick-btn">
-										<i data-feather="external-link" style="width: 16px; height: 16px;"></i> View Store
-									</a>
-								</div>
-							</div>
+					<!-- Clean Page Header Bar -->
+					<div class="dash-page-header">
+						<div>
+							<h1 class="dash-page-title">Dashboard</h1>
+							<p class="dash-page-sub"><?php echo $greeting; ?>, <?php echo $admin_name; ?> · <?php echo date('l, d F Y'); ?></p>
+						</div>
+						<div class="dash-actions-wrap">
+							<a href="product.php" class="dash-action-btn primary">
+								<i data-feather="plus-circle" style="width: 15px; height: 15px;"></i> Add Product
+							</a>
+							<a href="orders.php" class="dash-action-btn outline">
+								<i data-feather="shopping-bag" style="width: 15px; height: 15px;"></i> All Orders
+							</a>
+							<a href="http://localhost:5173/" target="_blank" rel="noopener" class="dash-action-btn outline">
+								<i data-feather="external-link" style="width: 15px; height: 15px;"></i> View Store
+							</a>
 						</div>
 					</div>
 
-					<!-- Store performance KPIs -->
-					<div class="row g-3 mb-4 dashboard-kpis">
-						<div class="col-6 col-md-4 col-xl-2"><div class="dashboard-card stat-widget h-100">
-							<div class="d-flex justify-content-between align-items-start mb-2"><span class="stat-title">Paid this month</span><div class="stat-icon-wrapper primary"><i data-feather="credit-card"></i></div></div>
-							<div class="stat-value text-primary">₹<?php echo number_format($paid_revenue_this_month, 0); ?></div><div class="stat-caption">Collected revenue</div>
-						</div></div>
-						<div class="col-6 col-md-4 col-xl-2"><div class="dashboard-card stat-widget h-100">
-							<div class="d-flex justify-content-between align-items-start mb-2"><span class="stat-title">Orders this month</span><div class="stat-icon-wrapper info"><i data-feather="shopping-bag"></i></div></div>
-							<div class="stat-value"><?php echo number_format($orders_this_month); ?></div><div class="stat-caption">All order statuses</div>
-						</div></div>
-						<div class="col-6 col-md-4 col-xl-2"><a class="dashboard-card stat-widget h-100 d-block text-decoration-none" href="orders.php">
-							<div class="d-flex justify-content-between align-items-start mb-2"><span class="stat-title">Needs attention</span><div class="stat-icon-wrapper warning"><i data-feather="clock"></i></div></div>
-							<div class="stat-value"><?php echo number_format($orders_need_attention); ?></div><div class="stat-caption">Pending + in production <span class="ms-1 text-primary">Review →</span></div>
-						</a></div>
-						<div class="col-6 col-md-4 col-xl-2"><a class="dashboard-card stat-widget h-100 d-block text-decoration-none" href="view-products.php">
-							<div class="d-flex justify-content-between align-items-start mb-2"><span class="stat-title">Active products</span><div class="stat-icon-wrapper purple"><i data-feather="package"></i></div></div>
-							<div class="stat-value"><?php echo number_format($active_products); ?></div><div class="stat-caption">Live in your catalog <span class="ms-1 text-primary">Manage →</span></div>
-						</a></div>
-						<div class="col-6 col-md-4 col-xl-2"><a class="dashboard-card stat-widget h-100 d-block text-decoration-none" href="view-products.php">
-							<div class="d-flex justify-content-between align-items-start mb-2"><span class="stat-title">Low stock</span><div class="stat-icon-wrapper accent"><i data-feather="alert-triangle"></i></div></div>
-							<div class="stat-value"><?php echo number_format($low_stock_count); ?></div><div class="stat-caption">Active products • 20 or fewer</div>
-						</a></div>
-						<div class="col-6 col-md-4 col-xl-2"><a class="dashboard-card stat-widget h-100 d-block text-decoration-none" href="customers.php">
-							<div class="d-flex justify-content-between align-items-start mb-2"><span class="stat-title">Customers</span><div class="stat-icon-wrapper success"><i data-feather="users"></i></div></div>
-							<div class="stat-value"><?php echo number_format($total_users); ?></div><div class="stat-caption"><?php echo number_format($active_users); ?> active accounts</div>
-						</a></div>
+					<!-- Soft Green Live Summary Banner (Reference Style) -->
+					<div class="dash-success-banner alert alert-dismissible fade show border-success-subtle" role="alert">
+						<div class="d-flex align-items-center flex-wrap gap-1">
+							<span class="dash-success-pill">Live</span>
+							<span>Store summary: <strong>₹<?php echo number_format($paid_revenue_this_month, 0); ?></strong> paid revenue this month, <strong><?php echo number_format($orders_need_attention); ?></strong> orders need attention, and <strong><?php echo number_format($active_products); ?></strong> active products.</span>
+						</div>
+						<button type="button" class="dash-banner-close" data-bs-dismiss="alert" aria-label="Close">&times;</button>
+					</div>
+
+					<!-- Row 1: 4 Vibrant Sparkline KPI Cards -->
+					<div class="row g-2 g-md-3 mb-2 mb-md-3">
+						<div class="col-6 col-xl-3">
+							<a href="sales-report.php" class="color-kpi-card is-cyan">
+								<div class="color-kpi-top">
+									<div>
+										<div class="color-kpi-value">₹<?php echo number_format($paid_revenue_this_month, 0); ?></div>
+										<div class="color-kpi-label">Paid Revenue (This Month)</div>
+									</div>
+									<span class="color-kpi-icon"><i data-feather="credit-card"></i></span>
+								</div>
+								<svg class="color-kpi-wave" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
+									<path d="M0 36 C 28 52, 48 12, 78 24 S 118 52, 148 34 S 190 54, 214 36 S 232 22, 240 16" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2.2" stroke-linecap="round"/>
+								</svg>
+							</a>
+						</div>
+
+						<div class="col-6 col-xl-3">
+							<a href="orders.php" class="color-kpi-card is-coral">
+								<div class="color-kpi-top">
+									<div>
+										<div class="color-kpi-value"><?php echo number_format($orders_this_month); ?></div>
+										<div class="color-kpi-label">Orders This Month</div>
+									</div>
+									<span class="color-kpi-icon"><i data-feather="shopping-bag"></i></span>
+								</div>
+								<svg class="color-kpi-wave" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
+									<path d="M0 44 C 24 22, 46 46, 70 28 S 106 6, 130 44 S 162 4, 186 42 S 214 36, 240 20" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2.2" stroke-linecap="round"/>
+								</svg>
+							</a>
+						</div>
+
+						<div class="col-6 col-xl-3">
+							<a href="orders.php" class="color-kpi-card is-amber">
+								<div class="color-kpi-top">
+									<div>
+										<div class="color-kpi-value"><?php echo number_format($orders_need_attention); ?></div>
+										<div class="color-kpi-label">Orders Need Attention</div>
+									</div>
+									<span class="color-kpi-icon"><i data-feather="clock"></i></span>
+								</div>
+								<svg class="color-kpi-wave" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
+									<path d="M0 24 C 30 56, 56 44, 80 20 S 118 52, 146 18 S 184 50, 212 36 S 230 30, 240 22" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="2.2" stroke-linecap="round"/>
+								</svg>
+							</a>
+						</div>
+
+						<div class="col-6 col-xl-3">
+							<a href="customers.php" class="color-kpi-card is-green">
+								<div class="color-kpi-top">
+									<div>
+										<div class="color-kpi-value"><?php echo number_format($total_users); ?></div>
+										<div class="color-kpi-label">Customers · <?php echo number_format($active_users); ?> active</div>
+									</div>
+									<span class="color-kpi-icon"><i data-feather="users"></i></span>
+								</div>
+								<svg class="color-kpi-wave" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
+									<path d="M0 44 C 32 34, 62 12, 92 22 S 130 38, 152 16 S 184 44, 214 38 S 232 24, 240 14" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="2.2" stroke-linecap="round"/>
+								</svg>
+							</a>
+						</div>
+					</div>
+
+					<!-- Row 2: 4 Vibrant Split Metric Cards (Orders / Catalog / Store / Status) -->
+					<div class="row g-2 g-md-3 mb-2 mb-md-3">
+						<div class="col-6 col-xl-3">
+							<a href="orders.php" class="color-split-card is-indigo">
+								<div class="color-split-top">
+									<i data-feather="shopping-cart"></i>
+									<span class="color-split-tag">Fulfillment</span>
+								</div>
+								<div class="color-split-bottom">
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($delivered_orders); ?></div>
+										<div class="color-split-lbl">Delivered</div>
+									</div>
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($processing_orders); ?></div>
+										<div class="color-split-lbl">Processing</div>
+									</div>
+								</div>
+							</a>
+						</div>
+
+						<div class="col-6 col-xl-3">
+							<a href="view-products.php" class="color-split-card is-dark">
+								<div class="color-split-top">
+									<i data-feather="package"></i>
+									<span class="color-split-tag">Products</span>
+								</div>
+								<div class="color-split-bottom">
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($active_products); ?></div>
+										<div class="color-split-lbl">Active</div>
+									</div>
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($low_stock_count); ?></div>
+										<div class="color-split-lbl">Low Stock</div>
+									</div>
+								</div>
+							</a>
+						</div>
+
+						<div class="col-6 col-xl-3">
+							<a href="view-categories.php" class="color-split-card is-ocean">
+								<div class="color-split-top">
+									<i data-feather="layers"></i>
+									<span class="color-split-tag">Catalog</span>
+								</div>
+								<div class="color-split-bottom">
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($total_categories); ?></div>
+										<div class="color-split-lbl">Categories</div>
+									</div>
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($total_products); ?></div>
+										<div class="color-split-lbl">Total Items</div>
+									</div>
+								</div>
+							</a>
+						</div>
+
+						<div class="col-6 col-xl-3">
+							<a href="orders.php" class="color-split-card is-rose">
+								<div class="color-split-top">
+									<i data-feather="activity"></i>
+									<span class="color-split-tag">Order Alerts</span>
+								</div>
+								<div class="color-split-bottom">
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($pending_orders); ?></div>
+										<div class="color-split-lbl">Pending</div>
+									</div>
+									<div class="color-split-stat">
+										<div class="color-split-num"><?php echo number_format($cancelled_orders); ?></div>
+										<div class="color-split-lbl">Cancelled</div>
+									</div>
+								</div>
+							</a>
+						</div>
 					</div>
 
 					<!-- Visual Analytics Section (Charts) -->
-					<div class="row g-3 mb-4">
+					<div class="row g-2 g-md-3 mb-2 mb-md-3">
 						<!-- Revenue & Sales Trend Chart -->
 						<div class="col-12 col-xl-8">
-							<div class="dashboard-card h-100 p-3 p-md-4">
+							<div class="dashboard-card h-100 p-2 p-sm-3">
 								<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
 									<div>
 										<h5 class="fw-bold mb-1 text-dark" style="font-size: 1.1rem;">Paid revenue</h5>
@@ -838,7 +1228,7 @@ if ($hour < 12) {
 
 						<!-- Order Status Breakdown Doughnut Chart -->
 						<div class="col-12 col-xl-4">
-							<div class="dashboard-card h-100 p-3 p-md-4">
+							<div class="dashboard-card h-100 p-2 p-sm-3">
 								<div class="d-flex justify-content-between align-items-center mb-3">
 									<div>
 										<h5 class="fw-bold mb-1 text-dark" style="font-size: 1.1rem;">Order Fulfillment</h5>
@@ -879,10 +1269,10 @@ if ($hour < 12) {
 					</div>
 
 					<!-- Top Categories & Fast Action Hub Row -->
-					<div class="row g-3 mb-4">
+					<div class="row g-2 g-md-3 mb-2 mb-md-3">
 						<!-- Category Distribution Bar Chart -->
 						<div class="col-12 col-lg-6">
-							<div class="dashboard-card h-100 p-3 p-md-4">
+							<div class="dashboard-card h-100 p-2 p-sm-3">
 								<div class="d-flex justify-content-between align-items-center mb-3">
 									<div>
 										<h5 class="fw-bold mb-1 text-dark" style="font-size: 1.1rem;">Catalog by category</h5>
@@ -898,7 +1288,7 @@ if ($hour < 12) {
 
 						<!-- Quick Operations Management Hub -->
 						<div class="col-12 col-lg-6">
-							<div class="dashboard-card h-100 p-3 p-md-4">
+							<div class="dashboard-card h-100 p-2 p-sm-3">
 								<div class="d-flex justify-content-between align-items-center mb-3">
 									<div>
 										<h5 class="fw-bold mb-1 text-dark" style="font-size: 1.1rem;">Operations & Quick Actions</h5>
@@ -978,11 +1368,11 @@ if ($hour < 12) {
 					</div>
 
 					<!-- Operational Tables Row (Recent Orders & Inventory Alerts) -->
-					<div class="row g-3">
+					<div class="row g-2 g-md-3">
 						<!-- Recent Orders Table -->
 						<div class="col-12 col-xl-8">
 							<div class="dashboard-card h-100">
-								<div class="d-flex justify-content-between align-items-center p-3 p-md-4 border-bottom">
+								<div class="d-flex justify-content-between align-items-center p-2 p-sm-3 border-bottom">
 									<div>
 										<h5 class="fw-bold mb-1 text-dark" style="font-size: 1.1rem;">Recent Orders</h5>
 										<p class="text-muted mb-0" style="font-size: 0.825rem;">Latest incoming customer purchases</p>
@@ -1060,7 +1450,7 @@ if ($hour < 12) {
 						<!-- Low Stock Inventory Alerts -->
 						<div class="col-12 col-xl-4">
 							<div class="dashboard-card h-100">
-								<div class="d-flex justify-content-between align-items-center p-3 p-md-4 border-bottom">
+								<div class="d-flex justify-content-between align-items-center p-2 p-sm-3 border-bottom">
 									<div>
 										<h5 class="fw-bold mb-1 text-dark" style="font-size: 1.1rem;">Low Stock Monitor</h5>
 										<p class="text-muted mb-0" style="font-size: 0.825rem;">Products requiring reorder attention</p>
@@ -1103,7 +1493,7 @@ if ($hour < 12) {
 								</div>
 								
 								<!-- Customer Roster Mini Section -->
-								<div class="border-top p-3 p-md-4">
+								<div class="border-top p-2 p-sm-3">
 									<div class="d-flex justify-content-between align-items-center mb-3">
 										<h6 class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">Recent Registered Customers</h6>
 										<span class="text-muted" style="font-size: 0.75rem;"><?php echo $total_users; ?> Total</span>

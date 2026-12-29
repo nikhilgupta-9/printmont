@@ -26,6 +26,9 @@ $data = [
     'desktop_bg_color'    => trim($_POST['desktop_bg_color'] ?? ($category['desktop_bg_color'] ?? '')),
     'desktop_home_order'  => (int)($_POST['desktop_home_order'] ?? ($category['desktop_home_order'] ?? 0)),
 ];
+if (empty($category['image']) && !empty($desktop_image)) {
+    $data['image'] = $desktop_image;
+}
 
 if ($catLevel === 1) {
     $data['desktop_home_tag'] = trim($_POST['desktop_home_tag'] ?? ($category['desktop_home_tag'] ?? ''));
