@@ -13,6 +13,7 @@ export { default as SmallHeightCarouselSlider } from "./banners/SmallHeightCarou
 export { default as SmallBannerCarousel } from "./banners/SmallBannerCarousel";
 export { default as BannerCategorySlider } from "./banners/BannerCategorySlider";
 export { default as CategorySlideRow } from "./categories/CategorySlideRow";
+export { default as CategoryHomeSection } from "./categories/CategoryHomeSection";
 
 
 

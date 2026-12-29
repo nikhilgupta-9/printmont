@@ -21,6 +21,7 @@ import {
   CarouselDesignRenderer,
   BannerCategorySlider,
   CategorySlideRow,
+  CategoryHomeSection,
   MultiRowProductCarousel,
   OneAndHalfCarousel,
   SmallBannerCarousel,
@@ -416,6 +417,11 @@ function renderSectionContent({
           badgeText={badge_text || "Priemium"}
         />
       );
+
+    case "category_home_section":
+      // Return null here (not inside the component) so an empty category leaves no blank wrapper.
+      if (!section.category_layout?.items?.length) return null;
+      return <CategoryHomeSection layout={section.category_layout} title={label} isMobile={isMobile} />;
 
     case "compact_grid":
     case "compact_category_grid": {
