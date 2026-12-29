@@ -480,7 +480,9 @@ class CategoryController
             $deskFormat = $catRow['desktop_home_format'] ?? '3_col';
             $colsPerRow = ($deskFormat === '3_col') ? 3 : 2;
             $isSlider   = 0;
-            $prodLimit  = ($deskDesign === 'home_design_1') ? 8 : (($deskDesign === 'home_design_3') ? 3 : 4);
+            // Items must fill every card in the row: boxes per card x number of cards (e.g. 4+4+4 = 12).
+            $boxesPerCard = ($deskDesign === 'home_design_3') ? 3 : 4;
+            $prodLimit  = ($deskDesign === 'home_design_1') ? 8 : $boxesPerCard * $colsPerRow;
         } else {
             $mobLayout  = $catRow['mobile_home_layout'] ?? 'vertical_stack';
             $colsPerRow = 2;
