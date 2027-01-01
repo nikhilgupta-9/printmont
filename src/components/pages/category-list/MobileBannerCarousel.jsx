@@ -239,7 +239,7 @@ const MobileBannerCarousel = ({ apiUrl, type = "single", height }) => {
         slidesOffsetBefore={12}
         slidesOffsetAfter={12}
         autoplay={{ delay: 3500, disableOnInteraction: false }}
-        loop={images.length > 1}
+        loop={images.length >= 3}
         className="mbc-swiper mbc-swiper--double"
       >
         {images.map((img, idx) => (
