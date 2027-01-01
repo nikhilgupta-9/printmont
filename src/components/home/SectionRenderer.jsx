@@ -446,7 +446,6 @@ function renderSectionContent({
           columns={columns_per_row || (isSeasonSale ? 3 : 2)}
           limit={product_limit || (isSeasonSale ? 9 : 4)}
           showViewAll={true}
-          showBottomViewAll={true}
           offerText={badge_text || ""}
           viewAllUrl={getViewAllUrl({
             viewAllUrl: section.view_all_url || (isSeasonSale && !section.category_slug ? "/products/special-offers" : undefined),
@@ -479,7 +478,6 @@ function renderSectionContent({
           columns={!isMobile ? Math.max(Number(columns_per_row) || 3, 3) : (columns_per_row || 3)}
           limit={product_limit || 6}
           showViewAll={Boolean(label)}
-          showBottomViewAll={Boolean(label)}
           viewAllUrl={getViewAllUrl({
             viewAllUrl: section.view_all_url,
             categorySlug: section.category_slug,

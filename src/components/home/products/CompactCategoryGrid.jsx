@@ -27,7 +27,6 @@ export default function CompactCategoryGrid({
   columns = 2,
   limit = 4,
   showViewAll = true,
-  showBottomViewAll = true,
   offerText,
   viewAllUrl
 }) {
@@ -228,17 +227,6 @@ export default function CompactCategoryGrid({
           </div>
         ))}
       </div>
-
-      {showBottomViewAll && (
-        <div className="p-0">
-          <Link
-            to={resolvedViewAllUrl}
-            className="pm-cat-grid-bottom-btn"
-          >
-            View All <MdKeyboardArrowRight size={17} />
-          </Link>
-        </div>
-      )}
     </div>
   );
 }

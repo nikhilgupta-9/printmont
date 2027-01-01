@@ -24,7 +24,6 @@ export default function CompactProductGrid({
   columns = 2,
   limit = 8,
   showViewAll = true,
-  showBottomViewAll = true,
   viewAllUrl
 }) {
 
@@ -107,19 +106,6 @@ export default function CompactProductGrid({
           </div>
         ))}
       </div>
-
-      {showBottomViewAll && (
-        <div className="p-1 mt-2">
-          <div className="d-flex w-100 justify-content-center align-items-center border bd rounded bg-light">
-            <Link
-              to={resolvedViewAllUrl}
-              className="w-100 py-2 text-center text-decoration-none text-dark fs-6 fw-semibold d-flex align-items-center justify-content-center"
-            >
-              View all <MdKeyboardArrowRight size={18} />
-            </Link>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -510,7 +510,6 @@ const MobHome = () => {
                 columns={2}
                 limit={4}
                 showViewAll={true}
-                showBottomViewAll={true}
                 offerText="Min. 30% off"
               />
             </LazySection>
@@ -537,7 +536,6 @@ const MobHome = () => {
                 columns={2}
                 limit={4}
                 showViewAll={true}
-                showBottomViewAll={true}
                 offerText="Min. 30% off"
               />
             </LazySection>
@@ -565,7 +563,6 @@ const MobHome = () => {
                 columns={2}
                 limit={4}
                 showViewAll={true}
-                showBottomViewAll={true}
                 offerText="Min. 30% off"
               />
             </LazySection>
@@ -588,7 +585,6 @@ const MobHome = () => {
                 columns={2}
                 limit={4}
                 showViewAll={true}
-                showBottomViewAll={true}
                 offerText="Min. 30% off"
               />
             </LazySection>
@@ -611,7 +607,6 @@ const MobHome = () => {
                 columns={2}
                 limit={4}
                 showViewAll={true}
-                showBottomViewAll={true}
                 offerText="Min. 30% off"
               />
             </LazySection>
