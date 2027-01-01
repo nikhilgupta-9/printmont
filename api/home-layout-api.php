@@ -27,14 +27,14 @@ if ($method === 'GET') {
         $db = new Database();
         if (empty($q)) {
             $products = $db->fetchAll(
-                "SELECT id, name, sku, regular_price, offer_price, price, thumbnail_image 
+                "SELECT id, name, sku, product_slug, regular_price, offer_price, price, thumbnail_image 
                  FROM products WHERE status = 'active' ORDER BY id DESC LIMIT 15"
             );
         } else {
             $like = "%{$q}%";
             $isNum = is_numeric($q) ? (int)$q : 0;
             $products = $db->fetchAll(
-                "SELECT id, name, sku, regular_price, offer_price, price, thumbnail_image 
+                "SELECT id, name, sku, product_slug, regular_price, offer_price, price, thumbnail_image 
                  FROM products 
                  WHERE status = 'active' AND (name LIKE ? OR sku LIKE ? OR id = ?) 
                  ORDER BY (name LIKE ?) DESC, id DESC LIMIT 20",
@@ -55,7 +55,7 @@ if ($method === 'GET') {
         $db = new Database();
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $products = $db->fetchAll(
-            "SELECT id, name, sku, regular_price, offer_price, price, thumbnail_image 
+            "SELECT id, name, sku, product_slug, regular_price, offer_price, price, thumbnail_image 
              FROM products WHERE id IN ($placeholders) 
              ORDER BY FIELD(id, " . implode(',', $ids) . ")",
             $ids
@@ -155,11 +155,17 @@ if ($method === 'GET') {
     // Helper to resolve page visibility across target_page & other_pages_display
     $buildPageCondition = function(string $reqPage, string $tablePrefix = '') {
         $p = $tablePrefix ? "{$tablePrefix}." : '';
-        if (empty($reqPage) || $reqPage === 'all') {
+        $safePage = strtolower(trim($reqPage));
+        if (empty($safePage) || $safePage === 'all') {
             return '1=1';
         }
-        if ($reqPage === 'home' || $reqPage === 'home_page') {
+        if ($safePage === 'home' || $safePage === 'home_page') {
             return "({$p}target_page = 'home' OR {$p}target_page = 'both' OR {$p}target_page IS NULL OR {$p}target_page = '' OR {$p}page_target = 'home_page' OR {$p}page_target = 'both')";
+        }
+        // Strict allowlist sanitization to prevent SQL injection
+        $safePage = preg_replace('/[^a-z0-9_-]/', '', $safePage);
+        if ($safePage === '') {
+            return '1=0';
         }
         $colMap = [
             'category'           => 'show_on_category',
@@ -174,11 +180,11 @@ if ($method === 'GET') {
             'user_dashboard'     => 'show_on_user_dashboard',
             'dashboard'          => 'show_on_user_dashboard',
         ];
-        $col = $colMap[$reqPage] ?? '';
+        $col = $colMap[$safePage] ?? '';
         if ($col) {
-            return "({$p}target_page = '{$reqPage}' OR {$p}target_page = 'both' OR {$p}{$col} = 'yes' OR {$p}other_pages_display LIKE '%{$reqPage}%')";
+            return "({$p}target_page = '{$safePage}' OR {$p}target_page = 'both' OR {$p}{$col} = 'yes' OR {$p}other_pages_display LIKE '%{$safePage}%')";
         }
-        return "({$p}target_page = '{$reqPage}' OR {$p}target_page = 'both' OR {$p}other_pages_display LIKE '%{$reqPage}%')";
+        return "({$p}target_page = '{$safePage}' OR {$p}target_page = 'both' OR {$p}other_pages_display LIKE '%{$safePage}%')";
     };
 
     if ($action === 'get_carousels') {
@@ -438,6 +444,25 @@ if ($method === 'GET') {
             $ids
         );
         echo json_encode(['success' => true, 'data' => $reviews]);
+        exit;
+    }
+
+    if ($action === 'get_category_config') {
+        $catId = (int)($_GET['category_id'] ?? 0);
+        if ($catId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'Invalid category_id']);
+            exit;
+        }
+        $db = new Database();
+        $cat = $db->fetch(
+            "SELECT id, name, slug, level, image, desktop_home_show, desktop_home_design, desktop_home_format,
+                    desktop_home_order, desktop_home_tag, desktop_bg_color, desktop_bg_image, desktop_image,
+                    mobile_home_show, mobile_home_design, mobile_home_format, mobile_home_layout,
+                    mobile_home_order, mobile_bg_color, mobile_bg_image, mobile_image
+             FROM categories WHERE id = ? LIMIT 1",
+            [$catId]
+        );
+        echo json_encode($cat ? ['success' => true, 'data' => $cat] : ['success' => false, 'error' => 'Category not found']);
         exit;
     }
 
@@ -797,6 +822,61 @@ if ($method === 'GET') {
             $section['banners'] = [];
         }
 
+        // Enrich category_mosaic, featured_grid, compact_grid & compact_category_grid with live DB items & bg_color
+        if (in_array($section['section_type'], ['category_mosaic', 'featured_grid', 'compact_grid', 'compact_category_grid'], true)) {
+            $bgRaw = trim((string)($section['background_image_url'] ?? ''));
+            if ($bgRaw !== '' && (str_starts_with($bgRaw, '#') || str_starts_with(strtolower($bgRaw), 'rgb'))) {
+                $section['bg_color'] = $bgRaw;
+            }
+            $isMob = ($target === 'mobile');
+            $subIdsList = array_values(array_filter(array_map('intval', explode(',', (string)($section['sub_category_ids'] ?? '')))));
+            $parentCatId = (int)explode(',', (string)($section['category_ids'] ?? ''))[0];
+            $catItems = [];
+            if (!empty($subIdsList)) {
+                $ph = implode(',', array_fill(0, count($subIdsList), '?'));
+                $catItems = $db->fetchAll(
+                    "SELECT id, name, slug, image, desktop_image, mobile_image, desktop_home_tag AS tag, level, parent_id
+                     FROM categories WHERE id IN ($ph) AND status = 'active'
+                     ORDER BY FIELD(id, " . implode(',', $subIdsList) . ")",
+                    $subIdsList
+                );
+            } elseif ($parentCatId > 0) {
+                $catItems = $db->fetchAll(
+                    "SELECT id, name, slug, image, desktop_image, mobile_image, desktop_home_tag AS tag, level, parent_id
+                     FROM categories WHERE parent_id = ? AND status = 'active'
+                     ORDER BY display_order ASC, id ASC LIMIT " . max(1, (int)($section['product_limit'] ?? 8)),
+                    [$parentCatId]
+                );
+            }
+            foreach ($catItems as &$ci) {
+                $pick = $isMob
+                    ? ($ci['mobile_image'] ?: ($ci['image'] ?: $ci['desktop_image']))
+                    : ($ci['desktop_image'] ?: ($ci['image'] ?: $ci['mobile_image']));
+                $ci['image_url'] = $pick ? (preg_match('/^https?:\/\//i', $pick) ? $pick : (BASE_URL . ltrim($pick, '/'))) : null;
+                $ci['url'] = '/category/' . $ci['slug'];
+                $ci['offer'] = $ci['tag'] ?: ($section['badge_text'] ?: 'Min. 30% off');
+            }
+            unset($ci);
+            $section['category_items'] = $catItems;
+            if ($parentCatId > 0) {
+                $catCfg = $db->fetch(
+                    "SELECT id, name, slug, level, image, desktop_home_design, desktop_home_format, desktop_home_tag,
+                            desktop_bg_color, desktop_bg_image, desktop_image,
+                            mobile_home_design, mobile_home_format, mobile_home_layout,
+                            mobile_bg_color, mobile_bg_image, mobile_image
+                     FROM categories WHERE id = ? LIMIT 1",
+                    [$parentCatId]
+                );
+                if ($catCfg) {
+                    $section['category_config'] = $catCfg;
+                    if (empty($section['bg_color'])) {
+                        $catBg = $isMob ? ($catCfg['mobile_bg_color'] ?? '') : ($catCfg['desktop_bg_color'] ?? '');
+                        if (!empty($catBg)) $section['bg_color'] = $catBg;
+                    }
+                }
+            }
+        }
+
         // Attach SEO-friendly category slug & view_all_url for sections referencing categories
         if (!empty($section['category_ids']) && empty($section['category_slug'])) {
             $primaryCatId = (int)explode(',', (string)$section['category_ids'])[0];
@@ -834,10 +914,11 @@ $action = $_GET['action'] ?? '';
 
 if ($action === 'reorder') {
     $input = json_decode(file_get_contents('php://input'), true);
-    $ids = $input['ids'] ?? [];
+    $rawIds = is_array($input['ids'] ?? null) ? $input['ids'] : [];
+    $ids = array_values(array_filter(array_map('intval', $rawIds), fn($v) => $v > 0));
     if (empty($ids)) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'No IDs provided for reordering.']);
+        echo json_encode(['success' => false, 'error' => 'No valid IDs provided for reordering.']);
         exit;
     }
     $res = $controller->reorderSections($ids);

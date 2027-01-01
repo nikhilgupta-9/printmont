@@ -3,6 +3,7 @@ header("Content-Type: application/json");
 require_once(__DIR__ . '/cors.php');
 
 require_once(__DIR__ . '/../config/database.php');
+require_once(__DIR__ . '/../config/product-filters-schema.php');
 require_once(__DIR__ . '/../controllers/ProductController.php');
 
 $database = new Database();
@@ -96,6 +97,9 @@ try {
         if ($product) {
             attachImages($database, $product);
             attachBreadcrumb($database, $product);
+            $singleList = [$product];
+            pfAttachFiltersToProducts($db, $singleList);
+            $product = $singleList[0];
             echo json_encode([
                 "success" => true,
                 "data"    => $product,
@@ -110,13 +114,22 @@ try {
     if ($status === 'deactive') {
         $products = $productController->getDeactiveProducts();
         foreach ($products as &$p) attachImages($database, $p);
+        unset($p);
+        pfAttachFiltersToProducts($db, $products);
         echo json_encode(["success" => true, "products" => $products]);
         exit;
     }
 
     $products = $productController->getAllProductsApi();
     foreach ($products as &$p) attachImages($database, $p);
-    echo json_encode(["success" => true, "products" => $products]);
+    unset($p);
+    pfAttachFiltersToProducts($db, $products);
+    $filterGroups = pfGetApiFilterGroups($db);
+    echo json_encode([
+        "success"  => true,
+        "products" => $products,
+        "filters"  => $filterGroups,
+    ]);
 
 } catch (Exception $e) {
     echo json_encode(["success" => false, "message" => $e->getMessage()]);

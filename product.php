@@ -11,10 +11,15 @@ require_once(__DIR__ . '/controllers/CategoryController.php');
 require_once(__DIR__ . '/controllers/ProductController.php');
 require_once(__DIR__ . '/config/customization-options-schema.php');
 require_once(__DIR__ . '/config/product-info-banners-schema.php');
+require_once(__DIR__ . '/config/product-filters-schema.php');
 
 $database = new Database();
 $db       = $database->getConnection();
 ensureProductInfoBannersTable($db);
+ensureProductFiltersSchema($db);
+$allFilterGroups = array_values(array_filter(pfGetAllFilterGroups($db, true), function ($g) {
+    return !empty($g['values']);
+}));
 
 $productController = new ProductController($db);
 $categoryCtrl      = new CategoryController($db);
@@ -57,7 +62,9 @@ $success_message = '';
 
 $assignedCatIds = [];
 $existingInfoBanners = [];
+$assignedFilterValueIds = [];
 if ($isEdit && !empty($editId)) {
+    $assignedFilterValueIds = pfGetProductFilterValueIds($db, $editId);
     $assignedRes = $db->query("SELECT category_id FROM product_categories WHERE product_id = " . (int)$editId);
     if ($assignedRes) {
         while ($ar = $assignedRes->fetch_assoc()) {
@@ -79,11 +86,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ? $productController->updateProduct($editId, $_POST, $_FILES)
         : $productController->addProduct($_POST, $_FILES);
     if ($result['success']) {
+        $savedProductId = $isEdit ? $editId : (int)($result['product_id'] ?? 0);
+        if ($savedProductId > 0) {
+            pfSaveProductFilters($db, $savedProductId, $_POST['filter_value_ids'] ?? []);
+        }
         $_SESSION['success_message'] = $isEdit ? 'Product updated successfully!' : 'Product added successfully!';
         header('Location: view-products.php');
         exit;
     } else {
         $error_message = $result['error'];
+        if (isset($_POST['filter_value_ids'])) {
+            $assignedFilterValueIds = array_values(array_unique(array_filter(array_map('intval', (array) $_POST['filter_value_ids']))));
+        }
         if ($isEdit) {
             $editProduct = $productController->getProductById($editId);
         }
@@ -235,8 +249,9 @@ function pmImgSrc($path) {
             color: #fff;
         }
 
-        /* ── Product Section Cards ── */
+        /* ── Product Section Cards (True Separate Tab View) ── */
         .product-section-card {
+            display: none;
             background: #ffffff;
             border: 1px solid #dee2e6;
             border-radius: 12px;
@@ -246,9 +261,77 @@ function pmImgSrc($path) {
             transition: border-color 0.2s, box-shadow 0.2s;
             overflow: hidden;
         }
+        .product-section-card.is-active-tab {
+            display: block;
+            animation: pmTabFadeIn 0.16s ease-out;
+        }
+        @keyframes pmTabFadeIn {
+            from { opacity: 0.4; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
         .product-section-card:hover {
             border-color: #b0c4de;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .pf-group-card-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 14px;
+            height: 100%;
+            transition: border-color 0.15s ease;
+        }
+        .pf-group-card-box:hover {
+            border-color: #b0c4de;
+        }
+        .pf-val-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+        .pf-val-row:hover {
+            background: #eef4fc;
+        }
+        .pf-filter-cb {
+            flex: 0 0 17px;
+            width: 17px !important;
+            height: 17px !important;
+            margin: 0 !important;
+            float: none !important;
+            position: static !important;
+            cursor: pointer;
+            accent-color: #0b53a1;
+            border: 1.5px solid #64748b !important;
+            border-radius: 3px;
+            background-color: #ffffff;
+            appearance: auto !important;
+            -webkit-appearance: checkbox !important;
+        }
+        .pf-val-label {
+            font-size: 13px;
+            color: #1e293b;
+            line-height: 1.3;
+        }
+        .pf-mini-link {
+            border: none;
+            background: transparent;
+            padding: 0;
+            font-size: 11px;
+            font-weight: 600;
+            color: #0b53a1;
+            cursor: pointer;
+        }
+        .pf-mini-link:hover {
+            text-decoration: underline;
+        }
+        .pf-mini-link.muted {
+            color: #64748b;
         }
         .product-section-header {
             display: flex;
@@ -491,10 +574,10 @@ function pmImgSrc($path) {
                     <div class="product-sticky-header">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                                    <i class="fa fa-layer-group me-1"></i> Single-Page Form
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" id="tabStepBadge">
+                                    <i class="fa fa-layer-group me-1"></i> Tab 1 of 13
                                 </span>
-                                <span class="text-muted small d-none d-md-inline">All 12 sections on one page. Jump to any section or save anytime.</span>
+                                <span class="text-muted small d-none d-md-inline">Click any tab to edit that section. All 13 tabs save together.</span>
                             </div>
                             <div class="d-flex align-items-center gap-2 ms-auto">
                                 <a href="view-products.php" class="btn btn-outline-secondary btn-sm">
@@ -509,27 +592,28 @@ function pmImgSrc($path) {
                             </div>
                         </div>
 
-                        <!-- Quick Jump Section Pills (Document 1-12 Architecture) -->
-                        <div class="section-quick-pills" id="quickPillsBar">
-                            <button type="button" class="quick-pill active" data-target="tab-1"><span class="pill-num">1</span> <i class="fa fa-circle-info"></i> General</button>
-                            <button type="button" class="quick-pill" data-target="tab-2"><span class="pill-num">2</span> <i class="fa fa-sliders"></i> Product Attributes</button>
-                            <button type="button" class="quick-pill" data-target="tab-3"><span class="pill-num">3</span> <i class="fa fa-list-check"></i> Features</button>
-                            <button type="button" class="quick-pill" data-target="tab-4"><span class="pill-num">4</span> <i class="fa fa-sitemap"></i> Links</button>
-                            <button type="button" class="quick-pill" data-target="tab-5"><span class="pill-num">5</span> <i class="fa fa-images"></i> Media</button>
-                            <button type="button" class="quick-pill" data-target="tab-6"><span class="pill-num">6</span> <i class="fa fa-magnifying-glass-chart"></i> SEO</button>
-                            <button type="button" class="quick-pill" data-target="tab-7"><span class="pill-num">7</span> <i class="fa fa-toggle-on"></i> Status Show &amp; Hide</button>
-                            <button type="button" class="quick-pill" data-target="tab-8"><span class="pill-num">8</span> <i class="fa fa-wand-magic-sparkles"></i> Customize</button>
-                            <button type="button" class="quick-pill" data-target="tab-9"><span class="pill-num">9</span> <i class="fa fa-truck-fast"></i> Shipping</button>
-                            <button type="button" class="quick-pill" data-target="tab-10"><span class="pill-num">10</span> <i class="fa fa-rotate-left"></i> Cancellation</button>
-                            <button type="button" class="quick-pill" data-target="tab-11"><span class="pill-num">11</span> <i class="fa fa-money-bill-wave"></i> COD</button>
-                            <button type="button" class="quick-pill" data-target="tab-12"><span class="pill-num">12</span> <i class="fa fa-puzzle-piece"></i> Addons</button>
+                        <!-- Separate Section Tabs (1-13) -->
+                        <div class="section-quick-pills" id="quickPillsBar" role="tablist" aria-label="Product form sections">
+                            <button type="button" role="tab" aria-selected="true" aria-controls="tab-1" class="quick-pill active" data-target="tab-1"><span class="pill-num">1</span> <i class="fa fa-circle-info"></i> General</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-2" class="quick-pill" data-target="tab-2"><span class="pill-num">2</span> <i class="fa fa-sliders"></i> Product Attributes</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-3" class="quick-pill" data-target="tab-3"><span class="pill-num">3</span> <i class="fa fa-list-check"></i> Features</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-4" class="quick-pill" data-target="tab-4"><span class="pill-num">4</span> <i class="fa fa-sitemap"></i> Links</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-5" class="quick-pill" data-target="tab-5"><span class="pill-num">5</span> <i class="fa fa-images"></i> Media</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-6" class="quick-pill" data-target="tab-6"><span class="pill-num">6</span> <i class="fa fa-magnifying-glass-chart"></i> SEO</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-7" class="quick-pill" data-target="tab-7"><span class="pill-num">7</span> <i class="fa fa-toggle-on"></i> Status Show &amp; Hide</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-8" class="quick-pill" data-target="tab-8"><span class="pill-num">8</span> <i class="fa fa-wand-magic-sparkles"></i> Customize</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-9" class="quick-pill" data-target="tab-9"><span class="pill-num">9</span> <i class="fa fa-truck-fast"></i> Shipping</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-10" class="quick-pill" data-target="tab-10"><span class="pill-num">10</span> <i class="fa fa-rotate-left"></i> Cancellation</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-11" class="quick-pill" data-target="tab-11"><span class="pill-num">11</span> <i class="fa fa-money-bill-wave"></i> COD</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-12" class="quick-pill" data-target="tab-12"><span class="pill-num">12</span> <i class="fa fa-puzzle-piece"></i> Addons</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tab-13" class="quick-pill" data-target="tab-13"><span class="pill-num">13</span> <i class="fa fa-filter"></i> Filters <span class="badge bg-primary ms-1" id="pfPillCount" style="font-size:10px;"><?php echo count($assignedFilterValueIds); ?></span></button>
                         </div>
                     </div>
 
                     <!-- ══════════════════════════════════════════════
                          SECTION 1 – GENERAL INFO & PRICING
                     ══════════════════════════════════════════════ -->
-                    <div class="product-section-card" id="tab-1">
+                    <div class="product-section-card is-active-tab" id="tab-1" role="tabpanel">
                         <div class="product-section-header">
                             <h5 class="product-section-title">
                                 <span class="product-section-badge">1</span>
@@ -1736,15 +1820,233 @@ function pmImgSrc($path) {
                         </div>
                     </div>
 
+<!-- ══════════════════════════════════════════════
+                         SECTION 13 – PRODUCT FILTERS (Filter Master)
+                    ══════════════════════════════════════════════ -->
+                    <div class="product-section-card" id="tab-13" role="tabpanel">
+                        <div class="product-section-header">
+                            <h5 class="product-section-title">
+                                <span class="product-section-badge">13</span>
+                                <i class="fa fa-filter text-primary"></i> Product Filters
+                            </h5>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="pfTotalSelectedBadge"><?php echo count($assignedFilterValueIds); ?> selected</span>
+                                <a href="filter-master.php" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fa fa-gear me-1"></i> Manage Filter Master
+                                </a>
+                            </div>
+                        </div>
+                        <div class="product-section-body">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <p class="text-muted small mb-0">Tick all filter values that apply to this product. Saved atomically to <code>product_filter_map</code> and synced directly to the storefront API (<code>api/product-api.php</code>).</p>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <input type="search" id="pfSearchBox" class="form-control form-control-sm" style="width: 210px;" placeholder="Search filter or value...">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="pfSelectedOnlyBtn" aria-pressed="false">
+                                        <i class="fa fa-check-double me-1"></i> Selected Only
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="pfClearAllBtn">Clear All</button>
+                                </div>
+                            </div>
+
+                            <?php if (empty($allFilterGroups)): ?>
+                                <div class="alert alert-light border text-muted small mb-0">
+                                    No active filter groups found. <a href="filter-master.php" target="_blank">Open Filter Master</a> to add groups or seed dummy data.
+                                </div>
+                            <?php else: ?>
+                                <div class="alert alert-light border text-muted small text-center d-none mb-3" id="pfNoMatchesMsg">
+                                    No filter groups or values match your current search/filter.
+                                </div>
+                                <div class="row g-3" id="pfGroupsGrid">
+                                    <?php foreach ($allFilterGroups as $fg):
+                                        $fgSelectedCount = 0;
+                                        foreach ($fg['values'] as $fv) {
+                                            if (in_array((int)$fv['id'], $assignedFilterValueIds, true)) $fgSelectedCount++;
+                                        }
+                                        $isSingleGroup = (($fg['filter_type'] ?? 'multiple') === 'single');
+                                        $fgGroupNameNorm = strtolower($fg['filter_name'] . ' ' . $fg['filter_key']);
+                                    ?>
+                                        <div class="col-12 col-md-6 col-xl-4 pf-group-col"
+                                             data-group-id="<?php echo $fg['id']; ?>"
+                                             data-group-name="<?php echo htmlspecialchars($fgGroupNameNorm); ?>"
+                                             data-group-type="<?php echo $isSingleGroup ? 'single' : 'multiple'; ?>">
+                                            <div class="pf-group-card-box">
+                                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+                                                    <div class="d-flex align-items-center gap-1 flex-wrap min-w-0">
+                                                        <span class="fw-semibold text-dark small text-uppercase" style="letter-spacing:.3px;">
+                                                            <?php echo htmlspecialchars($fg['filter_name']); ?>
+                                                        </span>
+                                                        <?php if ($isSingleGroup): ?>
+                                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle" style="font-size:9.5px;">Single</span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <span class="badge bg-white text-primary border pf-grp-count flex-shrink-0" data-group-id="<?php echo $fg['id']; ?>">
+                                                        <?php echo $fgSelectedCount; ?> selected
+                                                    </span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                    <span class="text-muted" style="font-size:11px;"><?php echo count($fg['values']); ?> options</span>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <?php if (!$isSingleGroup): ?>
+                                                            <button type="button" class="pf-mini-link pf-grp-select-all" data-group-id="<?php echo $fg['id']; ?>">Select all</button>
+                                                        <?php endif; ?>
+                                                        <button type="button" class="pf-mini-link muted pf-grp-clear" data-group-id="<?php echo $fg['id']; ?>">Clear</button>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex flex-column gap-1" style="max-height: 220px; overflow-y: auto;">
+                                                    <?php foreach ($fg['values'] as $fv):
+                                                        $vid = (int)$fv['id'];
+                                                        $checked = in_array($vid, $assignedFilterValueIds, true);
+                                                        $swatch = (!empty($fv['value_data']) && preg_match('/^#[0-9a-fA-F]{3,6}$/', $fv['value_data'])) ? $fv['value_data'] : '';
+                                                    ?>
+                                                        <label class="pf-val-row" data-label="<?php echo htmlspecialchars(strtolower($fv['value_name'])); ?>">
+                                                            <input type="checkbox"
+                                                                   class="pf-filter-cb"
+                                                                   name="filter_value_ids[]"
+                                                                   value="<?php echo $vid; ?>"
+                                                                   data-group-id="<?php echo $fg['id']; ?>"
+                                                                   data-single="<?php echo $isSingleGroup ? '1' : '0'; ?>"
+                                                                   <?php echo $checked ? 'checked' : ''; ?>>
+                                                            <?php if ($swatch): ?>
+                                                                <span style="width:13px;height:13px;border-radius:50%;background:<?php echo htmlspecialchars($swatch); ?>;border:1px solid rgba(0,0,0,.22);display:inline-block;flex-shrink:0;"></span>
+                                                            <?php endif; ?>
+                                                            <span class="pf-val-label"><?php echo htmlspecialchars($fv['value_name']); ?></span>
+                                                        </label>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <script>
+                                (function () {
+                                    var selectedOnly = false;
+
+                                    function updateFilterCounts() {
+                                        var total = document.querySelectorAll('.pf-filter-cb:checked').length;
+                                        var pill = document.getElementById('pfPillCount');
+                                        var badge = document.getElementById('pfTotalSelectedBadge');
+                                        if (pill) pill.textContent = total;
+                                        if (badge) badge.textContent = total + ' selected';
+
+                                        var counts = {};
+                                        document.querySelectorAll('.pf-filter-cb:checked').forEach(function (cb) {
+                                            var gid = cb.getAttribute('data-group-id');
+                                            counts[gid] = (counts[gid] || 0) + 1;
+                                        });
+                                        document.querySelectorAll('.pf-grp-count').forEach(function (el) {
+                                            var gid = el.getAttribute('data-group-id');
+                                            el.textContent = (counts[gid] || 0) + ' selected';
+                                        });
+                                    }
+
+                                    function applyFilterSearchAndVisibility() {
+                                        var searchBox = document.getElementById('pfSearchBox');
+                                        var q = searchBox ? searchBox.value.trim().toLowerCase() : '';
+                                        var visibleGroups = 0;
+
+                                        document.querySelectorAll('#pfGroupsGrid .pf-group-col').forEach(function (col) {
+                                            var groupNameMatch = !q || (col.getAttribute('data-group-name') || '').includes(q);
+                                            var visibleRows = 0;
+
+                                            col.querySelectorAll('.pf-val-row').forEach(function (row) {
+                                                var cb = row.querySelector('.pf-filter-cb');
+                                                var lbl = row.getAttribute('data-label') || '';
+                                                var matchesText = groupNameMatch || lbl.includes(q);
+                                                var matchesSelected = !selectedOnly || (cb && cb.checked);
+                                                var show = matchesText && matchesSelected;
+                                                row.style.setProperty('display', show ? 'flex' : 'none', 'important');
+                                                if (show) visibleRows++;
+                                            });
+
+                                            col.style.display = visibleRows > 0 ? '' : 'none';
+                                            if (visibleRows > 0) visibleGroups++;
+                                        });
+
+                                        var emptyEl = document.getElementById('pfNoMatchesMsg');
+                                        if (emptyEl) emptyEl.classList.toggle('d-none', visibleGroups > 0);
+                                    }
+
+                                    document.querySelectorAll('.pf-filter-cb').forEach(function (cb) {
+                                        cb.addEventListener('change', function () {
+                                            if (this.checked && this.getAttribute('data-single') === '1') {
+                                                var gid = this.getAttribute('data-group-id');
+                                                document.querySelectorAll('.pf-filter-cb[data-group-id="' + gid + '"]').forEach(function (other) {
+                                                    if (other !== cb) other.checked = false;
+                                                });
+                                            }
+                                            updateFilterCounts();
+                                            if (selectedOnly) applyFilterSearchAndVisibility();
+                                        });
+                                    });
+
+                                    document.querySelectorAll('.pf-grp-select-all').forEach(function (btn) {
+                                        btn.addEventListener('click', function () {
+                                            var gid = this.getAttribute('data-group-id');
+                                            document.querySelectorAll('.pf-filter-cb[data-group-id="' + gid + '"]').forEach(function (cb) {
+                                                cb.checked = true;
+                                            });
+                                            updateFilterCounts();
+                                            applyFilterSearchAndVisibility();
+                                        });
+                                    });
+
+                                    document.querySelectorAll('.pf-grp-clear').forEach(function (btn) {
+                                        btn.addEventListener('click', function () {
+                                            var gid = this.getAttribute('data-group-id');
+                                            document.querySelectorAll('.pf-filter-cb[data-group-id="' + gid + '"]').forEach(function (cb) {
+                                                cb.checked = false;
+                                            });
+                                            updateFilterCounts();
+                                            applyFilterSearchAndVisibility();
+                                        });
+                                    });
+
+                                    var clearBtn = document.getElementById('pfClearAllBtn');
+                                    if (clearBtn) {
+                                        clearBtn.addEventListener('click', function () {
+                                            document.querySelectorAll('.pf-filter-cb:checked').forEach(function (cb) {
+                                                cb.checked = false;
+                                            });
+                                            updateFilterCounts();
+                                            applyFilterSearchAndVisibility();
+                                        });
+                                    }
+
+                                    var selBtn = document.getElementById('pfSelectedOnlyBtn');
+                                    if (selBtn) {
+                                        selBtn.addEventListener('click', function () {
+                                            selectedOnly = !selectedOnly;
+                                            this.classList.toggle('btn-primary', selectedOnly);
+                                            this.classList.toggle('btn-outline-primary', !selectedOnly);
+                                            this.setAttribute('aria-pressed', String(selectedOnly));
+                                            applyFilterSearchAndVisibility();
+                                        });
+                                    }
+
+                                    var searchBox = document.getElementById('pfSearchBox');
+                                    if (searchBox) {
+                                        searchBox.addEventListener('input', applyFilterSearchAndVisibility);
+                                    }
+
+                                    updateFilterCounts();
+                                })();
+                                </script>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
                     
 <!-- ── Sticky Bottom Action Bar ── -->
                     <div class="product-bottom-bar mb-4">
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
                             <a href="view-products.php" class="btn btn-outline-secondary">
-                                <i class="fa fa-arrow-left me-1"></i> Cancel &amp; Back
+                                <i class="fa fa-arrow-left me-1"></i> Cancel
                             </a>
-                            <button type="button" class="btn btn-light border text-muted d-none d-sm-inline-flex" onclick="window.scrollTo({top:0, behavior:'smooth'})">
-                                <i class="fa fa-arrow-up me-1"></i> Back to Top
+                            <button type="button" class="btn btn-outline-primary" id="prevTabBtn" onclick="goToTab(currentTab - 1)">
+                                <i class="fa fa-chevron-left me-1"></i> Prev Tab
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="nextTabBtn" onclick="goToTab(currentTab + 1)">
+                                Next Tab <i class="fa fa-chevron-right ms-1"></i>
                             </button>
                         </div>
                         <div class="d-flex align-items-center gap-2">
@@ -1777,20 +2079,52 @@ const EDIT_PRODUCT = <?php echo $isEdit ? json_encode($editProduct, JSON_HEX_TAG
 const PRODUCT_EDIT_ID = <?php echo $isEdit ? (int) $editId : 0; ?>;
 
 // ─── State & Addons ──────────────────────────────────────────────────────────
-const TOTAL_TABS    = 12;
+const TOTAL_TABS    = 13;
+let currentTab      = 1;
 const addonProducts = {};   // id → {id,name,sku,price,thumb}
 
-// ─── Smooth Section Navigation ────────────────────────────────────────────────
-function goToTab(n) {
-    n = parseInt(n);
+// ─── True Single-Tab Navigation (shows ONLY the selected tab's content) ─────
+function goToTab(n, options = {}) {
+    n = parseInt(n, 10);
     if (isNaN(n) || n < 1 || n > TOTAL_TABS) return;
 
-    const targetEl = document.getElementById('tab-' + n);
-    if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        document.querySelectorAll('.quick-pill').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-target') === 'tab-' + n);
-        });
+    const { updateHash = true, scrollTop = true } = options;
+    currentTab = n;
+
+    document.querySelectorAll('.product-section-card').forEach(card => {
+        const isActive = (card.id === 'tab-' + n);
+        card.classList.toggle('is-active-tab', isActive);
+    });
+
+    document.querySelectorAll('.quick-pill').forEach(btn => {
+        const isActive = (btn.getAttribute('data-target') === 'tab-' + n);
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (isActive && typeof btn.scrollIntoView === 'function') {
+            btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+    });
+
+    const stepBadge = document.getElementById('tabStepBadge');
+    if (stepBadge) {
+        stepBadge.innerHTML = '<i class="fa fa-layer-group me-1"></i> Tab ' + n + ' of ' + TOTAL_TABS;
+    }
+
+    const prevBtn = document.getElementById('prevTabBtn');
+    const nextBtn = document.getElementById('nextTabBtn');
+    if (prevBtn) prevBtn.disabled = (n <= 1);
+    if (nextBtn) nextBtn.disabled = (n >= TOTAL_TABS);
+
+    if (n === 11 && typeof populateSummary === 'function') {
+        populateSummary();
+    }
+
+    if (updateHash && window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '#tab-' + n);
+    }
+
+    if (scrollTop) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 }
 
@@ -1799,29 +2133,17 @@ document.querySelectorAll('.quick-pill').forEach(btn => {
     btn.addEventListener('click', function(e) {
         e.preventDefault();
         const targetId = this.getAttribute('data-target');
-        const n = parseInt(targetId.replace('tab-', ''));
+        const n = parseInt(targetId.replace('tab-', ''), 10);
         goToTab(n);
     });
 });
 
-// ScrollSpy via IntersectionObserver
-const sectionCards = document.querySelectorAll('.product-section-card');
-if ('IntersectionObserver' in window && sectionCards.length) {
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const id = entry.target.id;
-                document.querySelectorAll('.quick-pill').forEach(btn => {
-                    btn.classList.toggle('active', btn.getAttribute('data-target') === id);
-                });
-            }
-        });
-    }, {
-        rootMargin: '-80px 0px -55% 0px',
-        threshold: 0
-    });
-    sectionCards.forEach(card => observer.observe(card));
-}
+// Restore active tab from URL hash on page load (defaults to Tab 1)
+(function initActiveTabFromHash() {
+    const m = (window.location.hash || '').match(/^#tab-(\d+)$/);
+    const startTab = m ? Math.min(Math.max(parseInt(m[1], 10), 1), TOTAL_TABS) : 1;
+    goToTab(startTab, { updateHash: false, scrollTop: false });
+})();
 
 // Back to Top button
 const bttBtn = document.getElementById('backToTopBtn');
@@ -2737,9 +3059,13 @@ function initAddProductPage() {
 
             if (firstInvalid) {
                 e.preventDefault();
+                const parentCard = firstInvalid.closest('.product-section-card');
+                if (parentCard && parentCard.id && parentCard.id.startsWith('tab-')) {
+                    const tabNum = parseInt(parentCard.id.replace('tab-', ''), 10);
+                    goToTab(tabNum, { scrollTop: false });
+                }
                 firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 firstInvalid.focus();
-                const parentCard = firstInvalid.closest('.product-section-card');
                 const titleText = parentCard ? parentCard.querySelector('.product-section-title')?.textContent?.trim() : 'a required field';
                 alert('Please fill out all required fields before publishing.\nMissing field in: ' + titleText);
                 return false;

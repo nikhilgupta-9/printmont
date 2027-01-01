@@ -132,6 +132,42 @@ try {
             }
             break;
 
+        case 'new_arrivals':
+            $maxRows = $limit ? max(1, min(100, $limit)) : 20;
+            $rawNew = $database->fetchAll(
+                "SELECT id, name, price, regular_price, offer_price, discount_price, thumbnail_image, product_slug, category_id, sku, status, created_at
+                 FROM products
+                 WHERE status = 'active'
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT {$maxRows}"
+            );
+            $formattedNew = [];
+            foreach ($rawNew as $p) {
+                $reg = (float)($p['regular_price'] ?: $p['price']);
+                $sale = (float)($p['offer_price'] ?: ($p['discount_price'] ?: $p['price']));
+                $formattedNew[] = [
+                    'id' => (int)$p['id'],
+                    'title' => $p['name'],
+                    'name' => $p['name'],
+                    'slug' => $p['product_slug'],
+                    'product_slug' => $p['product_slug'],
+                    'sku' => $p['sku'],
+                    'price' => $sale,
+                    'regular_price' => $reg,
+                    'selling_price' => $sale,
+                    'offer_price' => $sale,
+                    'image' => $p['thumbnail_image'],
+                    'thumbnail_image' => $p['thumbnail_image'],
+                    'created_at' => $p['created_at'],
+                ];
+            }
+            $response = [
+                'success' => true,
+                'data'    => $formattedNew,
+                'total'   => count($formattedNew)
+            ];
+            break;
+
         case 'recently_viewed':
             $response = $productController->getRecentlyViewedApi();
             if ($limit && isset($response['data']) && is_array($response['data'])) {

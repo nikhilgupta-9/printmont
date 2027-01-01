@@ -2,6 +2,12 @@
 session_start();
 require_once(__DIR__ . '/config/database.php');
 require_once(__DIR__ . '/controllers/HomeLayoutController.php');
+require_once(__DIR__ . '/includes/category-edit-helpers.php');
+
+$deskDesignsList = getCategoryHomeDesigns('desktop');
+$mobDesignsList  = getCategoryHomeDesigns('mobile');
+$deskFormatsList = getCategoryHomeFormats();
+$mobLayoutsList  = getMobileHomeLayouts();
 
 $isAdmin = isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
 if (!$isAdmin) {
@@ -768,7 +774,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                     <div class="input-group">
                                         <span class="input-group-text bg-light border-end-0 text-muted"><i class="fas fa-search"></i></span>
                                         <input type="text" id="sectionSearchInput" class="form-control border-start-0 bg-light"
-                                            placeholder="Search sections by name, key, action..." oninput="filterSections()">
+                                            placeholder="Search sections by name, key, action..." oninput="filterSections()" onsearch="filterSections()" onkeydown="if(event.key==='Escape'){clearSearch();}">
                                         <button class="btn btn-outline-secondary" type="button" onclick="clearSearch()" title="Clear search">
                                             <i class="fas fa-times"></i>
                                         </button>
@@ -863,6 +869,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     <input type="hidden" id="section-id" name="id">
                     <input type="hidden" id="section-page-target" name="page_target" value="desktop">
                     <input type="hidden" id="product-specific-ids" name="product_ids" value="">
+                    <input type="hidden" id="banners-submitted" name="banners_submitted" value="0">
 
                     <div class="modal-header bg-light border-bottom py-3">
                         <h5 class="modal-title fw-bold text-dark" id="modalTitle">
@@ -903,6 +910,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                     </optgroup>
                                     <optgroup label="📂 Categories &amp; Sub-Categories">
                                         <option value="compact_grid">Category &amp; Subcategories Grid (2x2 or 3x3 with Main Cat)</option>
+                                        <option value="category_home_section">Category Home Section (Synced with Edit Category)</option>
                                         <option value="category_slide_row">Category Circles Slide Strip</option>
                                         <option value="category_mosaic">Category Product Mosaic (Grouped/Flat)</option>
                                     </optgroup>
@@ -910,10 +918,12 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                         <option value="customer_reviews">Customer Reviews Carousel (Top Rated / Handpicked)</option>
                                     </optgroup>
                                     <optgroup label="🧩 Widgets &amp; Special Sections">
+                                        <option value="custom_carousel">Custom Carousel (Synced from Manage Carousels)</option>
                                         <option value="gift_finder">Gift Finder Widget</option>
                                         <option value="bulk_widget">Bulk Order Widget</option>
                                         <option value="brand_directory">Brand Directory Section</option>
                                         <option value="why_us">Why Us Section</option>
+                                        <option value="footer">Footer Section</option>
                                     </optgroup>
                                 </select>
                             </div>
@@ -1338,12 +1348,105 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 </div>
                             </div>
 
+                            <!-- Category Home Design, Format & Styling (Synced with Add/Edit Category) -->
+                            <div class="card border-primary border-opacity-25 bg-white shadow-sm p-3 mb-3" id="cat-design-sync-card">
+                                <input type="hidden" name="sync_category_config" id="sync-category-config" value="1">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                                    <div>
+                                        <span class="fw-bold text-dark">
+                                            <i class="fas fa-palette text-primary me-1"></i> Category Home Design, Format &amp; Background
+                                        </span>
+                                        <div class="small text-muted">Same options as Add/Edit Category — yahan save karne par category table bhi sync hota hai.</div>
+                                    </div>
+                                    <a href="#" target="_blank" id="cat-full-editor-link" class="btn btn-sm btn-outline-primary fw-semibold" style="display: none;">
+                                        <i class="fas fa-external-link-alt me-1"></i> Open Full Category Editor
+                                    </a>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold small">Home Design</label>
+                                        <select class="form-select form-select-sm fw-semibold" id="cat-home-design" name="cat_home_design">
+                                            <option value="">-- Default / None --</option>
+                                            <?php foreach ($deskDesignsList as $dKey => $dMeta): ?>
+                                                <option value="<?php echo htmlspecialchars($dKey); ?>">
+                                                    <?php echo htmlspecialchars($dMeta['label']); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <div class="form-text small" id="cat-design-hint">Select Design 1 (6-Card + Img), Design 2 (4-Card Quad), or Design 3 (Spotlight 1+2).</div>
+                                    </div>
+
+                                    <!-- Desktop Format Picker -->
+                                    <div class="col-md-4" id="cat-desktop-format-wrap">
+                                        <label class="form-label fw-semibold small">Desktop Row Format</label>
+                                        <select class="form-select form-select-sm fw-semibold" id="cat-desktop-format" name="cat_desktop_format">
+                                            <?php foreach ($deskFormatsList as $fKey => $fMeta): ?>
+                                                <option value="<?php echo htmlspecialchars($fKey); ?>">
+                                                    <?php echo htmlspecialchars($fMeta['label']); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <div class="form-text small">Large side image Left/Right or 3 Columns.</div>
+                                    </div>
+
+                                    <!-- Mobile Layout Picker -->
+                                    <div class="col-md-4" id="cat-mobile-layout-wrap" style="display: none;">
+                                        <label class="form-label fw-semibold small">Mobile Vertical Layout</label>
+                                        <select class="form-select form-select-sm fw-semibold" id="cat-mobile-layout" name="cat_mobile_layout">
+                                            <?php foreach ($mobLayoutsList as $lKey => $lMeta): ?>
+                                                <option value="<?php echo htmlspecialchars($lKey); ?>">
+                                                    <?php echo htmlspecialchars($lMeta['label']); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-2" id="cat-mobile-count-wrap" style="display: none;">
+                                        <label class="form-label fw-semibold small">Mobile Cards</label>
+                                        <select class="form-select form-select-sm fw-semibold" id="cat-mobile-format" name="cat_mobile_format">
+                                            <option value="4">4 Cards</option>
+                                            <option value="6">6 Cards</option>
+                                            <option value="8">8 Cards</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-4" id="cat-home-tag-wrap">
+                                        <label class="form-label fw-semibold small">Home Tag / Slogan</label>
+                                        <input type="text" class="form-control form-control-sm" id="cat-home-tag" name="cat_home_tag" placeholder="e.g. Trending Now / Min. 30% Off">
+                                        <div class="form-text small">Shown on desktop category section header.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Media Uploads: Side/Big Banner Image + Background Image -->
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small"><i class="fas fa-image text-primary me-1"></i>Side / Big Banner Image</label>
+                                        <div id="cat-side-img-preview" class="mb-2"></div>
+                                        <input type="file" class="form-control form-control-sm" id="cat-side-image-file" name="cat_side_image" accept="image/*">
+                                        <div class="form-check mt-1" id="cat-side-remove-wrap" style="display: none;">
+                                            <input class="form-check-input" type="checkbox" id="remove-cat-side-image" name="remove_cat_side_image" value="1">
+                                            <label class="form-check-label small text-danger" for="remove-cat-side-image">Remove current side image on save</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small"><i class="fas fa-fill-drip text-success me-1"></i>Section Background Image (Optional)</label>
+                                        <div id="cat-bg-img-preview" class="mb-2"></div>
+                                        <input type="file" class="form-control form-control-sm" id="cat-bg-image-file" name="cat_bg_image" accept="image/*">
+                                        <div class="form-check mt-1" id="cat-bg-remove-wrap" style="display: none;">
+                                            <input class="form-check-input" type="checkbox" id="remove-cat-bg-image" name="remove_cat_bg_image" value="1">
+                                            <label class="form-check-label small text-danger" for="remove-cat-bg-image">Remove current background image on save</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Background Styling -->
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Card Background Color Code / Preset</label>
                                     <div class="input-group mb-2">
-                                        <input type="text" class="form-control font-monospace" id="category-bg-color" name="background_image_url" placeholder="#00a8ec or image URL">
+                                        <input type="text" class="form-control font-monospace" id="category-bg-color" name="cat_bg_color" placeholder="#00a8ec or color code" oninput="syncCategoryColorPicker(this.value)">
                                         <input type="color" class="form-control form-control-color" id="category-color-picker" value="#00a8ec" title="Choose color" onchange="setCategoryBgColor(this.value)">
                                     </div>
                                     <div class="d-flex gap-1 flex-wrap align-items-center">
@@ -1352,9 +1455,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                         <button type="button" class="color-preset-btn" style="background:#4ba3b0;" onclick="setCategoryBgColor('#4ba3b0')" title="Teal"></button>
                                         <button type="button" class="color-preset-btn" style="background:#c3bfdb;" onclick="setCategoryBgColor('#c3bfdb')" title="Purple"></button>
                                         <button type="button" class="color-preset-btn" style="background:#668bbd;" onclick="setCategoryBgColor('#668bbd')" title="Slate"></button>
+                                        <button type="button" class="color-preset-btn" style="background:#f4b3eb;" onclick="setCategoryBgColor('#f4b3eb')" title="Pastel Pink"></button>
                                         <button type="button" class="color-preset-btn" style="background:#f59e0b;" onclick="setCategoryBgColor('#f59e0b')" title="Amber"></button>
                                         <button type="button" class="color-preset-btn" style="background:#10b981;" onclick="setCategoryBgColor('#10b981')" title="Green"></button>
-                                        <button type="button" class="color-preset-btn" style="background:#ffebee;" onclick="setCategoryBgColor('#ffebee')" title="Soft Pink"></button>
                                         <button type="button" class="color-preset-btn" style="background:#f8fafc;" onclick="setCategoryBgColor('#f8fafc')" title="Light Gray"></button>
                                     </div>
                                 </div>
@@ -1545,55 +1648,104 @@ $isMobileActive = ($activeTabParam === 'mobile');
             document.body.style.opacity = '1';
         });
 
+        // Escape HTML special characters to prevent broken attributes / XSS
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // Show toast notification
         function showToast(message, isSuccess = true) {
             const toastEl = document.getElementById('liveToast');
             const toastMessage = document.getElementById('toastMessage');
             toastEl.className = `toast align-items-center text-white ${isSuccess ? 'bg-success' : 'bg-danger'} border-0 shadow-lg`;
-            toastMessage.innerHTML = `<i class="fas ${isSuccess ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-2"></i> ${message}`;
-            const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+            toastMessage.innerHTML = `<i class="fas ${isSuccess ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-2"></i> ${escapeHtml(message)}`;
+            const toast = new bootstrap.Toast(toastEl, { delay: 3500 });
             toast.show();
         }
 
         // Live search and filter sections
         function filterSections() {
-            const query = (document.getElementById('sectionSearchInput').value || '').toLowerCase().trim();
-            const typeFilter = document.getElementById('typeFilterSelect').value;
-            const activeTab = document.querySelector('#layoutTabs .nav-link.active').id;
+            const searchInput = document.getElementById('sectionSearchInput');
+            const typeSelect = document.getElementById('typeFilterSelect');
+            const activeTabEl = document.querySelector('#layoutTabs .nav-link.active');
+            if (!activeTabEl) return;
+
+            const query = (searchInput?.value || '').toLowerCase().trim();
+            const typeFilter = typeSelect?.value || '';
+            const activeTab = activeTabEl.id;
             const listId = activeTab.includes('desktop') ? 'desktop-list' : 'mobile-list';
             const countId = activeTab.includes('desktop') ? 'desktop-count' : 'mobile-count';
+            const listEl = document.getElementById(listId);
+            if (!listEl) return;
 
-            const items = document.querySelectorAll(`#${listId} .sortable-item`);
+            const items = listEl.querySelectorAll('.sortable-item');
             let visibleCount = 0;
 
             items.forEach(item => {
-                const text = item.textContent.toLowerCase();
+                const text = (
+                    item.textContent + ' ' +
+                    (item.dataset.type || '') + ' ' +
+                    (item.dataset.key || '') + ' ' +
+                    (item.dataset.action || '')
+                ).toLowerCase();
                 const type = (item.dataset.type || '').toLowerCase();
+                const action = (item.dataset.action || '').toLowerCase();
 
-                let matchesQuery = query === '' || text.includes(query);
+                const matchesQuery = query === '' || text.includes(query);
                 let matchesType = true;
 
                 if (typeFilter === 'product') {
-                    matchesType = ['product_carousel', 'mobile_list', 'compact_product_grid', 'featured_grid'].includes(type);
+                    matchesType = ['product_carousel', 'mobile_list', 'compact_product_grid', 'featured_grid'].includes(type)
+                        || (type === 'custom_carousel' && !action.includes('category'));
                 } else if (typeFilter === 'banner') {
                     matchesType = ['banner', 'slider', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel'].includes(type);
                 } else if (typeFilter === 'category') {
-                    matchesType = ['compact_grid', 'compact_category_grid', 'category_mosaic', 'category_slide_row', 'category_strip'].includes(type);
+                    matchesType = ['compact_grid', 'compact_category_grid', 'category_home_section', 'category_mosaic', 'category_slide_row', 'category_strip'].includes(type)
+                        || (type === 'custom_carousel' && action.includes('category'));
                 } else if (typeFilter === 'reviews') {
                     matchesType = ['customer_reviews', 'reviews', 'customer_review_carousel'].includes(type);
                 } else if (typeFilter === 'widget') {
                     matchesType = ['gift_finder', 'bulk_widget', 'brand_directory', 'why_us', 'footer'].includes(type);
                 }
 
+                // IMPORTANT: .sortable-item uses Bootstrap .d-flex (display: flex !important),
+                // so inline style.display = 'none' is ignored — toggle d-none / d-flex classes instead.
                 if (matchesQuery && matchesType) {
-                    item.style.display = 'flex';
+                    item.classList.remove('d-none');
+                    item.classList.add('d-flex');
+                    item.style.display = '';
                     visibleCount++;
                 } else {
-                    item.style.display = 'none';
+                    item.classList.remove('d-flex');
+                    item.classList.add('d-none');
+                    item.style.display = '';
                 }
             });
 
-            document.getElementById(countId).textContent = visibleCount;
+            // Show helpful empty state when search/filter yields 0 results
+            let emptySearchEl = listEl.querySelector('.js-search-empty-state');
+            if (items.length > 0 && visibleCount === 0) {
+                if (!emptySearchEl) {
+                    emptySearchEl = document.createElement('div');
+                    emptySearchEl.className = 'js-search-empty-state text-center p-4 border rounded-3 bg-white text-muted';
+                    listEl.appendChild(emptySearchEl);
+                }
+                emptySearchEl.innerHTML = `<i class="fas fa-search fa-lg mb-2 text-secondary d-block"></i>
+                    <div class="fw-semibold text-dark">No sections found</div>
+                    <div class="small mb-2">No sections match <strong>${escapeHtml(query || typeFilter)}</strong>.</div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="clearSearch()"><i class="fas fa-times me-1"></i>Clear Search</button>`;
+                emptySearchEl.classList.remove('d-none');
+            } else if (emptySearchEl) {
+                emptySearchEl.classList.add('d-none');
+            }
+
+            const countEl = document.getElementById(countId);
+            if (countEl) countEl.textContent = visibleCount;
         }
 
         function clearSearch() {
@@ -1634,8 +1786,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
             });
         }
 
-        function toggleSection(id, checked) {
+        function toggleSection(id, checked, inputEl) {
             const status = checked ? 'active' : 'inactive';
+            const card = document.querySelector(`.sortable-item[data-id="${id}"]`);
             fetch('api/home-layout-api.php?action=toggle', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1645,11 +1798,26 @@ $isMobileActive = ($activeTabParam === 'mobile');
             .then(data => {
                 if (data.success) {
                     showToast(`Section is now ${status}`);
+                    if (card) {
+                        const existingBadge = card.querySelector('.inactive-status-badge');
+                        if (status === 'inactive' && !existingBadge) {
+                            const pill = card.querySelector('.type-pill');
+                            if (pill) {
+                                pill.insertAdjacentHTML('afterend', '<span class="badge bg-secondary text-white inactive-status-badge">Hidden / Inactive</span>');
+                            }
+                        } else if (status === 'active' && existingBadge) {
+                            existingBadge.remove();
+                        }
+                    }
                 } else {
+                    if (inputEl) inputEl.checked = !checked;
                     showToast(data.error || 'Failed to toggle status', false);
                 }
             })
-            .catch(err => showToast('Error toggling status', false));
+            .catch(() => {
+                if (inputEl) inputEl.checked = !checked;
+                showToast('Error toggling status', false);
+            });
         }
 
         function duplicateSection(id) {
@@ -1714,8 +1882,8 @@ $isMobileActive = ($activeTabParam === 'mobile');
 
         function handleTypeChange(type) {
             const isBannerOrSlider = ['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel'].includes(type);
-            const isProduct = ['product_carousel', 'compact_product_grid', 'mobile_list', 'featured_grid'].includes(type);
-            const isCategory = ['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic'].includes(type);
+            const isProduct = ['product_carousel', 'compact_product_grid', 'mobile_list'].includes(type);
+            const isCategory = ['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic', 'category_home_section', 'featured_grid'].includes(type);
             const isReview = ['customer_reviews', 'reviews', 'customer_review_carousel'].includes(type);
             const isWidget = ['gift_finder', 'bulk_widget', 'brand_directory', 'why_us', 'footer'].includes(type);
 
@@ -1749,22 +1917,32 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 setPanelInputsEnabled(widgetOpts, isWidget);
             }
 
-            const showFmtPicker = isProduct || ['slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel', 'banner_category_slider'].includes(type);
+            // Show the 4.5-7 Cards/Row visual format picker ONLY for product carousels.
+            // Banner sliders & static banner grids use the 1-4 columns selector so hero/3-col/4-col sliders aren't clobbered to 5.
+            const showFmtPicker = ['product_carousel', 'compact_product_grid'].includes(type);
             const fmtBox = document.getElementById('layout-format-box');
             if (fmtBox) {
                 fmtBox.style.display = showFmtPicker ? 'block' : 'none';
                 const fmtInput = document.getElementById('section-layout-format');
-                if (fmtInput) fmtInput.disabled = !showFmtPicker;
+                if (fmtInput) {
+                    fmtInput.disabled = !showFmtPicker;
+                    if (!showFmtPicker && isBannerOrSlider) fmtInput.value = '';
+                }
                 if (showFmtPicker) {
                     const targetDev = document.getElementById('section-page-target')?.value || 'desktop';
                     renderLayoutFormatPicker(targetDev, fmtInput?.value || '');
                 }
             }
 
-            // Hide legacy banner columns dropdown whenever visual format picker is shown (no duplicate control)
+            // Show legacy banner columns dropdown (1-4 columns) for all banner/slider sections
             const bannerColsRow = document.getElementById('banner-columns-row');
             if (bannerColsRow) {
-                bannerColsRow.style.display = (isBannerOrSlider && !showFmtPicker) ? '' : 'none';
+                bannerColsRow.style.display = isBannerOrSlider ? '' : 'none';
+            }
+
+            const bannersSubmittedEl = document.getElementById('banners-submitted');
+            if (bannersSubmittedEl && !isBannerOrSlider) {
+                bannersSubmittedEl.value = '0';
             }
 
             const addSlideBtn = document.getElementById('add-slide-btn');
@@ -1786,6 +1964,8 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     generateSlotsForBanner(cols);
                 }
             } else if (isCategory) {
+                const targetDev = document.getElementById('section-page-target')?.value || 'desktop';
+                toggleCategoryDeviceControls(targetDev);
                 const currentMainCat = document.getElementById('category-main-select')?.value;
                 if (currentMainCat) {
                     loadSubcategories(currentMainCat, document.getElementById('category-sub-ids')?.value || '');
@@ -1874,13 +2054,26 @@ $isMobileActive = ($activeTabParam === 'mobile');
         function generateSlotsForBanner(count) {
             const pageTarget = document.getElementById('section-page-target')?.value || 'desktop';
             const container = document.getElementById('slots-container');
+            const targetCount = Math.max(1, parseInt(count) || 1);
+
+            // Preserve any existing slot values/images when resizing column count
+            const existingCards = Array.from(container.querySelectorAll('.slot-card'));
+            const saved = existingCards.map(card => ({
+                title: card.querySelector('input[name^="banner_titles"]')?.value || '',
+                target_url: card.querySelector('input[name^="banner_targets"]')?.value || '',
+                image_url_desktop: card.querySelector('input[name^="existing_desktop"]')?.value || '',
+                image_url_mobile: card.querySelector('input[name^="existing_mobile"]')?.value || ''
+            }));
+
             container.innerHTML = '';
             slideIndexCounter = 0;
 
-            for (let i = 0; i < count; i++) {
-                appendSlotHTML(i, `Banner Image #${i + 1}`, false, false, {}, pageTarget);
+            for (let i = 0; i < targetCount; i++) {
+                appendSlotHTML(i, `Banner Image #${i + 1}`, false, false, saved[i] || {}, pageTarget);
             }
-            slideIndexCounter = count;
+            slideIndexCounter = targetCount;
+            const bs = document.getElementById('banners-submitted');
+            if (bs) bs.value = '1';
         }
 
         function generateSlotsForSlider(count) {
@@ -1893,17 +2086,23 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 appendSlotHTML(i, `Slide #${i + 1}`, false, true, {}, pageTarget);
             }
             slideIndexCounter = count;
+            const bs = document.getElementById('banners-submitted');
+            if (bs) bs.value = '1';
         }
 
         function addNewSlideSlot() {
             const pageTarget = document.getElementById('section-page-target')?.value || 'desktop';
             appendSlotHTML(slideIndexCounter, `Slide #${slideIndexCounter + 1}`, false, true, {}, pageTarget);
             slideIndexCounter++;
+            const bs = document.getElementById('banners-submitted');
+            if (bs) bs.value = '1';
         }
 
         function removeSlideSlot(elementId) {
             const slotEl = document.getElementById(elementId);
             if (slotEl) slotEl.remove();
+            const bs = document.getElementById('banners-submitted');
+            if (bs) bs.value = '1';
         }
 
         function appendSlotHTML(index, labelText, isRequired, isDeletable, banner = {}, pageTarget = 'desktop') {
@@ -1922,16 +2121,21 @@ $isMobileActive = ($activeTabParam === 'mobile');
             const existingDesktop = banner.image_url_desktop || banner.large || '';
             const existingMobile = banner.image_url_mobile || banner.small || '';
             const currentImg = (pageTarget === 'mobile') ? (existingMobile || existingDesktop) : (existingDesktop || existingMobile);
+            const safeDesk = escapeHtml(existingDesktop);
+            const safeMob = escapeHtml(existingMobile);
+            const safeCurrent = escapeHtml(currentImg);
+            const safeTitle = escapeHtml(banner.title || '');
+            const safeTarget = escapeHtml(banner.target_url || banner.target || '');
 
             const previewImg = currentImg 
-                ? `<img src="${currentImg}" class="preview-img-thumbnail ms-2" id="${elementId}-preview-img" alt="preview">` 
+                ? `<img src="${safeCurrent}" class="preview-img-thumbnail ms-2" id="${elementId}-preview-img" alt="preview">` 
                 : `<img src="" class="preview-img-thumbnail ms-2 d-none" id="${elementId}-preview-img" alt="preview">`;
 
             let imageUploadInputs = '';
             if (pageTarget === 'mobile') {
                 imageUploadInputs = `
-                    <input type="hidden" name="existing_mobile[${index}]" value="${existingMobile || existingDesktop}">
-                    <input type="hidden" name="existing_desktop[${index}]" value="${existingDesktop || existingMobile}">
+                    <input type="hidden" name="existing_mobile[${index}]" value="${safeMob || safeDesk}">
+                    <input type="hidden" name="existing_desktop[${index}]" value="${safeDesk || safeMob}">
                     <div class="col-12">
                         <label class="form-label small fw-semibold">
                             <i class="fas fa-mobile-alt text-primary me-1"></i> Upload Mobile Banner Image
@@ -1942,8 +2146,8 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 `;
             } else {
                 imageUploadInputs = `
-                    <input type="hidden" name="existing_desktop[${index}]" value="${existingDesktop}">
-                    <input type="hidden" name="existing_mobile[${index}]" value="${existingMobile}">
+                    <input type="hidden" name="existing_desktop[${index}]" value="${safeDesk}">
+                    <input type="hidden" name="existing_mobile[${index}]" value="${safeMob}">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">
                             <i class="fas fa-desktop text-primary me-1"></i> Upload Desktop Image
@@ -1965,7 +2169,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 <div class="slot-card shadow-sm border p-3 mb-2 rounded bg-light" id="${elementId}">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <div class="fw-bold text-dark d-flex align-items-center">
-                            ${labelText}
+                            ${escapeHtml(labelText)}
                             ${previewImg}
                         </div>
                         ${deleteBtnHtml}
@@ -1973,11 +2177,11 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     <div class="row g-2">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Title / Caption</label>
-                            <input type="text" class="form-control form-control-sm" name="banner_titles[${index}]" value="${banner.title || ''}" placeholder="Banner Title">
+                            <input type="text" class="form-control form-control-sm" name="banner_titles[${index}]" value="${safeTitle}" placeholder="Banner Title">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Target URL / Redirect Link</label>
-                            <input type="text" class="form-control form-control-sm" name="banner_targets[${index}]" value="${banner.target_url || banner.target || ''}" placeholder="e.g. /allproducts?category=gifts">
+                            <input type="text" class="form-control form-control-sm" name="banner_targets[${index}]" value="${safeTarget}" placeholder="e.g. /allproducts?category=gifts">
                         </div>
                     </div>
                     <div class="row g-2 mt-2">
@@ -2096,24 +2300,34 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 const item = document.createElement('div');
                 item.className = 'product-search-item';
                 
-                const thumb = p.thumbnail_image || 'img/icons/icon-48x48.png';
-                const price = p.offer_price || p.price || '0.00';
+                const thumb = escapeHtml(p.thumbnail_image || 'img/icons/icon-48x48.png');
+                const price = escapeHtml(p.offer_price || p.price || '0.00');
+                const name = escapeHtml(p.name || 'Unnamed Product');
+                const sku = escapeHtml(p.sku || 'N/A');
                 
                 item.innerHTML = `
                     <div class="d-flex align-items-center gap-2 min-w-0">
-                        <img src="${thumb}" class="prod-thumb-mini" alt="${p.name}">
+                        <img src="${thumb}" class="prod-thumb-mini" alt="${name}" onerror="this.src='img/icons/icon-48x48.png'">
                         <div class="min-w-0">
-                            <div class="fw-semibold text-dark text-truncate" style="max-width: 320px;">${p.name}</div>
-                            <div class="small text-muted">ID: #${p.id} | SKU: ${p.sku || 'N/A'} | ₹${price}</div>
+                            <div class="fw-semibold text-dark text-truncate" style="max-width: 320px;">${name}</div>
+                            <div class="small text-muted">ID: #${escapeHtml(p.id)} | SKU: ${sku} | ₹${price}</div>
                         </div>
                     </div>
-                    <div>
-                        ${isSelected ? 
-                            '<button type="button" class="btn btn-sm btn-success py-0 px-2" disabled><i class="fas fa-check"></i> Added</button>' : 
-                            `<button type="button" class="btn btn-sm btn-primary py-0 px-2" onclick='addProductToSelection(${JSON.stringify(p)})'><i class="fas fa-plus"></i> Add</button>`
-                        }
-                    </div>
+                    <div class="prod-pick-action"></div>
                 `;
+                const actionWrap = item.querySelector('.prod-pick-action');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                if (isSelected) {
+                    btn.className = 'btn btn-sm btn-success py-0 px-2';
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-check"></i> Added';
+                } else {
+                    btn.className = 'btn btn-sm btn-primary py-0 px-2';
+                    btn.innerHTML = '<i class="fas fa-plus"></i> Add';
+                    btn.addEventListener('click', () => addProductToSelection(p));
+                }
+                actionWrap.appendChild(btn);
                 resContainer.appendChild(item);
             });
         }
@@ -2170,8 +2384,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
             }
 
             selectedProducts.forEach((p, idx) => {
-                const thumb = p.thumbnail_image || p.image || 'img/icons/icon-48x48.png';
-                const price = p.offer_price || p.selling_price || p.price || '0.00';
+                const thumb = escapeHtml(p.thumbnail_image || p.image || 'img/icons/icon-48x48.png');
+                const price = escapeHtml(p.offer_price || p.selling_price || p.price || '0.00');
+                const name = escapeHtml(p.name || 'Unnamed Product');
                 const card = document.createElement('div');
                 card.className = 'selected-prod-item';
 
@@ -2180,10 +2395,10 @@ $isMobileActive = ($activeTabParam === 'mobile');
 
                 card.innerHTML = `
                     <span class="badge bg-primary position-absolute top-0 start-0 m-1" style="font-size: 0.65rem;">#${idx + 1}</span>
-                    <img src="${thumb}" class="prod-thumb" alt="${p.name}">
+                    <img src="${thumb}" class="prod-thumb" alt="${name}" onerror="this.src='img/icons/icon-48x48.png'">
                     <div class="prod-info">
-                        <div class="prod-name" title="${p.name}">${p.name}</div>
-                        <div class="prod-meta">ID: #${p.id} | ₹${price}</div>
+                        <div class="prod-name" title="${name}">${name}</div>
+                        <div class="prod-meta">ID: #${escapeHtml(p.id)} | ₹${price}</div>
                     </div>
                     <div class="prod-actions">
                         <div class="btn-group btn-group-sm">
@@ -2194,7 +2409,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 <i class="fas fa-chevron-right" style="font-size: 0.7rem;"></i>
                             </button>
                         </div>
-                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 mt-1" title="Remove" onclick="removeSelectedProduct(${p.id})">
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 mt-1" title="Remove" onclick="removeSelectedProduct(${parseInt(p.id, 10)})">
                             <i class="fas fa-times" style="font-size: 0.75rem;"></i>
                         </button>
                     </div>
@@ -2317,31 +2532,42 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 const item = document.createElement('div');
                 item.className = 'product-search-item';
                 
-                const ratingStars = '★'.repeat(Math.round(r.rating || 5)) + '☆'.repeat(5 - Math.round(r.rating || 5));
-                const commentPreview = (r.comment || r.title || '').replace(/"/g, '&quot;');
-                const prodName = r.product_name ? `<span class="badge bg-light text-dark border ms-1">${r.product_name}</span>` : '';
+                const ratingNum = Math.max(0, Math.min(5, Math.round(r.rating || 5)));
+                const ratingStars = '★'.repeat(ratingNum) + '☆'.repeat(5 - ratingNum);
+                const custName = escapeHtml(r.customer_name || 'Customer');
+                const commentPreview = escapeHtml(r.comment || r.title || '');
+                const prodName = r.product_name ? `<span class="badge bg-light text-dark border ms-1">${escapeHtml(r.product_name)}</span>` : '';
+                const initials = escapeHtml((r.customer_name || 'C').substring(0, 2).toUpperCase());
                 
                 item.innerHTML = `
                     <div class="d-flex align-items-center gap-2 min-w-0">
                         <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center" style="width:36px; height:36px; font-size: 0.8rem; flex-shrink: 0;">
-                            ${(r.customer_name || 'C').substring(0, 2).toUpperCase()}
+                            ${initials}
                         </div>
                         <div class="min-w-0">
                             <div class="fw-semibold text-dark text-truncate" style="max-width: 320px;">
-                                ${r.customer_name} <span class="text-warning small">${ratingStars}</span> ${prodName}
+                                ${custName} <span class="text-warning small">${ratingStars}</span> ${prodName}
                             </div>
                             <div class="small text-muted text-truncate" style="max-width: 320px;">
-                                "${commentPreview}" ${r.city ? `• ${r.city}` : ''}
+                                "${commentPreview}" ${r.city ? `• ${escapeHtml(r.city)}` : ''}
                             </div>
                         </div>
                     </div>
-                    <div>
-                        ${isSelected ? 
-                            '<button type="button" class="btn btn-sm btn-success py-0 px-2" disabled><i class="fas fa-check"></i> Added</button>' : 
-                            `<button type="button" class="btn btn-sm btn-warning py-0 px-2 text-dark fw-semibold" onclick='addReviewToSelection(${JSON.stringify(r).replace(/'/g, "&#39;")})'><i class="fas fa-plus"></i> Add</button>`
-                        }
-                    </div>
+                    <div class="rev-pick-action"></div>
                 `;
+                const actionWrap = item.querySelector('.rev-pick-action');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                if (isSelected) {
+                    btn.className = 'btn btn-sm btn-success py-0 px-2';
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-check"></i> Added';
+                } else {
+                    btn.className = 'btn btn-sm btn-warning py-0 px-2 text-dark fw-semibold';
+                    btn.innerHTML = '<i class="fas fa-plus"></i> Add';
+                    btn.addEventListener('click', () => addReviewToSelection(r));
+                }
+                actionWrap.appendChild(btn);
                 resContainer.appendChild(item);
             });
         }
@@ -2403,19 +2629,22 @@ $isMobileActive = ($activeTabParam === 'mobile');
 
                 const canMoveLeft = idx > 0;
                 const canMoveRight = idx < selectedReviews.length - 1;
-                const ratingStars = '★'.repeat(Math.round(r.rating || 5));
+                const ratingStars = '★'.repeat(Math.max(0, Math.min(5, Math.round(r.rating || 5))));
+                const custName = escapeHtml(r.customer_name || 'Customer');
+                const commentSafe = escapeHtml(r.comment || r.title || '');
+                const initials = escapeHtml((r.customer_name || 'C').substring(0, 2).toUpperCase());
 
                 card.innerHTML = `
                     <span class="badge bg-warning text-dark position-absolute top-0 start-0 m-1 fw-bold" style="font-size: 0.65rem;">#${idx + 1}</span>
                     <div class="rounded-circle bg-warning bg-opacity-25 text-dark fw-bold d-flex align-items-center justify-content-center" style="width:36px; height:36px; font-size: 0.75rem; flex-shrink: 0;">
-                        ${(r.customer_name || 'C').substring(0, 2).toUpperCase()}
+                        ${initials}
                     </div>
                     <div class="prod-info">
-                        <div class="prod-name" title="${r.customer_name}">
-                            ${r.customer_name} <span class="text-warning small">${ratingStars}</span>
+                        <div class="prod-name" title="${custName}">
+                            ${custName} <span class="text-warning small">${ratingStars}</span>
                         </div>
-                        <div class="prod-meta text-truncate" title="${r.comment || ''}">
-                            "${r.comment || r.title || ''}"
+                        <div class="prod-meta text-truncate" title="${commentSafe}">
+                            "${commentSafe}"
                         </div>
                     </div>
                     <div class="prod-actions">
@@ -2427,7 +2656,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                                 <i class="fas fa-chevron-right" style="font-size: 0.7rem;"></i>
                             </button>
                         </div>
-                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 mt-1" title="Remove" onclick="removeSelectedReview(${r.id})">
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 mt-1" title="Remove" onclick="removeSelectedReview(${parseInt(r.id, 10)})">
                             <i class="fas fa-times" style="font-size: 0.75rem;"></i>
                         </button>
                     </div>
@@ -2443,6 +2672,117 @@ $isMobileActive = ($activeTabParam === 'mobile');
 
         function onMainCategoryChange(parentId) {
             loadSubcategories(parentId, '');
+            loadCategoryConfig(parentId);
+        }
+
+        function toggleCategoryDeviceControls(device) {
+            const isMob = (device === 'mobile');
+            const dWrap = document.getElementById('cat-desktop-format-wrap');
+            const mWrap = document.getElementById('cat-mobile-layout-wrap');
+            const mcWrap = document.getElementById('cat-mobile-count-wrap');
+            const tagWrap = document.getElementById('cat-home-tag-wrap');
+            const hint = document.getElementById('cat-design-hint');
+            if (dWrap) dWrap.style.display = isMob ? 'none' : '';
+            if (mWrap) mWrap.style.display = isMob ? '' : 'none';
+            if (mcWrap) mcWrap.style.display = isMob ? '' : 'none';
+            if (tagWrap) tagWrap.style.display = isMob ? 'none' : '';
+            if (hint) {
+                hint.textContent = isMob
+                    ? 'Mobile vertical layout: Design 1 (Top/Bottom img + 2×3), Design 2 (4-Card Quad), or Design 3 (Spotlight 1+2).'
+                    : 'Select Design 1 (6-Card + Img), Design 2 (4-Card Quad), or Design 3 (Spotlight 1+2).';
+            }
+        }
+
+        function renderCatImgPreview(containerId, removeWrapId, removeCbId, imgPath, label) {
+            const wrap = document.getElementById(containerId);
+            const remWrap = document.getElementById(removeWrapId);
+            const remCb = document.getElementById(removeCbId);
+            if (remCb) remCb.checked = false;
+            if (!wrap) return;
+            if (!imgPath) {
+                wrap.innerHTML = '';
+                if (remWrap) remWrap.style.display = 'none';
+                return;
+            }
+            const src = /^https?:\/\//i.test(imgPath) ? imgPath : imgPath.replace(/^\/+/, '');
+            wrap.innerHTML = `<div class="d-flex align-items-center gap-2 p-2 bg-light border rounded">
+                <img src="${src}" alt="${label}" style="max-height:48px;max-width:78px;object-fit:cover;border-radius:4px;border:1px solid #dee2e6;" onerror="this.style.display='none'">
+                <span class="small text-muted text-truncate">${src.split('/').pop()}</span>
+            </div>`;
+            if (remWrap) remWrap.style.display = 'block';
+        }
+
+        function populateCategoryConfig(catCfg, device, fallbackBg = '') {
+            toggleCategoryDeviceControls(device);
+            const isMob = (device === 'mobile');
+            const prefix = isMob ? 'mobile' : 'desktop';
+            const link = document.getElementById('cat-full-editor-link');
+            const sideFile = document.getElementById('cat-side-image-file');
+            const bgFile = document.getElementById('cat-bg-image-file');
+            if (sideFile) sideFile.value = '';
+            if (bgFile) bgFile.value = '';
+
+            if (!catCfg || !catCfg.id) {
+                if (link) link.style.display = 'none';
+                document.getElementById('cat-home-design').value = '';
+                document.getElementById('cat-desktop-format').value = 'banner_left';
+                document.getElementById('cat-mobile-layout').value = 'vertical_stack';
+                document.getElementById('cat-mobile-format').value = '4';
+                document.getElementById('cat-home-tag').value = '';
+                renderCatImgPreview('cat-side-img-preview', 'cat-side-remove-wrap', 'remove-cat-side-image', '', 'Side image');
+                renderCatImgPreview('cat-bg-img-preview', 'cat-bg-remove-wrap', 'remove-cat-bg-image', '', 'BG image');
+                const bgFallback = (fallbackBg && fallbackBg.startsWith('#')) ? fallbackBg : '';
+                if (bgFallback) setCategoryBgColor(bgFallback);
+                return;
+            }
+
+            if (link) {
+                link.href = `edit-category.php?id=${encodeURIComponent(catCfg.id)}&tab=${isMob ? 'mobile' : 'desktop'}`;
+                link.style.display = 'inline-block';
+            }
+
+            document.getElementById('cat-home-design').value = catCfg[`${prefix}_home_design`] || '';
+            if (isMob) {
+                document.getElementById('cat-mobile-layout').value = catCfg.mobile_home_layout || 'vertical_stack';
+                document.getElementById('cat-mobile-format').value = catCfg.mobile_home_format || '4';
+            } else {
+                document.getElementById('cat-desktop-format').value = catCfg.desktop_home_format || 'banner_left';
+                document.getElementById('cat-home-tag').value = catCfg.desktop_home_tag || '';
+            }
+
+            const cfgBg = catCfg[`${prefix}_bg_color`] || fallbackBg || '';
+            if (cfgBg && cfgBg.startsWith('#')) {
+                setCategoryBgColor(cfgBg);
+            } else if (cfgBg) {
+                document.getElementById('category-bg-color').value = cfgBg;
+            }
+
+            renderCatImgPreview('cat-side-img-preview', 'cat-side-remove-wrap', 'remove-cat-side-image', catCfg[`${prefix}_image`] || '', 'Side image');
+            renderCatImgPreview('cat-bg-img-preview', 'cat-bg-remove-wrap', 'remove-cat-bg-image', catCfg[`${prefix}_bg_image`] || '', 'BG image');
+        }
+
+        function loadCategoryConfig(catId) {
+            const device = document.getElementById('section-page-target')?.value || 'desktop';
+            if (!catId) {
+                populateCategoryConfig(null, device, '');
+                return;
+            }
+            fetch(`api/home-layout-api.php?action=get_category_config&category_id=${encodeURIComponent(catId)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.data) {
+                        populateCategoryConfig(data.data, device, document.getElementById('category-bg-color')?.value || '');
+                    } else {
+                        populateCategoryConfig(null, device, '');
+                    }
+                })
+                .catch(() => populateCategoryConfig(null, device, ''));
+        }
+
+        function syncCategoryColorPicker(val) {
+            if (val && /^#[0-9a-fA-F]{6}$/.test(val.trim())) {
+                document.getElementById('category-color-picker').value = val.trim();
+            }
         }
 
         function loadSubcategories(parentId, preselectedIdsStr = '') {
@@ -2484,9 +2824,9 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 const chip = document.createElement('label');
                 chip.className = `subcat-chip ${isChecked ? 'selected' : ''}`;
                 chip.innerHTML = `
-                    <input type="checkbox" value="${sub.id}" ${isChecked ? 'checked' : ''} onchange="toggleSubcatChip(this)">
+                    <input type="checkbox" value="${escapeHtml(sub.id)}" ${isChecked ? 'checked' : ''} onchange="toggleSubcatChip(this)">
                     <i class="fas ${isChecked ? 'fa-check-circle' : 'fa-circle-notch'}"></i>
-                    <span>${sub.name}</span>
+                    <span>${escapeHtml(sub.name)}</span>
                 `;
                 container.appendChild(chip);
             });
@@ -2568,9 +2908,29 @@ $isMobileActive = ($activeTabParam === 'mobile');
         }
 
         function copyKey(key) {
-            navigator.clipboard.writeText(key).then(() => {
-                showToast(`Copied key: ${key}`);
-            });
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(key).then(() => {
+                    showToast(`Copied key: ${key}`);
+                }).catch(() => fallbackCopyText(key));
+            } else {
+                fallbackCopyText(key);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copied key: ${text}`);
+            } catch (e) {
+                showToast(`Key: ${text}`, false);
+            }
+            document.body.removeChild(ta);
         }
 
         function openPresetModal(type, defaultLabel, defaultCols = 1, defaultLimit = null) {
@@ -2600,6 +2960,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 if (mainSelect && mainSelect.options.length > 1) {
                     mainSelect.selectedIndex = 1;
                     loadSubcategories(mainSelect.value, '');
+                    loadCategoryConfig(mainSelect.value);
                 }
             } else if (type === 'compact_product_grid') {
                 document.getElementById('product-limit').value = defaultLimit || 16;
@@ -2636,6 +2997,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
             document.getElementById('section-key').readOnly = false;
             document.getElementById('section-type').value = 'product_carousel';
             document.getElementById('section-status').value = 'active';
+            document.getElementById('banners-submitted').value = '0';
 
             syncColumnsField(2);
 
@@ -2645,15 +3007,32 @@ $isMobileActive = ($activeTabParam === 'mobile');
             const defaultFmt = createDev === 'mobile' ? '2.5' : '4.5';
             document.getElementById('section-layout-format').value = defaultFmt;
 
+            // Reset product fields so prior edits don't leak into new sections
+            document.getElementById('product-limit').value = 8;
+            document.getElementById('product-badge-text').value = '';
+            document.getElementById('product-api-action').value = 'bestseller';
+            document.getElementById('product-category-id').value = '';
+            document.getElementById('product-bg-image').value = '';
+            const prodSearch = document.getElementById('productPickerSearch');
+            if (prodSearch) prodSearch.value = '';
+            const prodResults = document.getElementById('productSearchResults');
+            if (prodResults) prodResults.style.display = 'none';
+
             selectedProducts = [];
             setProductSourceMode('auto');
             renderSelectedProductsTray();
 
+            // Reset review fields
+            document.getElementById('review-limit').value = 5;
+            const revSearch = document.getElementById('reviewPickerSearch');
+            if (revSearch) revSearch.value = '';
+            const revResults = document.getElementById('reviewSearchResults');
+            if (revResults) revResults.style.display = 'none';
             selectedReviews = [];
             setReviewSourceMode('auto');
             renderSelectedReviewsTray();
 
-            // Clear category fields
+            // Reset category fields & media previews
             document.getElementById('category-main-select').value = '';
             document.getElementById('category-sub-ids').value = '';
             document.getElementById('subcategoriesContainer').innerHTML = '<div class="text-muted small p-3 text-center w-100"><i class="fas fa-info-circle me-1"></i> Upar Main Category choose karein to sub-categories load honge.</div>';
@@ -2661,6 +3040,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
             document.getElementById('category-bg-color').value = '#00a8ec';
             document.getElementById('category-color-picker').value = '#00a8ec';
             document.getElementById('category-offer-text').value = 'Min. 30% off';
+            populateCategoryConfig(null, createDev, '#00a8ec');
 
             syncProductIdsHidden();
 
@@ -2675,33 +3055,35 @@ $isMobileActive = ($activeTabParam === 'mobile');
             document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-primary me-2"></i>Edit Section Configurations';
             document.getElementById('section-id').value = sec.id;
             document.getElementById('section-page-target').value = sec.page_target;
-            document.getElementById('section-label').value = sec.label;
+            document.getElementById('section-label').value = sec.label || '';
             document.getElementById('section-key').value = sec.section_key;
+            document.getElementById('section-key').readOnly = true;
             document.getElementById('section-type').value = sec.section_type;
             document.getElementById('section-status').value = sec.status || 'active';
+            document.getElementById('banners-submitted').value = '0';
 
             const cols = parseInt(sec.columns_per_row) || (['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider'].includes(sec.section_type) ? 1 : 2);
             syncColumnsField(cols);
 
             const isMobSec = (sec.page_target === 'mobile');
+            const isProductCarousel = ['product_carousel', 'compact_product_grid'].includes(sec.section_type);
             let savedFmt = (sec.layout_format !== null && sec.layout_format !== undefined && String(sec.layout_format).trim() !== '')
                 ? String(sec.layout_format).trim()
                 : '';
-            if (!savedFmt) {
-                if (sec.section_type === 'product_carousel') savedFmt = isMobSec ? '2.5' : '4.5';
-                else if (sec.section_type === 'one_and_half_carousel' || sec.section_type === 'peeking_slider') savedFmt = isMobSec ? '1.5' : '4.5';
-                else savedFmt = isMobSec ? String(cols) : String(Math.max(4.5, cols));
-            } else if (!isMobSec && parseFloat(savedFmt) < 4.5) {
-                savedFmt = '4.5';
+            if (isProductCarousel) {
+                if (!savedFmt) savedFmt = isMobSec ? '2.5' : '4.5';
+                else if (!isMobSec && parseFloat(savedFmt) < 4.5) savedFmt = '4.5';
             }
             const fmtHidden = document.getElementById('section-layout-format');
-            if (fmtHidden) fmtHidden.value = savedFmt;
+            if (fmtHidden) fmtHidden.value = isProductCarousel ? savedFmt : '';
 
             handleTypeChange(sec.section_type);
-            renderLayoutFormatPicker(isMobSec ? 'mobile' : 'desktop', savedFmt);
+            if (isProductCarousel) {
+                renderLayoutFormatPicker(isMobSec ? 'mobile' : 'desktop', savedFmt);
+            }
 
             if (['slider', 'banner', 'banner_category_slider', 'one_and_half_carousel', 'peeking_slider', 'small_banner_carousel', 'small_banner_slider', 'small_height_carousel'].includes(sec.section_type)) {
-                generateSlotsForEdit(sec.banners || []);
+                generateSlotsForEdit(sec.banners || [], sec.banner_source || '');
             } else if (['customer_reviews', 'reviews', 'customer_review_carousel'].includes(sec.section_type)) {
                 const limit = sec.product_limit || 5;
                 document.getElementById('review-limit').value = limit;
@@ -2729,32 +3111,46 @@ $isMobileActive = ($activeTabParam === 'mobile');
                     renderSelectedReviewsTray();
                     syncProductIdsHidden();
                 }
-            } else if (['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic'].includes(sec.section_type)) {
-                document.getElementById('category-main-select').value = sec.category_ids || '';
+            } else if (['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic', 'category_home_section', 'featured_grid'].includes(sec.section_type)) {
+                const mainCatId = sec.category_ids ? String(sec.category_ids).split(',')[0].trim() : '';
+                document.getElementById('category-main-select').value = mainCatId;
                 
                 const secCols = parseInt(sec.columns_per_row) || 2;
                 const secLimit = parseInt(sec.product_limit) || 4;
-                let detectedFormat = '2x2';
-                if (secCols === 2 && secLimit === 4) detectedFormat = '2x2';
-                else if (secCols === 2 && secLimit === 6) detectedFormat = '2x3';
-                else if (secCols === 2 && secLimit === 8) detectedFormat = '2x4';
-                else if (secCols === 2 && secLimit === 12) detectedFormat = '2x6';
-                else if (secCols === 2 && secLimit === 16) detectedFormat = '2x8';
-                else if (secCols === 3 && secLimit === 6) detectedFormat = '3x2';
-                else if (secCols === 3 && secLimit === 9) detectedFormat = '3x3';
-                else if (secCols === 1) detectedFormat = '1x1';
-                else detectedFormat = (secCols === 3) ? '3x3' : '2x2';
+                let detectedFormat = sec.layout_format && ['2x2','2x3','2x4','2x6','2x8','3x2','3x3','1x1'].includes(String(sec.layout_format))
+                    ? String(sec.layout_format)
+                    : '2x2';
+                if (!sec.layout_format) {
+                    if (secCols === 2 && secLimit === 4) detectedFormat = '2x2';
+                    else if (secCols === 2 && secLimit === 6) detectedFormat = '2x3';
+                    else if (secCols === 2 && secLimit === 8) detectedFormat = '2x4';
+                    else if (secCols === 2 && secLimit === 12) detectedFormat = '2x6';
+                    else if (secCols === 2 && secLimit === 16) detectedFormat = '2x8';
+                    else if (secCols === 3 && secLimit === 6) detectedFormat = '3x2';
+                    else if (secCols === 3 && secLimit === 9) detectedFormat = '3x3';
+                    else if (secCols === 1) detectedFormat = '1x1';
+                    else detectedFormat = (secCols === 3) ? '3x3' : '2x2';
+                }
 
                 document.getElementById('category-grid-columns').value = detectedFormat;
                 document.getElementById('section-columns').value = secCols;
                 document.getElementById('product-limit').value = secLimit;
 
-                document.getElementById('category-offer-text').value = sec.badge_text || 'Min. 30% off';
-                document.getElementById('category-bg-color').value = sec.background_image_url || '#00a8ec';
-                document.getElementById('category-color-picker').value = (sec.background_image_url && sec.background_image_url.startsWith('#')) ? sec.background_image_url : '#00a8ec';
+                document.getElementById('category-offer-text').value = sec.badge_text || '';
+                const bgVal = sec.background_image_url || '';
+                document.getElementById('category-bg-color').value = (bgVal && bgVal.startsWith('#')) ? bgVal : (sec.category_config?.[`${isMobSec ? 'mobile' : 'desktop'}_bg_color`] || '#f8fafc');
+                document.getElementById('category-color-picker').value = (document.getElementById('category-bg-color').value && /^#[0-9a-fA-F]{6}$/.test(document.getElementById('category-bg-color').value)) ? document.getElementById('category-bg-color').value : '#00a8ec';
                 document.getElementById('category-sub-ids').value = sec.sub_category_ids || '';
 
-                loadSubcategories(sec.category_ids, sec.sub_category_ids || '');
+                if (sec.category_config) {
+                    populateCategoryConfig(sec.category_config, isMobSec ? 'mobile' : 'desktop', bgVal);
+                } else if (mainCatId) {
+                    loadCategoryConfig(mainCatId);
+                } else {
+                    populateCategoryConfig(null, isMobSec ? 'mobile' : 'desktop', bgVal);
+                }
+
+                loadSubcategories(mainCatId, sec.sub_category_ids || '');
             } else {
                 document.getElementById('product-api-action').value = sec.api_action || 'bestseller';
                 document.getElementById('product-limit').value = sec.product_limit || 8;
@@ -2790,7 +3186,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
             modal.show();
         }
 
-        function generateSlotsForEdit(banners) {
+        function generateSlotsForEdit(banners, bannerSource = '') {
             const pageTarget = document.getElementById('section-page-target')?.value || 'desktop';
             const secKey = document.getElementById('section-key')?.value || '';
             const container = document.getElementById('slots-container');
@@ -2798,21 +3194,60 @@ $isMobileActive = ($activeTabParam === 'mobile');
             const type = document.getElementById('section-type').value;
             const isSlider = (type === 'slider' || type === 'one_and_half_carousel' || type === 'peeking_slider' || type === 'small_banner_carousel' || type === 'small_banner_slider' || type === 'small_height_carousel');
             const isSmallBanner = (type === 'small_banner_carousel' || type === 'small_banner_slider' || type === 'small_height_carousel' || secKey.includes('small_banner'));
+            const isHeroSlider = (secKey === 'home_hero' || secKey === 'mobile_hero_slider');
+            const addSlideBtn = document.getElementById('add-slide-btn');
+            const bsInput = document.getElementById('banners-submitted');
 
-            if (isSmallBanner) {
+            // Sections served directly from `sliders` table (home_hero, mobile_hero_slider, small_banner_*)
+            if (bannerSource === 'sliders' || isSmallBanner || isHeroSlider) {
+                if (bsInput) bsInput.value = '0';
+                if (addSlideBtn) addSlideBtn.style.display = 'none';
+                const mgrUrl = isSmallBanner
+                    ? `small-banner-slider.php?tab=${encodeURIComponent(pageTarget)}&section=${encodeURIComponent(secKey)}`
+                    : `slider.php?tab=${encodeURIComponent(pageTarget)}`;
+                const mgrLabel = isSmallBanner ? 'Open Small Banner Manager' : 'Open Hero Slider Manager';
+                const mgrTitle = isSmallBanner ? 'Small Banner Carousel Manager' : 'Main Hero Slider Manager';
+
                 const redirectCard = document.createElement('div');
-                redirectCard.className = 'alert alert-info border-info d-flex align-items-center justify-content-between p-3 mb-3 shadow-sm rounded-3';
+                redirectCard.className = 'alert alert-info border-info d-flex flex-wrap gap-2 align-items-center justify-content-between p-3 mb-3 shadow-sm rounded-3';
                 redirectCard.innerHTML = `
                     <div>
-                        <h6 class="fw-bold mb-1 text-dark"><i class="fas fa-layer-group text-primary me-2"></i>Small Banner Carousel Manager</h6>
-                        <p class="mb-0 small text-muted">Is section ke banners ko <strong>Small Banner Carousel</strong> page-wise manager se direct manage kar sakte hain.</p>
+                        <h6 class="fw-bold mb-1 text-dark"><i class="fas fa-layer-group text-primary me-2"></i>${mgrTitle}</h6>
+                        <p class="mb-0 small text-muted">Is section ke slides <strong>sliders</strong> table se live aate hain. Images/links add or edit karne ke liye dedicated manager open karein.</p>
                     </div>
-                    <a href="small-banner-slider.php?tab=${encodeURIComponent(pageTarget)}&section=${encodeURIComponent(secKey)}" class="btn btn-primary btn-sm fw-bold shadow-sm">
-                        <i class="fas fa-external-link-alt me-1"></i> Open Small Banner Manager
+                    <a href="${mgrUrl}" class="btn btn-primary btn-sm fw-bold shadow-sm">
+                        <i class="fas fa-external-link-alt me-1"></i> ${mgrLabel}
                     </a>
                 `;
                 container.appendChild(redirectCard);
+
+                if (banners.length > 0) {
+                    const previewWrap = document.createElement('div');
+                    previewWrap.className = 'row g-2';
+                    banners.forEach((b, i) => {
+                        const imgSrc = (pageTarget === 'mobile') ? (b.image_url_mobile || b.small || b.image_url_desktop || b.large || '') : (b.image_url_desktop || b.large || b.image_url_mobile || b.small || '');
+                        const col = document.createElement('div');
+                        col.className = 'col-md-4 col-6';
+                        col.innerHTML = `
+                            <div class="border rounded bg-white p-2 h-100">
+                                ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" class="w-100 rounded mb-1" style="height:70px;object-fit:cover;" alt="${escapeHtml(b.title || '')}" onerror="this.style.display='none'">` : ''}
+                                <div class="small fw-semibold text-truncate" title="${escapeHtml(b.title || '')}">#${i + 1} ${escapeHtml(b.title || 'Untitled Slide')}</div>
+                            </div>
+                        `;
+                        previewWrap.appendChild(col);
+                    });
+                    container.appendChild(previewWrap);
+                } else {
+                    const empty = document.createElement('div');
+                    empty.className = 'text-muted small text-center p-3 border rounded bg-light';
+                    empty.textContent = 'No active slides found in the sliders table for this section.';
+                    container.appendChild(empty);
+                }
+                slideIndexCounter = 0;
+                return;
             }
+
+            if (bsInput) bsInput.value = '1';
 
             if (banners.length === 0) {
                 const cols = parseInt(document.getElementById('section-columns').value) || 1;
@@ -2835,7 +3270,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
             e.preventDefault();
 
             const secType = document.getElementById('section-type').value;
-            const isProduct = ['product_carousel', 'mobile_list', 'compact_grid', 'compact_product_grid', 'featured_grid'].includes(secType);
+            const isProduct = ['product_carousel', 'mobile_list', 'compact_product_grid'].includes(secType);
             const isReview = ['customer_reviews', 'reviews', 'customer_review_carousel'].includes(secType);
 
             // Strict Validation for Handpicked Products Count
@@ -2890,9 +3325,20 @@ $isMobileActive = ($activeTabParam === 'mobile');
             if (isReview) {
                 formData.set('product_limit', String(parseInt(document.getElementById('review-limit')?.value) || 5));
             }
-            if (['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic'].includes(secType)) {
+            if (['compact_grid', 'compact_category_grid', 'category_slide_row', 'category_mosaic', 'category_home_section', 'featured_grid'].includes(secType)) {
                 formData.set('columns_per_row', String(document.getElementById('section-columns')?.value || 2));
-                formData.set('product_limit', String(document.getElementById('product-limit')?.value || 4));
+                formData.set('product_limit', String(document.getElementById('product-limit')?.value || 6));
+                formData.set('layout_format', String(document.getElementById('category-grid-columns')?.value || '2x2'));
+                const catBgCol = (document.getElementById('category-bg-color')?.value || '').trim();
+                if (catBgCol) {
+                    formData.set('cat_bg_color', catBgCol);
+                    formData.set('background_image_url', catBgCol);
+                }
+            }
+            // Clear product_ids only when the product or review picker panel is active; preserve for other types
+            const isProductPanel = ['product_carousel', 'mobile_list', 'compact_product_grid'].includes(secType);
+            if (!isProductPanel && !isReview) {
+                formData.delete('product_ids');
             }
             const fmtBox = document.getElementById('layout-format-box');
             const fmtVal = document.getElementById('section-layout-format')?.value || '';
@@ -2911,7 +3357,14 @@ $isMobileActive = ($activeTabParam === 'mobile');
                 method: 'POST',
                 body: formData
             })
-            .then(res => res.json())
+            .then(async res => {
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    throw new Error(`Invalid server response (${res.status}): ${text.substring(0, 120)}`);
+                }
+            })
             .then(data => {
                 saveBtn.disabled = false;
                 saveBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save Layout Section';
@@ -2931,7 +3384,7 @@ $isMobileActive = ($activeTabParam === 'mobile');
             .catch(err => {
                 saveBtn.disabled = false;
                 saveBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save Layout Section';
-                showToast('Error saving section', false);
+                showToast(err.message || 'Error saving section', false);
             });
         }
     </script>
@@ -3034,6 +3487,8 @@ function renderSectionItem($sec, $orderNum) {
     <div class="list-group-item sortable-item d-flex align-items-center justify-content-between p-3 mb-2 shadow-sm"
         data-id="<?php echo $sec['id']; ?>"
         data-type="<?php echo htmlspecialchars($type); ?>"
+        data-key="<?php echo htmlspecialchars($sec['section_key'] ?? ''); ?>"
+        data-action="<?php echo htmlspecialchars($sec['api_action'] ?? ''); ?>"
         style="border-left-color: <?php echo $borderColor; ?>;">
         
         <div class="d-flex align-items-center flex-grow-1 me-3">
@@ -3052,7 +3507,7 @@ function renderSectionItem($sec, $orderNum) {
                         <i class="fas <?php echo $icon; ?>"></i> <?php echo $typeLabel; ?>
                     </span>
                     <?php if ($sec['status'] === 'inactive'): ?>
-                        <span class="badge bg-secondary text-white">Hidden / Inactive</span>
+                        <span class="badge bg-secondary text-white inactive-status-badge">Hidden / Inactive</span>
                     <?php endif; ?>
                 </div>
 
@@ -3097,6 +3552,31 @@ function renderSectionItem($sec, $orderNum) {
                             </span>
                         <?php endif; ?>
 
+                        <?php if (!empty($sec['category_config'])): 
+                            $cc = $sec['category_config'];
+                            $ccPrefix = ($sec['page_target'] ?? 'desktop') === 'mobile' ? 'mobile' : 'desktop';
+                            $ccDesign = $cc["{$ccPrefix}_home_design"] ?? '';
+                            $ccFmt = $ccPrefix === 'mobile' ? ($cc['mobile_home_layout'] ?? '') : ($cc['desktop_home_format'] ?? '');
+                            $ccBg = $cc["{$ccPrefix}_bg_color"] ?? '';
+                        ?>
+                            <?php if ($ccDesign): ?>
+                                <span class="meta-tag" style="background:#f0fdf4;border-color:#bbf7d0;color:#15803d;">
+                                    <i class="fas fa-palette"></i> <?php echo htmlspecialchars(str_replace('_', ' ', ucfirst($ccDesign))); ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($ccFmt): ?>
+                                <span class="meta-tag" style="background:#eef2ff;border-color:#c7d2fe;color:#4338ca;">
+                                    <i class="fas fa-th-large"></i> <?php echo htmlspecialchars(str_replace('_', ' ', $ccFmt)); ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($ccBg && str_starts_with($ccBg, '#')): ?>
+                                <span class="meta-tag">
+                                    <span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:<?php echo htmlspecialchars($ccBg); ?>;border:1px solid #cbd5e1;vertical-align:middle;margin-right:3px;"></span>
+                                    <?php echo htmlspecialchars($ccBg); ?>
+                                </span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
                         <?php if (!empty($sec['layout_format'])): ?>
                             <span class="meta-tag" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;">
                                 <i class="fas fa-columns"></i> Format: <strong><?php echo htmlspecialchars($sec['layout_format']); ?> Cards/Row</strong>
@@ -3132,10 +3612,19 @@ function renderSectionItem($sec, $orderNum) {
             <!-- Active / Inactive Switch -->
             <label class="switch m-0" title="Toggle Active / Inactive">
                 <input type="checkbox"
-                    onchange="toggleSection(<?php echo $sec['id']; ?>, this.checked)"
+                    onchange="toggleSection(<?php echo (int)$sec['id']; ?>, this.checked, this)"
                     <?php echo $sec['status'] === 'active' ? 'checked' : ''; ?>>
                 <span class="slider-switch"></span>
             </label>
+
+            <!-- Direct Hero Slider Manager link for home_hero / mobile_hero_slider -->
+            <?php if (in_array($sec['section_key'] ?? '', ['home_hero', 'mobile_hero_slider'], true)): ?>
+                <a href="slider.php?tab=<?php echo urlencode($sec['page_target'] ?? 'desktop'); ?>"
+                   class="btn btn-sm btn-outline-primary px-2 fw-semibold"
+                   title="Open & Manage Hero Sliders">
+                    <i class="fas fa-tv me-1"></i> Sliders
+                </a>
+            <?php endif; ?>
 
             <!-- Direct Small Banner Manager link for small banner carousel sections -->
             <?php if (in_array($sec['section_type'], ['small_banner_carousel', 'small_banner_slider', 'small_height_carousel']) || strpos($sec['section_key'], 'small_banner') !== false): ?>
@@ -3155,11 +3644,24 @@ function renderSectionItem($sec, $orderNum) {
                 </a>
             <?php endif; ?>
 
+            <!-- Direct Edit Category link for category-linked sections -->
+            <?php if (in_array($sec['section_type'] ?? '', ['category_home_section', 'compact_grid', 'compact_category_grid', 'category_mosaic', 'featured_grid'], true) && !empty($sec['category_ids'])):
+                $linkCatId = (int)explode(',', (string)$sec['category_ids'])[0];
+                $linkTab = ($sec['page_target'] ?? 'desktop') === 'mobile' ? 'mobile' : 'desktop';
+                if ($linkCatId > 0):
+            ?>
+                <a href="edit-category.php?id=<?php echo $linkCatId; ?>&tab=<?php echo $linkTab; ?>"
+                   class="btn btn-sm btn-outline-success px-2 fw-semibold"
+                   title="Open full category design/format editor">
+                    <i class="fas fa-palette me-1"></i> Category
+                </a>
+            <?php endif; endif; ?>
+
             <!-- Edit Button -->
             <button type="button" class="btn btn-sm btn-outline-primary px-3 fw-semibold"
                 data-edit-section-id="<?php echo (int)$sec['id']; ?>"
-                aria-label="Edit <?php echo htmlspecialchars($sec['label'] ?: 'Untitled Section'); ?>"
-                onclick="openEditModal(<?php echo htmlspecialchars(json_encode($sec)); ?>)">
+                aria-label="Edit <?php echo htmlspecialchars($sec['label'] ?: 'Untitled Section', ENT_QUOTES, 'UTF-8'); ?>"
+                onclick="openEditModal(<?php echo htmlspecialchars(json_encode($sec, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>)">
                 <i class="fas fa-edit me-1"></i> Edit
             </button>
 

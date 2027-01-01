@@ -1500,20 +1500,26 @@ a.sidebar-link {
 			<?php if (shouldDisplay($menu_access['home_page'], $user_role)): ?>
 				<li class="sidebar-item">
 					<a data-bs-target="#master-module" data-bs-toggle="collapse"
-						class="sidebar-link <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
+						class="sidebar-link <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('filter-master.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
 						<i class="align-middle" data-feather="box"></i>
 						<span class="align-middle">Master Module</span>
-						<?php if (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
+						<?php if (isActivePage('customization-options.php', $current_page) || isActivePage('filter-master.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
 							<span class="sidebar-badge">●</span>
 						<?php endif; ?>
 					</a>
 					<ul id="master-module"
-						class="sidebar-dropdown list-unstyled collapse <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>"
+						class="sidebar-dropdown list-unstyled collapse <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('filter-master.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>"
 						data-bs-parent="#sidebar">
 						<li class="sidebar-item <?php echo isActivePage('customization-options.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='customization-options.php'>
 								<i class="align-middle" data-feather="circle"></i>
 								<span class="align-middle">Product Attribute Master</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo isActivePage('filter-master.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='filter-master.php'>
+								<i class="align-middle" data-feather="circle"></i>
+								<span class="align-middle">Product Filter Master</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('customizer-manager.php', $current_page) ? 'active' : ''; ?>">
