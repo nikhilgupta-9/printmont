@@ -12,16 +12,459 @@
 }
 
 /* ==========================================================================
-   Desktop 1440px Wrapper & Universal Alignment
+   Desktop & Tablet Wrapper (Mobile layout as single source of truth)
+   Strict theme/THEME.md compliance — Mobile (< 768px) is NOT touched.
    ========================================================================== */
 .home-desktop-wrapper {
   width: 100% !important;
-  max-width: 1440px !important;
+  max-width: 1400px !important;
   margin-left: auto !important;
   margin-right: auto !important;
   padding-left: 8px !important;
   padding-right: 8px !important;
   box-sizing: border-box !important;
+}
+
+.home-desktop-shell {
+  overflow-x: hidden;
+  overflow-anchor: auto;
+  background-color: var(--pm-bg-light, #f8fafc);
+}
+
+/* Smooth stable desktop container height to eliminate layout jumping during LazySection mount */
+.home-desktop-shell .pm-home-section-wrapper {
+  contain: layout style;
+}
+
+/* Tablet & Desktop responsive rules (zero impact on Mobile < 768px) */
+@media (min-width: 768px) {
+  .home-desktop-shell .home-layout-gap {
+    gap: 8px !important;
+    padding: 8px 0 12px 0 !important;
+  }
+
+  .home-desktop-shell .pm-home-section-header {
+    padding: 8px 4px 6px 4px;
+  }
+
+  /* theme/THEME.md Section 2 — Tablet heading scale (20px) */
+  .home-desktop-shell .pm-home-section-title {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--pm-text-dark, #1e293b);
+    line-height: 1.3 !important;
+  }
+
+  /* theme/THEME.md Section 3 & 6 — View All & CTA hover transitions (preserve white text on solid button) */
+  .home-desktop-shell .pm-home-view-all-btn {
+    background-color: var(--pm-secondary, #0b53a1) !important;
+    border-color: var(--pm-secondary, #0b53a1) !important;
+    color: #ffffff !important;
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out !important;
+  }
+  .home-desktop-shell .pm-home-view-all-btn:hover {
+    background-color: var(--pm-primary, #d9531e) !important;
+    border-color: var(--pm-primary, #d9531e) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(217, 83, 30, 0.28);
+  }
+
+  /* Prevent mobile 2-col square/wide banners from blowing up vertically on Tablet/Desktop */
+  .home-desktop-shell .home-banner-grid {
+    gap: 8px;
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="1"] .home-banner-img {
+    max-height: 360px;
+    object-fit: cover;
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="2"] .home-banner-img {
+    max-height: 320px;
+    object-fit: cover;
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="3"] .home-banner-img,
+  .home-desktop-shell .home-banner-grid[data-columns="4"] .home-banner-img {
+    max-height: 260px;
+    object-fit: cover;
+  }
+  .home-desktop-shell .home-banner-carousel-slide .home-banner-img {
+    max-height: 320px;
+    object-fit: cover;
+  }
+  .home-desktop-shell .home-banner-carousel-container[data-columns="4"] .home-banner-carousel-slide .home-banner-picture {
+    aspect-ratio: 5 / 3 !important;
+    background-color: #f8fafc;
+    border: 1px solid var(--pm-border, #e2e8f0);
+    border-radius: 6px;
+  }
+  .home-desktop-shell .home-banner-carousel-container[data-columns="4"] .home-banner-carousel-slide .home-banner-img {
+    height: 100% !important;
+    max-height: 220px;
+    object-fit: cover !important;
+    background-color: #f8fafc;
+  }
+  .home-desktop-shell .home-banner-carousel-container[data-columns="3"] .home-banner-carousel-slide .home-banner-picture {
+    aspect-ratio: 16 / 9 !important;
+    border-radius: 6px;
+  }
+  .home-desktop-shell .home-banner-carousel-container[data-columns="3"] .home-banner-carousel-slide .home-banner-img {
+    height: 100% !important;
+    max-height: 260px;
+    object-fit: cover !important;
+  }
+  .home-desktop-shell .small-banner-carousel-container img {
+    width: 100%;
+    height: auto !important;
+    max-height: 220px;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Balanced responsive card grids so 4-item category grids never leave empty right slots */
+  .home-desktop-shell .pm-cat-grid-compact {
+    border-radius: 8px;
+    border: 1px solid var(--pm-border, #e2e8f0);
+    padding: 4px !important;
+    box-sizing: border-box;
+  }
+  .home-desktop-shell .pm-cat-grid-compact .card-grid-container {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .home-desktop-shell .pm-cat-grid-compact .card-grid-container > div {
+    width: auto !important;
+  }
+  .home-desktop-shell .pm-cat-grid-compact .pm-cat-grid-card {
+    border: 1px solid var(--pm-border, #e2e8f0) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, border-color 0.2s ease-in-out !important;
+  }
+  .home-desktop-shell .pm-cat-grid-compact .pm-cat-grid-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--pm-secondary, #0b53a1) !important;
+    box-shadow: 0 6px 16px rgba(11, 83, 161, 0.14) !important;
+  }
+  /* Hide duplicate mobile bottom "View All" button when top-right View All is already shown */
+  .home-desktop-shell .pm-cat-grid-bottom-btn {
+    display: none !important;
+  }
+
+  /* Consistent card grid spacing & hover lift on tablet/desktop */
+  .home-desktop-shell .card-grid-container {
+    --home-card-gap: 8px;
+    gap: 8px !important;
+  }
+  .home-desktop-shell .product-card {
+    border-color: var(--pm-border, #e2e8f0);
+    border-radius: 5px;
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, border-color 0.2s ease-in-out;
+  }
+  .home-desktop-shell .product-card:hover {
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  }
+}
+
+/* Tablet-specific (768px–991.98px) */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .home-desktop-wrapper {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .home-desktop-shell .card-grid-item-3col {
+    width: calc((100% - (var(--home-card-gap, 8px) * 2)) / 3) !important;
+  }
+}
+
+/* Desktop (≥ 992px): theme/THEME.md Section 2 — uniform section headings (24px / 700) */
+@media (min-width: 992px) {
+  .home-desktop-shell .pm-home-section-title {
+    color: var(--pm-text-dark, #1e293b);
+  }
+  .home-desktop-shell .pm-home-section-title,
+  .home-desktop-shell .rv-title,
+  .home-desktop-shell .home-reviews-title,
+  .home-desktop-shell .gift-finder-heading h4 {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.01em !important;
+    font-family: "Roboto", system-ui, -apple-system, sans-serif !important;
+  }
+  .home-desktop-shell .small-banner-carousel-container img {
+    max-height: 240px;
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="1"] .home-banner-img {
+    max-height: 400px;
+  }
+  .home-desktop-shell .home-banner-grid[data-columns="2"] .home-banner-img {
+    max-height: 360px;
+  }
+  .home-desktop-shell .pm-cat-grid-compact .card-grid-container {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  }
+
+  /* Flat Category Mosaic (e.g. Women's Clothing): square 1:1 side banner + 6 square 1:1 card images (rule.md Rule 11) */
+  .home-desktop-shell .category-product-mosaic-flat {
+    padding: 8px !important;
+    border-radius: 5px !important;
+  }
+  .home-desktop-shell .category-product-mosaic-flat-header {
+    padding: 4px 4px 8px 4px !important;
+  }
+  .home-desktop-shell .cat-mosaic-flat-body {
+    display: grid !important;
+    grid-template-columns: minmax(0, 613fr) minmax(0, 755fr) !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    align-items: start !important;
+  }
+  .home-desktop-shell .cat-mosaic-flat-body > .cat-mosaic-banner-col,
+  .home-desktop-shell .cat-mosaic-flat-body > .cat-mosaic-grid-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .home-desktop-shell .cat-mosaic-banner-link {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 5px !important;
+  }
+  .home-desktop-shell .cat-mosaic-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    height: auto !important;
+  }
+  .home-desktop-shell .cat-mosaic-cards-grid > .cat-mosaic-card-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .home-desktop-shell .cat-mosaic-card-link {
+    border-radius: 5px !important;
+  }
+  .home-desktop-shell .mosaic-flat-img-box {
+    aspect-ratio: 1 / 1 !important;
+  }
+  .home-desktop-shell .mosaic-flat-img-box .mosaic-flat-img {
+    padding: 0 !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+  }
+
+  /* 3-up Grouped Category Mosaic row (e.g. Women's Fashion x3, each with 4 cards in 2x2) */
+  .home-desktop-shell .pm-mosaic-trio-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+  .home-desktop-shell .pm-mosaic-trio-row[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .home-desktop-shell .pm-mosaic-trio-item {
+    min-width: 0 !important;
+    display: flex !important;
+  }
+  .home-desktop-shell .pm-mosaic-trio-item > .pm-home-section-wrapper,
+  .home-desktop-shell .pm-mosaic-trio-item .pm-mob-full-bleed,
+  .home-desktop-shell .pm-mosaic-trio-item .mosaic-grouped-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+  }
+  .home-desktop-shell .mosaic-grouped-card {
+    padding: 8px !important;
+    border-radius: 5px !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .home-desktop-shell .mosaic-grouped-card .mosaic-header-container {
+    padding: 4px 4px 8px 4px !important;
+    margin: 0 !important;
+  }
+  .home-desktop-shell .mosaic-grouped-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .home-desktop-shell .mosaic-grouped-grid > .card-grid-item-grouped {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .home-desktop-shell .mosaic-grouped-tile {
+    padding: 4px !important;
+    border-radius: 5px !important;
+    border-color: var(--pm-border, #e2e8f0) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .home-desktop-shell .mosaic-grouped-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+  }
+  .home-desktop-shell .mosaic-grouped-tile-img-wrap {
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 4px !important;
+  }
+  .home-desktop-shell .mosaic-grouped-tile-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+    display: block !important;
+  }
+  .home-desktop-shell .mosaic-grouped-tile-meta {
+    padding: 6px 4px 2px 4px !important;
+  }
+  .home-desktop-shell .mosaic-grouped-tile-title {
+    font-size: 13.5px !important;
+    line-height: 1.3 !important;
+  }
+  .home-desktop-shell .mosaic-grouped-tile-offer {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* 3-product spotlight cards (featured_grid) + optional Left/Right Big Banner (Desktop ONLY) */
+  .home-desktop-shell .pm-featured-trio-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+  .home-desktop-shell .pm-featured-trio-row[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .home-desktop-shell .pm-featured-trio-row .fg-desktop-shell,
+  .home-desktop-shell .pm-featured-trio-row .fg-desktop-row,
+  .home-desktop-shell .pm-featured-trio-row .fg-desktop-cards-wrap,
+  .home-desktop-shell .pm-featured-trio-row .fg-desktop-col {
+    height: 100% !important;
+    width: 100% !important;
+  }
+  .home-desktop-shell .fg-desktop-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+  }
+  .home-desktop-shell .fg-desktop-row[data-banner="left"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) !important;
+  }
+  .home-desktop-shell .fg-desktop-row[data-banner="right"] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important;
+  }
+  .home-desktop-shell .fg-desktop-banner-link {
+    border-radius: 5px !important;
+    border-color: var(--pm-border, #e2e8f0) !important;
+    aspect-ratio: 1 / 1;
+    max-height: 520px;
+  }
+  .home-desktop-shell .fg-desktop-banner-img {
+    position: absolute;
+    inset: 0;
+    object-fit: cover !important;
+    object-position: center top !important;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+  .home-desktop-shell .fg-desktop-banner-link:hover .fg-desktop-banner-img {
+    transform: scale(1.03);
+  }
+  .home-desktop-shell .fg-desktop-cards-wrap {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+  }
+  .home-desktop-shell .fg-desktop-cards-wrap[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .home-desktop-shell .fg-desktop-cards-wrap[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .home-desktop-shell .fg-desktop-card {
+    padding: 8px !important;
+    border-radius: 5px !important;
+    border-color: var(--pm-border, #e2e8f0) !important;
+  }
+  .home-desktop-shell .fg-desktop-card-header {
+    padding: 4px 4px 8px 4px !important;
+  }
+  .home-desktop-shell .fg-desktop-spotlight {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    border-color: var(--pm-border, #e2e8f0) !important;
+    align-items: stretch !important;
+  }
+  .home-desktop-shell .fg-spot-main,
+  .home-desktop-shell .fg-spot-side {
+    min-width: 0 !important;
+    border-color: var(--pm-border, #e2e8f0) !important;
+  }
+  .home-desktop-shell .fg-spot-tile {
+    padding: 4px !important;
+    border-color: var(--pm-border, #e2e8f0) !important;
+  }
+  .home-desktop-shell .fg-spot-img-box {
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 4px !important;
+  }
+  .home-desktop-shell .fg-spot-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover !important;
+    object-position: center top !important;
+    display: block;
+  }
+  .home-desktop-shell .fg-spot-title {
+    font-size: 13.5px !important;
+    line-height: 1.3 !important;
+    margin-top: 6px !important;
+    color: #1e293b;
+  }
+  .home-desktop-shell .fg-spot-offer {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Category circle strip (below End of Season Sale) — bigger circles on desktop,
+     stays horizontally scrollable left-to-right (scroll container is unchanged). */
+  .home-desktop-shell .pm-cat-slide-item {
+    min-width: 110px !important;
+    max-width: 130px !important;
+  }
+  .home-desktop-shell .pm-cat-slide-circle {
+    width: 92px !important;
+    height: 92px !important;
+  }
+  .home-desktop-shell .pm-cat-slide-label {
+    font-size: 0.88rem !important;
+  }
 }
 
 /* Section wrapper: ensure all home sections fill full 1440px width cleanly */
@@ -104,14 +547,32 @@
     padding: 8px !important;
   }
 
+  /* Desktop-only uniform 8px padding across all homepage sections (mobile stays 4px) */
+  .home-desktop-shell .pm-cat-home,
+  .home-desktop-shell .pm-cat-grid-compact,
+  .home-desktop-shell .product-carousel-wrapper,
+  .home-desktop-shell .horizontal-scroll-wrapper,
+  .home-desktop-shell .pm-managed-carousel-section,
+  .home-desktop-shell .home-reviews-section,
+  .home-desktop-shell .gift-finder-panel,
+  .home-desktop-shell .category-slide-row-wrapper,
+  .home-desktop-shell .multi-row-product-carousel,
+  .home-desktop-shell .pm-compact-product-grid,
+  .home-desktop-shell .pm-mobile-product-list,
+  .home-desktop-shell .category-product-mosaic-flat,
+  .home-desktop-shell .mosaic-grouped-card,
+  .home-desktop-shell .fg-desktop-card {
+    padding: 8px !important;
+  }
+
   .category-product-mosaic-flat-header {
     margin-bottom: 8px !important;
   }
 
   /* Desktop: sections start one unit below the category bar and end one unit above the footer */
   .home-desktop-wrapper > .home-layout-gap {
-    margin-top: 8px !important;
-    padding-bottom: 8px !important;
+    margin-top: 4px !important;
+    padding-bottom: 4px !important;
   }
 
   /* Inside desktop wrapper, ensure every container-fluid and section is flush without extra left/right padding */
@@ -310,7 +771,7 @@
 
 /* Spacing & border removal for product carousel containers */
 .product-carousel-wrapper {
-  padding: 0 !important;
+  padding: 4px !important;
   border: none !important;
   gap: 4px !important;
   width: 100% !important;
@@ -319,7 +780,7 @@
 .horizontal-scroll-wrapper {
   border: none !important;
   width: 100% !important;
-  padding: 8px;
+  padding: 4px;
 }
 
 /* Banner Component Containers */
@@ -727,7 +1188,7 @@
     margin-left: -4px !important;
     margin-right: -4px !important;
     border-radius: 0 !important;
-    padding: 0 4px 10px 4px !important;
+    padding: 4px !important;
     box-sizing: border-box !important;
   }
 
@@ -752,7 +1213,7 @@
     border-left: none !important;
     border-right: none !important;
     border-radius: 0 !important;
-    padding: 10px 4px !important;
+    padding: 4px !important;
     box-sizing: border-box !important;
   }
 

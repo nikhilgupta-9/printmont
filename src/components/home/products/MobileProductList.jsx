@@ -46,13 +46,13 @@ export default function MobileProductList({
     backgroundImage: bgImage ? `url(${bgImage})` : "none",
     backgroundSize: "cover",
     backgroundPosition: "center",
-    padding: bgImage ? "1rem" : "0",
+    padding: "4px",
     borderRadius: bgImage ? "0.375rem" : "0"
   };
 
   if (loading && products.length === 0) {
     return (
-      <div className="bg-white w-100 p-0 m-0" style={containerStyle}>
+      <div className="bg-white w-100 m-0" style={containerStyle}>
         {title && (
           <div className="pm-home-section-header mb-1">
             <h3 className="pm-home-section-title">{title}</h3>
@@ -79,7 +79,7 @@ export default function MobileProductList({
   if (products.length === 0) return null;
 
   return (
-    <div className="bg-white w-100 p-0 m-0" style={containerStyle}>
+    <div className="pm-mobile-product-list bg-white w-100 m-0" style={containerStyle}>
       {Boolean(title && title.trim()) && (
         <div className="pm-home-section-header mb-2">
           <h3

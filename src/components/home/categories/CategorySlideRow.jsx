@@ -70,7 +70,7 @@ export default function CategorySlideRow({
   }, [initialCategories]);
 
   return (
-    <div className="category-slide-row-wrapper my-2 px-1 w-100 bg-white py-2">
+    <div className="category-slide-row-wrapper my-2 p-1 w-100 bg-white">
       {title && (
         <div className="d-flex justify-content-between align-items-center mb-2 px-2">
           <h6 className="fw-bold mb-0 text-dark" style={{ fontSize: "0.95rem" }}>
@@ -117,7 +117,7 @@ export default function CategorySlideRow({
             >
               {/* Category Circle */}
               <div
-                className="bg-white rounded-circle border shadow-xs d-flex align-items-center justify-content-center p-1"
+                className="bg-white rounded-circle border shadow-xs d-flex align-items-center justify-content-center p-1 pm-cat-slide-circle"
                 style={{
                   width: "58px",
                   height: "58px",
@@ -142,7 +142,7 @@ export default function CategorySlideRow({
 
               {/* Category Name */}
               <span
-                className="mt-1 text-center text-truncate fw-semibold text-dark w-100"
+                className="mt-1 text-center text-truncate fw-semibold text-dark w-100 pm-cat-slide-label"
                 style={{
                   fontSize: "0.75rem",
                   lineHeight: "1.2",

@@ -34,7 +34,7 @@
 
 .rv-slider-track {
   display: flex;
-  gap: 10px;
+  gap: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-behavior: smooth;
@@ -127,4 +127,47 @@
 
 .rv-nav-btn-next {
   right: -8px;
+}
+
+/* Desktop View Standard (rule.md Rule 11): 4px section padding & 8px gap between cards */
+@media (min-width: 992px) {
+  .rv-section-container {
+    padding: 4px;
+    margin-top: 0;
+  }
+
+  .rv-header {
+    margin-bottom: 8px;
+  }
+
+  .rv-slider-track {
+    gap: 8px;
+    padding-bottom: 0;
+  }
+
+  .rv-card {
+    flex: 0 0 calc((100% - 40px) / 6);
+    min-width: 0;
+    max-width: none;
+    border-radius: 5px;
+  }
+
+  .rv-standard-card .product-card {
+    border-radius: 5px;
+  }
+
+  .rv-nav-btn-prev {
+    left: 4px;
+  }
+
+  .rv-nav-btn-next {
+    right: 4px;
+  }
+}
+
+@media (min-width: 546px) {
+  .rv-slider-track {
+    gap: 8px;
+    padding-bottom: 0;
+  }
 }

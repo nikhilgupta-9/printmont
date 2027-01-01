@@ -229,11 +229,15 @@ function renderSectionContent({
           />
         );
       }
+      const desktopSliderCount = formattedBanners ? formattedBanners.length : 0;
+      const desktopSliderCols = (columns_per_row && columns_per_row > 1)
+        ? Math.min(columns_per_row, Math.max(desktopSliderCount, 1))
+        : (desktopSliderCount >= 4 ? 4 : (desktopSliderCount === 3 ? 3 : (desktopSliderCount === 2 ? 2 : 1)));
       return (
         <MultiColumnBannerCarousel
           apiUrl={`${BASE_URL}/banner_api.php`}
           banners={formattedBanners && formattedBanners.length > 0 ? formattedBanners : undefined}
-          columns={columns_per_row || 3}
+          columns={desktopSliderCols}
           sectionKey={section_key}
         />
       );
@@ -332,18 +336,22 @@ function renderSectionContent({
         section_key.includes("square") ||
         (isMobile && columns_per_row === 2) ||
         (section.layout_format === "2x2" || section.layout_format === "square");
+      const bannerCount = formattedBanners ? formattedBanners.length : 0;
+      const resolvedDesktopColumns = (!isMobile && bannerCount > 0)
+        ? (bannerCount >= 4 ? 4 : (bannerCount === 3 ? 3 : (bannerCount === 2 ? 2 : 1)))
+        : (columns_per_row || 2);
       const resolvedMobileColumns = isMobile
         ? Math.min(columns_per_row || 2, 2)
-        : (columns_per_row >= 2 ? 2 : 1);
+        : (resolvedDesktopColumns >= 2 ? 2 : 1);
 
       return (
         <BannerGrid
           apiUrl={`${BASE_URL}/banner_api.php`}
           sectionKey={section_key}
           banners={formattedBanners && formattedBanners.length > 0 ? formattedBanners : undefined}
-          columns={columns_per_row || 2}
+          columns={resolvedDesktopColumns}
           mobileColumns={resolvedMobileColumns}
-          aspectRatio={isSquareBannerSection ? "1/1" : undefined}
+          aspectRatio={isSquareBannerSection && isMobile ? "1/1" : undefined}
         />
       );
 
@@ -470,7 +478,7 @@ function renderSectionContent({
           title={label}
           apiUrl={productApiUrl}
           bgImage={background_image_url}
-          columns={columns_per_row || 3}
+          columns={!isMobile ? Math.max(Number(columns_per_row) || 3, 3) : (columns_per_row || 3)}
           limit={product_limit || 6}
           showViewAll={Boolean(label)}
           showBottomViewAll={Boolean(label)}
@@ -583,12 +591,54 @@ function renderSectionContent({
         mosaicImageColumn = imageColumn;
       }
 
+      const mosaicBgColor = section.bg_color || (
+        (background_image_url && (background_image_url.startsWith("#") || background_image_url.toLowerCase().startsWith("rgb")))
+          ? background_image_url
+          : undefined
+      );
+      const mosaicBgImg = mosaicBgColor
+        ? undefined
+        : (background_image_url || (section_key.includes("tableware") ? "./bg/super.png" : undefined));
+
+      const liveCatItems = Array.isArray(section.category_items) && section.category_items.length > 0
+        ? section.category_items.map(ci => ({
+            id: ci.id,
+            name: ci.name,
+            title: ci.name,
+            slug: ci.slug,
+            image: ci.image_url || ci.image || "/default-img.jpg",
+            img: ci.image_url || ci.image || "/default-img.jpg",
+            offer: ci.offer || badge_text || "Min. 30% off",
+            discount: ci.offer || badge_text || "Min. 30% off"
+          }))
+        : null;
+
+      if (liveCatItems) {
+        if (section_key.includes("womens_clothing") || isFlat) {
+          isFlat = true;
+          mosaicColumns = liveCatItems;
+          const catCfg = section.category_config || {};
+          const cfgSideImg = isMobile ? catCfg.mobile_image : catCfg.desktop_image;
+          if (cfgSideImg) {
+            mosaicImageColumn = { imageUrl: resolveImageUrl(cfgSideImg), alt: label || "Collection" };
+          } else if (!mosaicImageColumn) {
+            mosaicImageColumn = {
+              imageUrl: section_key.includes("mens") ? "/corporate_apparel.png" : "/fashion_brand.png",
+              alt: label || "Collection"
+            };
+          }
+        } else {
+          mosaicColumns = [{ title: label || "Category", items: liveCatItems }];
+        }
+      }
+
       return (
         <CategoryProductMosaic
           title={label}
-          apiUrl={isFlat ? productApiUrl : undefined}
+          apiUrl={isFlat && !liveCatItems ? productApiUrl : undefined}
           imageColumn={mosaicImageColumn}
-          backgroundImageUrl={background_image_url || (section_key.includes("tableware") ? "./bg/super.png" : undefined)}
+          backgroundImageUrl={mosaicBgImg}
+          bgColor={mosaicBgColor}
           columns={mosaicColumns}
           variant={isFlat ? "flat" : "grouped"}
         />

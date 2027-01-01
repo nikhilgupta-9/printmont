@@ -31,7 +31,7 @@ export default function BannerGrid({
       <section className="home-banner-section">
         <div className="home-banner-grid" data-columns={columns} data-mobile-columns={mobileColumns}>
           {Array.from({ length: skeletonCount }).map((_, i) => (
-            <div key={i} className="shimmer-bg skeleton-banner-hero w-100" style={aspectRatio ? { aspectRatio } : {}} />
+            <div key={i} className="shimmer-bg skeleton-banner-hero w-100" style={aspectRatio ? { aspectRatio } : { height: columns === 1 ? "268px" : "240px" }} />
           ))}
         </div>
       </section>

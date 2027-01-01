@@ -16,13 +16,14 @@
 }
 
 .gift-finder-panel {
-  width: min(100%, 1180px);
-  padding: 14px;
+  width: min(100%, 980px);
+  margin: 0 auto;
+  padding: 4px;
 }
 
 .gift-finder-form {
   display: grid;
-  grid-template-columns: 165px minmax(150px, 0.9fr) minmax(190px, 1.15fr) minmax(200px, 1.15fr) auto;
+  grid-template-columns: 165px minmax(170px, 1fr) minmax(190px, 1.15fr) auto;
   align-items: center;
   gap: 12px;
 }
@@ -152,7 +153,7 @@
 }
 
 .gift-finder-mobile {
-  padding: 12px;
+  padding: 4px;
 }
 
 .gift-finder-mobile .gift-finder-heading {

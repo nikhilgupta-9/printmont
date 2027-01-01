@@ -861,8 +861,7 @@
   display: none;
 }
 
-.pdd-carousel > .product-carousel-wrapper,
-.pdd-recent > .rv-section-container {
+.pdd-carousel > .product-carousel-wrapper {
   padding: var(--pdd-s5) !important;
   margin: 0 !important;
   border-radius: var(--pdd-radius);
@@ -870,9 +869,22 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.pdd-carousel > .product-carousel-wrapper > .d-flex:first-child,
-.pdd-recent .rv-header {
+/* Desktop Recently Viewed follows rule.md Rule 11: 4px section padding & 8px card gap */
+.pdd-recent > .rv-section-container {
+  padding: 4px !important;
+  margin: 0 !important;
+  border-radius: var(--pdd-radius);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.pdd-carousel > .product-carousel-wrapper > .d-flex:first-child {
   margin: 0 0 var(--pdd-s4) !important;
+  padding: 0 !important;
+}
+
+.pdd-recent .rv-header {
+  margin: 0 0 8px !important;
   padding: 0 !important;
 }
 

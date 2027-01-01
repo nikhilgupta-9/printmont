@@ -356,7 +356,7 @@ export function CarouselDesignRenderer({ carousel, isMobile = false }) {
         backgroundPosition: bgImg ? "center" : undefined,
         border: "1px solid #e2e8f0",
         borderRadius: isMob ? "0" : "12px",
-        padding: isMob ? "10px 4px" : "12px",
+        padding: "4px",
         overflow: "hidden",
         contain: "layout style",
       }}

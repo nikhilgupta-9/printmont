@@ -6,6 +6,7 @@ import { FaFilter } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import ProductCard from "./ProductCard";
 import FilterSidebar from "./FilterSidebar";
+import MobileFilterModal from "./MobileFilterModal";
 import { ProductCardSkeleton, FilterSkeleton } from "./ProductCardSkeleton";
 import useProductFilters from "./useProductFilters";
 import { ManagedCarousels } from "../home";
@@ -52,12 +53,15 @@ const LazyProductItem = ({ product }) => {
 const AllProducts = ({ categoryScope = null }) => {
   const {
     products,
+    baseProducts,
     totalProductsCount,
     totalPages,
     currentPage,
     loading,
     error,
     facets,
+    dynamicFilterGroups,
+    selectedDynamicFilters,
     displayTitle,
     isBestsellerFilter,
     isTopRatedFilter,
@@ -91,6 +95,7 @@ const AllProducts = ({ categoryScope = null }) => {
     toggleGenderFilter,
     toggleFitFilter,
     toggleOccasionFilter,
+    toggleDynamicFilter,
     setPriceRangeFilter,
     setMinDiscountFilter,
     toggleInStockFilter,
@@ -98,6 +103,7 @@ const AllProducts = ({ categoryScope = null }) => {
     setMinRatingFilter,
     setSortOption,
     setPageNumber,
+    applyFilters,
     clearCollectionFilter,
     clearAllFilters
   } = useProductFilters(categoryScope);
@@ -204,6 +210,17 @@ const AllProducts = ({ categoryScope = null }) => {
   selectedOccasions.forEach((o) => {
     activeChips.push({ key: `occasion-${o}`, label: `Occasion: ${o}`, onRemove: () => toggleOccasionFilter(o) });
   });
+  Object.entries(selectedDynamicFilters || {}).forEach(([dKey, dVals]) => {
+    const grp = (dynamicFilterGroups || []).find((g) => g.filter_key === dKey);
+    const labelPrefix = grp ? grp.filter_name : dKey;
+    (dVals || []).forEach((v) => {
+      activeChips.push({
+        key: `dyn-${dKey}-${v}`,
+        label: `${labelPrefix}: ${v}`,
+        onRemove: () => toggleDynamicFilter(dKey, v),
+      });
+    });
+  });
   if (priceMin > (facets.minPrice || 0) || priceMax < (facets.maxPrice || 5000)) {
     activeChips.push({ key: "price", label: `₹${priceMin} - ₹${priceMax}`, onRemove: () => setPriceRangeFilter(facets.minPrice, facets.maxPrice) });
   }
@@ -212,6 +229,9 @@ const AllProducts = ({ categoryScope = null }) => {
   }
   if (minRating > 0) {
     activeChips.push({ key: "rating", label: `${minRating}★ & above`, onRemove: () => setMinRatingFilter(0) });
+  }
+  if (excludeOutOfStock) {
+    activeChips.push({ key: "inStock", label: "In Stock Only", onRemove: toggleInStockFilter });
   }
 
   const queryOrCategory = displayTitle || searchQuery || selectedCategory || "All Products";
@@ -264,6 +284,8 @@ const AllProducts = ({ categoryScope = null }) => {
               ) : (
                 <FilterSidebar
                   facets={facets}
+                  dynamicFilterGroups={dynamicFilterGroups}
+                  selectedDynamicFilters={selectedDynamicFilters}
                   selectedCategory={selectedCategory}
                   selectedBrands={selectedBrands}
                   selectedSizes={selectedSizes}
@@ -290,6 +312,7 @@ const AllProducts = ({ categoryScope = null }) => {
                   onGenderToggle={toggleGenderFilter}
                   onFitToggle={toggleFitFilter}
                   onOccasionToggle={toggleOccasionFilter}
+                  onDynamicToggle={toggleDynamicFilter}
                   onPriceChange={setPriceRangeFilter}
                   onDiscountChange={setMinDiscountFilter}
                   onInStockToggle={toggleInStockFilter}
@@ -491,52 +514,33 @@ const AllProducts = ({ categoryScope = null }) => {
         </div>
       </div>
 
-      {/* MOBILE OFFCANVAS FOR FILTERS */}
-      <Offcanvas
+      {/* MOBILE SPLIT-PANE FILTER MODAL */}
+      <MobileFilterModal
         show={showMobileFilter}
         onHide={() => setShowMobileFilter(false)}
-        placement="start"
-        className="w-100"
-      >
-        <Offcanvas.Body className="p-0">
-          <FilterSidebar
-            facets={facets}
-            selectedCategory={selectedCategory}
-            selectedBrands={selectedBrands}
-            selectedSizes={selectedSizes}
-            selectedColors={selectedColors}
-            selectedFabrics={selectedFabrics}
-            selectedTypes={selectedTypes}
-            selectedPatterns={selectedPatterns}
-            selectedGenders={selectedGenders}
-            selectedFits={selectedFits}
-            selectedOccasions={selectedOccasions}
-            priceMin={priceMin}
-            priceMax={priceMax}
-            minDiscount={minDiscount}
-            excludeOutOfStock={excludeOutOfStock}
-            assuredOnly={assuredOnly}
-            minRating={minRating}
-            onCategoryChange={(cat) => { setCategoryFilter(cat); setShowMobileFilter(false); }}
-            onBrandToggle={toggleBrandFilter}
-            onSizeToggle={toggleSizeFilter}
-            onColorToggle={toggleColorFilter}
-            onFabricToggle={toggleFabricFilter}
-            onTypeToggle={toggleTypeFilter}
-            onPatternToggle={togglePatternFilter}
-            onGenderToggle={toggleGenderFilter}
-            onFitToggle={toggleFitFilter}
-            onOccasionToggle={toggleOccasionFilter}
-            onPriceChange={setPriceRangeFilter}
-            onDiscountChange={setMinDiscountFilter}
-            onInStockToggle={toggleInStockFilter}
-            onAssuredToggle={toggleAssuredFilter}
-            onRatingChange={setMinRatingFilter}
-            onClearAll={clearAllFilters}
-            onCloseMobile={() => setShowMobileFilter(false)}
-          />
-        </Offcanvas.Body>
-      </Offcanvas>
+        onApply={applyFilters}
+        facets={facets}
+        filterGroups={dynamicFilterGroups}
+        baseProducts={baseProducts}
+        hasCategoryScope={Boolean(categoryScope)}
+        selectedCategory={selectedCategory}
+        selectedBrands={selectedBrands}
+        selectedSizes={selectedSizes}
+        selectedColors={selectedColors}
+        selectedFabrics={selectedFabrics}
+        selectedTypes={selectedTypes}
+        selectedPatterns={selectedPatterns}
+        selectedGenders={selectedGenders}
+        selectedFits={selectedFits}
+        selectedOccasions={selectedOccasions}
+        selectedDynamicFilters={selectedDynamicFilters}
+        priceMin={priceMin}
+        priceMax={priceMax}
+        minDiscount={minDiscount}
+        excludeOutOfStock={excludeOutOfStock}
+        assuredOnly={assuredOnly}
+        minRating={minRating}
+      />
 
       {/* MOBILE OFFCANVAS FOR SORT */}
       <Offcanvas

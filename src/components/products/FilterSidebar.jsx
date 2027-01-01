@@ -8,6 +8,8 @@ import "./Product.css";
 
 const FilterSidebar = ({
   facets = {},
+  dynamicFilterGroups = [],
+  selectedDynamicFilters = {},
   selectedCategory = "",
   selectedBrands = [],
   selectedSizes = [],
@@ -34,6 +36,7 @@ const FilterSidebar = ({
   onGenderToggle,
   onFitToggle,
   onOccasionToggle,
+  onDynamicToggle,
   onPriceChange,
   onDiscountChange,
   onInStockToggle,
@@ -51,6 +54,19 @@ const FilterSidebar = ({
   );
   const visibleBrands = showAllBrands ? filteredBrands : filteredBrands.slice(0, 6);
 
+  const extraFilterGroups = (dynamicFilterGroups || []).filter(
+    (g) =>
+      g &&
+      g.filter_key &&
+      Array.isArray(g.values) &&
+      g.values.length > 0 &&
+      !["brand", "color", "material", "fabric", "pattern", "shape", "fit", "size", "gender", "occasion", "type", "discount"].includes(g.filter_key)
+  );
+
+  const hasDynamicSelection = Object.values(selectedDynamicFilters || {}).some(
+    (arr) => Array.isArray(arr) && arr.length > 0
+  );
+
   const hasActiveFilters =
     selectedBrands.length > 0 ||
     selectedSizes.length > 0 ||
@@ -61,6 +77,7 @@ const FilterSidebar = ({
     selectedGenders.length > 0 ||
     selectedFits.length > 0 ||
     selectedOccasions.length > 0 ||
+    hasDynamicSelection ||
     minDiscount > 0 ||
     minRating > 0 ||
     assuredOnly ||
@@ -513,6 +530,42 @@ const FilterSidebar = ({
               </div>
             </Accordion.Body>
           </Accordion.Item>
+
+          {/* DYNAMIC FILTER MASTER GROUPS (Collar, Pack of, Sleeves, custom groups...) */}
+          {extraFilterGroups.map((fg) => {
+            const selectedVals = selectedDynamicFilters?.[fg.filter_key] || [];
+            return (
+              <Accordion.Item key={fg.filter_key} eventKey={`dyn-${fg.filter_key}`} className="border-bottom">
+                <Accordion.Header>{(fg.filter_name || fg.filter_key).toUpperCase()}</Accordion.Header>
+                <Accordion.Body>
+                  <div className="d-flex flex-column gap-1.5">
+                    {fg.values.map((v) => {
+                      const valName = v.name || v.value_name || "";
+                      if (!valName) return null;
+                      return (
+                        <Form.Check
+                          key={valName}
+                          type="checkbox"
+                          id={`dyn-${fg.filter_key}-${valName}`}
+                          label={
+                            <span className="d-flex justify-content-between w-100 pm-filter-checkbox-label">
+                              <span>{valName}</span>
+                              {v.product_count !== undefined && (
+                                <span className="pm-filter-count">({v.product_count})</span>
+                              )}
+                            </span>
+                          }
+                          checked={selectedVals.includes(valName)}
+                          onChange={() => onDynamicToggle && onDynamicToggle(fg.filter_key, valName)}
+                          className="mb-0 cursor-pointer"
+                        />
+                      );
+                    })}
+                  </div>
+                </Accordion.Body>
+              </Accordion.Item>
+            );
+          })}
 
           {/* DISCOUNT */}
           <Accordion.Item eventKey="discount" className="border-bottom">

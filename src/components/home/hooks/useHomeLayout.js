@@ -10,8 +10,10 @@ import { API_ENDPOINTS, BASE_URL } from "../../../config/apiEndpoints";
  * @param {string} target 'desktop' | 'mobile'
  * @param {string} [baseURL] The base URL of the API.
  * @param {number} [pollingIntervalMs=60000] Polling interval in ms for auto-refresh (default: 60000ms).
+ * @param {object} [options] Optional config ({ alwaysActive: boolean }).
  */
-export default function useHomeLayout(target, baseURL, pollingIntervalMs = 60000) {
+export default function useHomeLayout(target, baseURL, pollingIntervalMs = 60000, options = {}) {
+  const alwaysActive = Boolean(options?.alwaysActive);
   const cacheKey = `pm_home_layout_${target || "default"}`;
   const cachedLayoutRef = useRef(null);
   if (cachedLayoutRef.current === null) {
@@ -30,9 +32,10 @@ export default function useHomeLayout(target, baseURL, pollingIntervalMs = 60000
   const lastFetchedDataRef = useRef(JSON.stringify(initialSections));
   const isTargetActive = useCallback(() => {
     if (typeof window === "undefined" || !target) return false;
+    if (alwaysActive) return true;
     const isDesktop = window.matchMedia("(min-width: 992px)").matches;
     return target === "desktop" ? isDesktop : !isDesktop;
-  }, [target]);
+  }, [target, alwaysActive]);
 
   const fetchLayout = useCallback(async (isInitial = false) => {
     if (!target) {

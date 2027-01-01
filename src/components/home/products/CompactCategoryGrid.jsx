@@ -127,7 +127,7 @@ export default function CompactCategoryGrid({
     backgroundColor: bgColor || (bgImage ? "transparent" : "#00a8ec"),
     backgroundSize: "cover",
     backgroundPosition: "center",
-    padding: "0.75rem",
+    padding: "4px",
     borderRadius: "0.5rem"
   };
 
@@ -145,7 +145,7 @@ export default function CompactCategoryGrid({
     return (
       <div className="pm-cat-grid-compact w-100 m-0" style={containerStyle}>
         <div className="pm-home-section-header mb-2">
-          <h3 className="pm-home-section-title" style={{ color: hasDarkBg ? "#ffffff" : "#1e293b" }}>{title}</h3>
+          <h3 className="pm-home-section-title" style={{ color: title === "End of Season Sale" ? "#000000" : (hasDarkBg ? "#ffffff" : "#1e293b") }}>{title}</h3>
         </div>
         <div className="card-grid-container">
           {Array.from({ length: limit }).map((_, idx) => (
@@ -172,9 +172,9 @@ export default function CompactCategoryGrid({
   return (
     <div className="pm-cat-grid-compact w-100 m-0" style={containerStyle}>
       <div className="pm-home-section-header mb-2">
-        <h3 
-          className="pm-home-section-title" 
-          style={{ color: hasDarkBg ? "#ffffff" : "#1e293b" }}
+        <h3
+          className="pm-home-section-title"
+          style={{ color: title === "End of Season Sale" ? "#000000" : (hasDarkBg ? "#ffffff" : "#1e293b") }}
         >
           {title}
         </h3>
@@ -230,7 +230,7 @@ export default function CompactCategoryGrid({
       </div>
 
       {showBottomViewAll && (
-        <div className="p-0 mt-2">
+        <div className="p-0">
           <Link
             to={resolvedViewAllUrl}
             className="pm-cat-grid-bottom-btn"

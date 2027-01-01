@@ -214,17 +214,18 @@ export function CategoryCircleSkeleton({ count = 8 }) {
  * ProductListSkeleton — 2-column grid of product card placeholders (mobile).
  * @param {number} [items=4] — Number of product cards.
  */
-export function ProductListSkeleton({ items = 4 }) {
+export function ProductListSkeleton({ items = 4, mobile = true }) {
+  const count = mobile ? items : Math.max(items, 6);
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "10px",
-        padding: "8px 12px",
+        gridTemplateColumns: mobile ? "1fr 1fr" : "repeat(6, minmax(0, 1fr))",
+        gap: mobile ? "10px" : "8px",
+        padding: mobile ? "8px 12px" : "8px 0",
       }}
     >
-      {Array.from({ length: items }).map((_, i) => (
+      {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
           style={{
@@ -265,22 +266,91 @@ export function ProductListSkeleton({ items = 4 }) {
 
 /**
  * Returns the appropriate skeleton component based on section type.
+ * Desktop heights are tuned to closely match real rendered sections
+ * so LazySection hydration never causes vertical scroll jumps.
  * @param {string} sectionType — One of the layout section_type values.
  * @param {boolean} [isMobile=false] — Whether to use mobile variant.
  */
 export function getSkeletonForType(sectionType, isMobile = false) {
   switch (sectionType) {
     case "slider":
-      return <BannerSkeleton aspectRatio={isMobile ? "16 / 9" : "16 / 5"} />;
+      return isMobile ? (
+        <BannerSkeleton aspectRatio="16 / 9" />
+      ) : (
+        <div className="shimmer-bg w-100" style={{ height: "270px", borderRadius: "8px" }} />
+      );
+    case "small_banner_carousel":
+    case "small_banner_slider":
+    case "small_height_carousel":
+      return (
+        <div
+          className="shimmer-bg w-100"
+          style={{ height: isMobile ? "90px" : "200px", borderRadius: "6px" }}
+        />
+      );
+    case "one_and_half_carousel":
+    case "peeking_slider":
+      return (
+        <div
+          className="shimmer-bg w-100"
+          style={{ height: isMobile ? "170px" : "260px", borderRadius: "8px" }}
+        />
+      );
     case "banner":
-      return <BannerSkeleton aspectRatio={isMobile ? "16 / 7" : "16 / 5"} />;
+      return isMobile ? (
+        <BannerSkeleton aspectRatio="16 / 7" />
+      ) : (
+        <div className="shimmer-bg w-100" style={{ height: "268px", borderRadius: "8px" }} />
+      );
     case "product_carousel":
     case "custom_carousel":
-      return <CarouselSkeleton mobile={isMobile} />;
+      return isMobile ? (
+        <CarouselSkeleton mobile={true} />
+      ) : (
+        <div style={{ padding: "8px 0" }}>
+          <div className="shimmer-bg" style={{ height: "26px", width: "200px", borderRadius: "4px", marginBottom: "12px" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "8px" }}>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} style={{ borderRadius: "6px", background: "#fff", border: "1px solid #e2e8f0", overflow: "hidden" }}>
+                <div className="shimmer-bg" style={{ width: "100%", height: "280px" }} />
+                <div style={{ padding: "10px" }}>
+                  <div className="shimmer-bg" style={{ height: "14px", width: "80%", borderRadius: "4px", marginBottom: "8px" }} />
+                  <div className="shimmer-bg" style={{ height: "12px", width: "45%", borderRadius: "4px" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
     case "compact_grid":
-      return <GridSkeleton columns={isMobile ? 2 : 3} rows={2} />;
+    case "compact_category_grid":
+      return isMobile ? (
+        <GridSkeleton columns={2} rows={2} />
+      ) : (
+        <div style={{ padding: "8px 0" }}>
+          <div className="shimmer-bg" style={{ height: "26px", width: "220px", borderRadius: "4px", marginBottom: "12px" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "8px" }}>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="shimmer-bg" style={{ height: "330px", borderRadius: "8px" }} />
+            ))}
+          </div>
+        </div>
+      );
+    case "compact_product_grid":
+      return isMobile ? (
+        <GridSkeleton columns={2} rows={2} />
+      ) : (
+        <ProductListSkeleton items={12} mobile={false} />
+      );
     case "mobile_list":
-      return <ProductListSkeleton items={4} />;
+      return <ProductListSkeleton items={isMobile ? 4 : 6} mobile={isMobile} />;
+    case "category_slide_row":
+      return (
+        <div
+          className="shimmer-bg w-100"
+          style={{ height: isMobile ? "115px" : "145px", borderRadius: "8px" }}
+        />
+      );
     case "category_mosaic":
       return <MosaicSkeleton />;
     case "featured_grid":
@@ -300,13 +370,18 @@ export function getSkeletonForType(sectionType, isMobile = false) {
           <div className="shimmer-bg" style={{ height: "480px", borderRadius: "10px" }} />
         </div>
       );
+    case "customer_reviews":
+    case "reviews":
+    case "customer_review_carousel":
+      return <div className="shimmer-bg w-100" style={{ height: "260px", borderRadius: "8px" }} />;
     case "brand_directory":
       return <BannerSkeleton aspectRatio="16 / 3" />;
     case "gift_finder":
-      return <BannerSkeleton aspectRatio="16 / 5" />;
+      return <div className="shimmer-bg w-100" style={{ height: "160px", borderRadius: "8px" }} />;
     case "bulk_widget":
+    case "footer":
       return <BannerSkeleton aspectRatio="16 / 3" />;
     default:
-      return <BannerSkeleton aspectRatio="16 / 5" />;
+      return <div className="shimmer-bg w-100" style={{ height: isMobile ? "160px" : "260px", borderRadius: "8px" }} />;
   }
 }

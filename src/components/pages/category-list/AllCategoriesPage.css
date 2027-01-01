@@ -501,6 +501,133 @@
   cursor: pointer;
 }
 
+/* ==========================================================================
+   Mobile & Tablet Theme Upgrade (< 992px only — desktop layout above is
+   untouched). Brings icons, buttons, cards and spacing in line with
+   theme/THEME.md Sections 2–8.
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  /* Section 4 — themed icon buttons with tint + hover/active reaction */
+  .ac-icon-btn {
+    width: 40px;
+    height: 40px;
+    background-color: rgba(11, 83, 161, 0.08);
+    color: var(--pm-secondary, #0b53a1);
+    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, transform 0.2s ease-in-out;
+  }
+
+  .ac-icon-btn:active {
+    background-color: var(--pm-secondary, #0b53a1);
+    color: #ffffff;
+    transform: scale(0.94);
+  }
+
+  .ac-cart-badge {
+    background-color: var(--pm-primary, #d9531e);
+    box-shadow: 0 1px 4px rgba(217, 83, 30, 0.4);
+  }
+
+  /* Section 8 — 8px outer gutter on true mobile only */
+  @media (max-width: 575.98px) {
+    .ac-topbar {
+      padding: 0 8px;
+    }
+
+    .ac-panel-inner {
+      padding: 8px 8px 20px 8px;
+    }
+  }
+
+  /* Rail — lift + glow on the active tab's thumb, consistent hover family */
+  .ac-rail-item:active .ac-rail-thumb {
+    transform: scale(0.96);
+    box-shadow: 0 2px 8px rgba(11, 83, 161, 0.18);
+  }
+
+  .ac-rail-item.is-active .ac-rail-thumb {
+    box-shadow: 0 2px 10px rgba(11, 83, 161, 0.18);
+  }
+
+  /* Section 2 — responsive type scale for section headings */
+  .ac-section-title {
+    font-size: 14px;
+  }
+
+  .ac-cat-header-title {
+    font-size: 15px;
+  }
+
+  /* Section 5/6 — cards get a visible lift + glow reaction, not just scale */
+  .ac-card-img-wrap {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .ac-card:active .ac-card-img-wrap {
+    box-shadow: 0 2px 10px rgba(11, 83, 161, 0.18);
+  }
+
+  /* View-all circular tile: blue tint by default, orange lift on tap (Section 4 pattern) */
+  .ac-viewall-circle {
+    background-color: rgba(11, 83, 161, 0.08);
+    border-color: rgba(11, 83, 161, 0.15);
+  }
+
+  .ac-viewall-card:active .ac-viewall-circle {
+    background-color: var(--pm-primary, #d9531e);
+    border-color: var(--pm-primary, #d9531e);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
+  }
+
+  /* Section 3 — Retry CTA on the primary (orange) theme button */
+  .ac-retry-btn {
+    background-color: var(--pm-primary, #d9531e);
+    border: 1px solid var(--pm-primary, #d9531e);
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 12.5px;
+    min-height: 40px;
+    transition: all 0.2s ease-in-out;
+  }
+
+  .ac-retry-btn:active {
+    background-color: var(--pm-primary-hover, #b83e0e);
+    border-color: var(--pm-primary-hover, #b83e0e);
+    box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
+  }
+}
+
+/* Tablet range (576–991.98px): a bit more breathing room than phone */
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .ac-rail {
+    width: 104px;
+  }
+
+  .ac-rail-thumb {
+    width: 58px;
+    height: 58px;
+  }
+
+  .ac-rail-label {
+    font-size: 11.5px;
+  }
+
+  .ac-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  .ac-card-label {
+    font-size: 12px;
+  }
+
+  .ac-panel-inner {
+    padding: 16px 16px 28px 16px;
+  }
+}
+
 /* Desktop fallback so /categories looks neat on wider screens too */
 @media (min-width: 992px) {
   .ac-shell {

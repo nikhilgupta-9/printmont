@@ -73,6 +73,7 @@ export const API_ENDPOINTS = {
 
   // Products
   PRODUCTS: `${BASE_URL}/product-api.php`,
+  FILTERS: `${BASE_URL}/filters-api.php`,
   PRODUCT_BY_ID: (id) => `${BASE_URL}/product-api.php?id=${id}`,
   PRODUCT_DETAILS: (idOrSlug) => isNaN(idOrSlug) ? `${BASE_URL}/product-api.php?slug=${encodeURIComponent(idOrSlug)}` : `${BASE_URL}/product-api.php?id=${idOrSlug}`,
   PRODUCT_BY_SLUG: (slug) => `${BASE_URL}/product-api.php?slug=${encodeURIComponent(slug)}`,

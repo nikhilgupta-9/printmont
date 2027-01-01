@@ -22,6 +22,28 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
         return;
       }
 
+      // 0. If live category_items were already enriched by home-layout-api.php
+      if (Array.isArray(section.category_items) && section.category_items.length >= 2) {
+        const subs = section.category_items;
+        const offer = section.badge_text || "Min. 30% off";
+        setGridData([{
+          title: section.label || "Top Selection (Category)",
+          mainItem: {
+            name: subs[0].name,
+            img: subs[0].image_url || subs[0].image || "/default-img.jpg",
+            offer: subs[0].offer || offer,
+            slug: subs[0].slug || subs[0].id
+          },
+          sideItems: subs.slice(1, 3).map(s => ({
+            name: s.name,
+            img: s.image_url || s.image || "/default-img.jpg",
+            offer: s.offer || offer,
+            slug: s.slug || s.id
+          }))
+        }]);
+        return;
+      }
+
       // 1. If sub_category_ids are specified
       if (section.sub_category_ids && typeof section.sub_category_ids === 'string' && section.sub_category_ids.trim() !== '') {
         try {
@@ -134,7 +156,7 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
             return (
               <div key={idx} className="col-12 p-0">
                 <div 
-                  className="pm-mob-full-bleed border bg-white rounded-3 d-flex flex-column shadow-sm"
+                  className="pm-mob-full-bleed border bg-white rounded-3 d-flex flex-column shadow-sm p-1"
                   style={{ overflow: "hidden" }}
                 >
                   {/* Header */}
@@ -262,88 +284,119 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
     );
   }
 
-  // --- DESKTOP VIEW LAYOUT (Original 3-Column Design) ---
-  return (
-    <div className="w-100 m-0 p-0">
-      <div 
-        className="d-flex flex-column flex-lg-row align-items-stretch m-0 p-0"
-        style={{ gap: "var(--home-gap, 16px)" }}
-      >
-        {gridData.map((cat, idx) => (
-          <div 
-            key={idx} 
-            className="col-12 col-sm-12 col-md-12 col-lg-4 p-0"
-            style={{ flex: "1 1 0px", minWidth: 0 }}
-          >
-            <div 
-              className="border bg-white rounded-3 h-100 d-flex flex-column shadow-sm"
-              style={{ padding: "8px" }}
-            >
-              {/* Header */}
-              <div 
-                className="d-flex justify-content-between align-items-center mb-2"
-                style={{ padding: "4px 6px" }}
-              >
-                <h4 className="m-0 pm-home-section-title">{cat.title}</h4>
-                <Link 
-                  to={getSectionViewAllUrl(cat.title)}
-                  className="border-0 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center text-decoration-none shadow-sm" 
-                  style={{ width: "26px", height: "26px" }}
-                  aria-label="View category"
-                >
-                  <FaChevronRight size={13} />
-                </Link>
-              </div>
+  // --- DESKTOP VIEW LAYOUT (Spotlight 1+2 cards + optional Left/Right Big Banner) ---
+  const catCfg = section?.category_config || {};
+  const deskFmt = String(catCfg.desktop_home_format || section?.layout_format || "").trim();
+  const sideBannerRaw = catCfg.desktop_image || "";
+  const hasSideBanner =
+    Boolean(sideBannerRaw) &&
+    ["banner_left", "banner_right", "2_col_banner_left", "2_col_banner_right", "left", "right"].includes(deskFmt);
+  const bannerPos = hasSideBanner
+    ? (deskFmt.includes("right") ? "right" : "left")
+    : null;
+  const sideBannerSrc = hasSideBanner ? resolveImageUrl(sideBannerRaw) : null;
+  const isSingleCard = gridData.length === 1;
+  const sectionBgColor =
+    section?.bg_color ||
+    (section?.background_image_url && (section.background_image_url.startsWith("#") || section.background_image_url.toLowerCase().startsWith("rgb"))
+      ? section.background_image_url
+      : null);
 
-              {/* Content */}
-              <div className="border-top border-bottom d-flex align-items-center m-0 p-0 flex-grow-1">
-                <div className="row w-100 m-0 p-0 align-items-center">
+  const renderDesktopBanner = () => (
+    <Link
+      to={getSectionViewAllUrl(gridData[0]?.title)}
+      className="fg-desktop-banner-link d-block w-100 h-100 overflow-hidden bg-white border position-relative text-decoration-none"
+    >
+      <img
+        src={sideBannerSrc}
+        alt={gridData[0]?.title || section?.label || "Featured Collection"}
+        className="fg-desktop-banner-img w-100 h-100"
+        loading="lazy"
+      />
+    </Link>
+  );
+
+  return (
+    <div
+      className={`fg-desktop-shell w-100 m-0 p-0 ${bannerPos ? `fg-has-banner fg-banner-${bannerPos}` : ""}`}
+    >
+      <div
+        className={`fg-desktop-row ${isSingleCard && !bannerPos ? "fg-single" : ""}`}
+        data-count={gridData.length}
+        data-banner={bannerPos || "none"}
+      >
+        {bannerPos === "left" && (
+          <div className="fg-desktop-banner-col">{renderDesktopBanner()}</div>
+        )}
+
+        <div className={`fg-desktop-cards-wrap ${isSingleCard ? "fg-wrap-single" : ""}`} data-count={gridData.length}>
+          {gridData.map((cat, idx) => (
+            <div key={idx} className="fg-desktop-col">
+              <div
+                className="fg-desktop-card border bg-white h-100 d-flex flex-column"
+                style={sectionBgColor ? { backgroundColor: sectionBgColor } : undefined}
+              >
+                {/* Header */}
+                <div className="fg-desktop-card-header d-flex justify-content-between align-items-center">
+                  <h4 className="m-0 pm-home-section-title">{cat.title}</h4>
+                  <Link
+                    to={getSectionViewAllUrl(cat.title)}
+                    className="border-0 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center text-decoration-none shadow-sm flex-shrink-0"
+                    style={{ width: "26px", height: "26px" }}
+                    aria-label="View category"
+                  >
+                    <FaChevronRight size={13} />
+                  </Link>
+                </div>
+
+                {/* Content: 1 Main (Left) + 2 Stacked (Right) */}
+                <div className="fg-desktop-spotlight border-top flex-grow-1">
                   {/* Main Item */}
-                  <div className="col-6 p-2 d-flex flex-column justify-content-center">
+                  <div className="fg-spot-main d-flex flex-column justify-content-center">
                     {cat.mainItem && (
                       <Link
                         to={getSafeLink(cat.mainItem)}
-                        className="d-flex flex-column justify-content-center align-items-center text-decoration-none text-dark w-100 p-0 m-0"
+                        className="fg-spot-tile d-flex flex-column justify-content-center align-items-center text-decoration-none text-dark w-100 h-100"
                       >
-                        <div className="square-container rounded-3 w-100 position-relative m-0 p-0" style={{ minWidth: 0, aspectRatio: '1/1' }}>
+                        <div className="fg-spot-img-box w-100 position-relative overflow-hidden bg-white">
                           <img
                             src={resolveImageUrl(cat.mainItem.img)}
                             alt={cat.mainItem.name}
-                            className="zoom-hover m-0 p-0 rounded-3"
+                            className="fg-spot-img zoom-hover"
                             loading="lazy"
-                            style={{ objectFit: "contain", width: "100%", height: "100%", position: "absolute", top: 0, left: 0, padding: "4px" }}
                           />
                         </div>
-                        <p className="m-0 p-0 product-name-font pri text-center mt-2 fw-semibold text-truncate w-100">
+                        <p className="fg-spot-title m-0 text-center fw-semibold text-truncate w-100">
                           {cat.mainItem.name}
                         </p>
-                        <p className="m-0 p-0 fs-8 offer text-success fw-bold text-center w-100">
-                          {cat.mainItem.offer}
+                        <p className="fg-spot-offer m-0 text-success fw-semibold text-center w-100">
+                          {cat.mainItem.offer || section?.badge_text || "Min. 30% off"}
                         </p>
                       </Link>
                     )}
                   </div>
 
-                  {/* Side Items */}
-                  <div className="col-6 p-2 border-start d-flex flex-column justify-content-center gap-2">
-                    {(cat.sideItems || []).map((item, i) => (
+                  {/* Side 2 Stacked Items */}
+                  <div className="fg-spot-side border-start d-flex flex-column justify-content-between">
+                    {(cat.sideItems || []).slice(0, 2).map((item, i) => (
                       <Link
                         key={i}
                         to={getSafeLink(item)}
-                        className="d-flex flex-column justify-content-center align-items-center text-decoration-none text-dark w-100 p-0 m-0"
+                        className={`fg-spot-tile d-flex flex-column justify-content-center align-items-center text-decoration-none text-dark w-100 flex-grow-1 ${i > 0 ? "border-top" : ""}`}
                       >
-                        <div className="square-container rounded-3 w-100 position-relative m-0 p-0" style={{ minWidth: 0, aspectRatio: '1/1' }}>
+                        <div className="fg-spot-img-box w-100 position-relative overflow-hidden bg-white">
                           <img
                             src={resolveImageUrl(item.img)}
                             alt={item.name}
-                            className="zoom-hover m-0 p-0 rounded-3"
+                            className="fg-spot-img zoom-hover"
                             loading="lazy"
-                            style={{ objectFit: "contain", width: "100%", height: "100%", position: "absolute", top: 0, left: 0, padding: "4px" }}
                           />
                         </div>
-                        <p className="m-0 p-0 fw- pri text-center mt-1 text-truncate w-100" style={{ fontSize: '0.85rem' }}>{item.name}</p>
-                        <span className="m-0 p-0 fs-8 offer text-success fw-bold text-center w-100">
-                          {item.offer}
+                        <p className="fg-spot-title m-0 text-center fw-semibold text-truncate w-100">
+                          {item.name}
+                        </p>
+                        <span className="fg-spot-offer m-0 text-success fw-semibold text-center w-100">
+                          {item.offer || section?.badge_text || "Top offer"}
                         </span>
                       </Link>
                     ))}
@@ -351,8 +404,12 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+
+        {bannerPos === "right" && (
+          <div className="fg-desktop-banner-col">{renderDesktopBanner()}</div>
+        )}
       </div>
     </div>
   );

@@ -35,7 +35,7 @@ export default function CompactProductGrid({
     backgroundImage: bgImage ? `url(${bgImage})` : "none",
     backgroundSize: "cover",
     backgroundPosition: "center",
-    padding: bgImage ? "1rem" : "0",
+    padding: "4px",
     borderRadius: bgImage ? "0.375rem" : "0"
   };
 
@@ -69,7 +69,7 @@ export default function CompactProductGrid({
   if (products.length === 0) return null;
 
   return (
-    <div className="w-100 m-0" style={containerStyle}>
+    <div className="pm-compact-product-grid w-100 m-0" style={containerStyle}>
       {(title || showViewAll) && (
         <div className="pm-home-section-header mb-2" style={{ paddingLeft: bgImage ? "8px" : "0", paddingRight: bgImage ? "8px" : "0" }}>
           {title && (

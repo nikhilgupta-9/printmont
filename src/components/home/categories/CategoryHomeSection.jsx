@@ -75,10 +75,13 @@ export default function CategoryHomeSection({ layout, title, isMobile = false })
     ...(bgImage ? { backgroundImage: `url("${resolveImageUrl(bgImage)}")` } : {}),
   };
 
+  const isSquareBanner = layout.slug === "city-business-consulting";
+
   const classes = [
     "pm-cat-home",
     isMobile ? "pm-cat-home--mobile" : "pm-cat-home--desktop",
     showImage ? `pm-cat-home--image-${imagePosition}` : "",
+    isSquareBanner ? "pm-cat-home--square-banner" : "",
   ].filter(Boolean).join(" ");
 
   return (
@@ -112,7 +115,10 @@ export default function CategoryHomeSection({ layout, title, isMobile = false })
             ))}
           </div>
         ) : (
-          <div className="pm-cat-home__grid" style={{ "--pm-cat-cols": isMobile ? 2 : Math.min(4, items.length) }}>
+          <div
+            className="pm-cat-home__grid"
+            style={{ "--pm-cat-cols": isSquareBanner ? 3 : (isMobile ? 2 : Math.min(4, items.length)) }}
+          >
             {items.map((item) => <ItemBox key={item.id} item={item} />)}
           </div>
         )}

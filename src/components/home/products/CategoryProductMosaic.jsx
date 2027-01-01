@@ -66,15 +66,15 @@ export default function CategoryProductMosaic({
     const colUrl = getViewAllUrl({ title: colTitle });
     return (
       <div
-        className="pm-mob-full-bleed border bg-white rounded-3 h-100 custom-bg-image"
+        className="pm-mob-full-bleed border bg-white rounded-3 h-100 custom-bg-image mosaic-grouped-card p-1"
         style={{
+          ...(bgColor ? { backgroundColor: bgColor } : {}),
           ...(backgroundImageUrl ? { backgroundImage: `url(${backgroundImageUrl})`, backgroundSize: "cover" } : {})
         }}
         key={idx}
       >
         <div 
           className="d-flex justify-content-between align-items-center mosaic-header-container"
-          
         >
           <Link 
             to={colUrl}
@@ -84,7 +84,7 @@ export default function CategoryProductMosaic({
           </Link>
           <Link 
             to={colUrl}
-            className="border-0 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center shadow-sm text-decoration-none" 
+            className="border-0 bg-primary text-white rounded-circle d-flex justify-content-center align-items-center shadow-sm text-decoration-none flex-shrink-0" 
             style={{ width: "26px", height: "26px" }}
             aria-label="View category"
           >
@@ -92,15 +92,53 @@ export default function CategoryProductMosaic({
           </Link>
         </div>
 
-        <div className="card-grid-container">
-          {(items || []).map((item, idx2) => {
-            const rawImg = item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
+        <div className="card-grid-container mosaic-grouped-grid">
+          {(items || []).slice(0, 4).map((item, idx2) => {
+            const rawImg = item.image_url || item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
+            const itemTitle = item.title || item.name || "";
+            const isCategoryTile = item.price === undefined || item.price === null;
+
+            if (isCategoryTile) {
+              const itemUrl = item.slug
+                ? getCategoryUrl(item.slug, itemTitle)
+                : getViewAllUrl({ title: itemTitle });
+              const offerLabel = item.offer || item.discount || "Min. 30% off";
+              return (
+                <div className="card-grid-item-grouped" key={item.id || idx2}>
+                  <Link
+                    to={itemUrl}
+                    className="mosaic-grouped-tile d-flex flex-column w-100 h-100 bg-white border text-decoration-none overflow-hidden"
+                  >
+                    <div className="mosaic-grouped-tile-img-wrap w-100 overflow-hidden bg-white">
+                      <img
+                        src={resolveImageUrl(rawImg)}
+                        alt={itemTitle}
+                        className="mosaic-grouped-tile-img"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = "/default-img.jpg";
+                        }}
+                      />
+                    </div>
+                    <div className="mosaic-grouped-tile-meta text-center">
+                      <div className="mosaic-grouped-tile-title text-dark fw-semibold text-truncate" title={itemTitle}>
+                        {itemTitle}
+                      </div>
+                      <div className="mosaic-grouped-tile-offer text-success fw-semibold text-truncate">
+                        {offerLabel}
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              );
+            }
+
             const mappedProduct = {
               id: item.id || item.productId || "",
               slug: item.slug || item.product_slug || "",
-              title: item.title || item.name || "",
+              title: itemTitle,
               img: resolveImageUrl(rawImg),
-              price: (item.price !== undefined && item.price !== null) ? item.price : null,
+              price: item.price,
               originalPrice: item.originalPrice || null,
               discount: item.discount || "",
               badge: item.badge || ""
@@ -184,7 +222,7 @@ export default function CategoryProductMosaic({
     return (
       <div className="pm-mob-full-bleed m-0 p-0">
         <div 
-          className="category-product-mosaic-flat border rounded-1 w-100 shadow-sm"
+          className="category-product-mosaic-flat border rounded-1 w-100 shadow-sm p-1"
           style={{ 
             backgroundColor: sectionBg,
             borderColor: "rgba(0,0,0,0.06)"
@@ -205,13 +243,13 @@ export default function CategoryProductMosaic({
           </div>
 
           {/* Main Body: Left Featured Box + Right 2x3 Subcategories Grid (6 Cards) */}
-          <div className="row g-2 align-items-stretch" style={{ "--bs-gutter-x": "8px", "--bs-gutter-y": "8px" }}>
+          <div className="row g-2 align-items-stretch cat-mosaic-flat-body" style={{ "--bs-gutter-x": "8px", "--bs-gutter-y": "8px" }}>
             
             {/* Left Promotional Showcase Block */}
             <div className="col-12 col-md-4 col-lg-3 cat-mosaic-banner-col d-flex">
               <Link 
                 to={viewAllLink} 
-                className="d-block w-100 h-100 rounded-3 overflow-hidden bg-white border shadow-sm text-decoration-none position-relative group-hover"
+                className="d-block w-100 h-100 rounded-3 overflow-hidden bg-white border shadow-sm text-decoration-none position-relative group-hover cat-mosaic-banner-link"
                 style={{ 
                   minHeight: "340px",
                   borderColor: "rgba(0,0,0,0.08)",
@@ -234,32 +272,33 @@ export default function CategoryProductMosaic({
                     position: "absolute",
                     inset: 0,
                     objectFit: "cover",
+                    objectPosition: "center top",
                     display: "block",
                     transition: "transform 0.4s ease"
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.transform = "scale(1.03)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-                  onError={(e) => { e.target.src = "/corporate_apparel.png"; }}
+                  onError={(e) => { e.currentTarget.src = "/corporate_apparel.png"; }}
                 />
               </Link>
             </div>
 
             {/* Right 2x3 Subcategories Grid (6 Cards) */}
             <div className="col-12 col-md-8 col-lg-9 cat-mosaic-grid-col">
-              <div className="row g-2 h-100" style={{ "--bs-gutter-x": "4px", "--bs-gutter-y": "4px" }}>
+              <div className="row g-2 h-100 cat-mosaic-cards-grid" style={{ "--bs-gutter-x": "4px", "--bs-gutter-y": "4px" }}>
                 {flatItems.slice(0, 6).map((item, idx) => {
-                  const rawImg = item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
+                  const rawImg = item.image_url || item.image || item.img || item.primary_image || item.thumbnail || (item.images && item.images[0]?.image_url) || "/default-img.jpg";
                   const itemName = item.title || item.name || "Sub Category";
-                  const discountOffer = item.discount || (item.price ? `Min. 30% off` : "Min. 30% off");
+                  const discountOffer = item.offer || item.discount || "Min. 30% off";
                   const itemLink = (item.price !== undefined && item.price !== null && (item.slug || item.product_slug || item.id))
                     ? getProductUrl(item)
                     : (item.slug ? getCategoryUrl(item.slug, itemName) : getViewAllUrl({ title: itemName }));
 
                   return (
-                    <div className="col-6 col-sm-6 col-md-4 d-flex" key={item.id || idx}>
+                    <div className="col-6 col-sm-6 col-md-4 d-flex cat-mosaic-card-col" key={item.id || idx}>
                       <Link
                         to={itemLink}
-                        className="d-flex flex-column w-100 bg-white rounded-1 border shadow-sm text-decoration-none overflow-hidden"
+                        className="d-flex flex-column w-100 bg-white rounded-1 border shadow-sm text-decoration-none overflow-hidden cat-mosaic-card-link"
                         style={{
                           borderColor: "rgba(0,0,0,0.08)",
                           transition: "transform 0.25s ease, box-shadow 0.25s ease"
@@ -277,9 +316,9 @@ export default function CategoryProductMosaic({
                           if (imgEl) imgEl.style.transform = "scale(1)";
                         }}
                       >
-                        {/* High-Visibility 4:3 Image Container — strictly fit inside card */}
+                        {/* Image Container — 4:3 mobile, 1:1 square on desktop */}
                         <div 
-                          className="position-relative w-100 overflow-hidden bg-white flex-shrink-0"
+                          className="position-relative w-100 overflow-hidden bg-white flex-shrink-0 mosaic-flat-img-box"
                           style={{ aspectRatio: "4 / 3" }}
                         >
                           <img
@@ -336,7 +375,7 @@ export default function CategoryProductMosaic({
           </div>
 
           {/* View More Mobile Button */}
-          <div className="d-flex d-md-none mt-3">
+          <div className="d-flex d-md-none mt-1">
             <Link
               to={viewAllLink}
               className="w-100 py-2 text-center text-decoration-none text-dark fw-bold bg-white rounded-3 border shadow-sm d-block"
@@ -362,7 +401,7 @@ export default function CategoryProductMosaic({
       >
         {columnsState.map((col, index) => (
           <div 
-            className="col-12 col-sm-12 col-md-12 col-lg-4 p-0" 
+            className="col-12 col-sm-12 col-md-12 col-lg-4 p-0 mosaic-grouped-col" 
             style={{ flex: "1 1 0px", minWidth: 0 }}
             key={index}
           >

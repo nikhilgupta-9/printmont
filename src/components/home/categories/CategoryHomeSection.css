@@ -1,6 +1,6 @@
 .pm-cat-home {
   width: 100%;
-  padding: 8px;
+  padding: 4px;
   border-radius: 8px;
   background-color: #ffffff;
   background-size: cover;
@@ -57,6 +57,42 @@
   inset: 0;
   height: 100%;
   object-fit: cover;
+}
+
+/* Square (1:1) banner variant for City Business Consulting (desktop & mobile). */
+.pm-cat-home--desktop.pm-cat-home--square-banner .pm-cat-home__body {
+  align-items: stretch;
+}
+
+/* Exact closed-form width so a 1:1 square banner equals the exact 2-row x 3-col grid height:
+   S = 0.4 * containerWidth + ~42px (with 12px gaps, 6px box padding, name + offer text lines). */
+.pm-cat-home--desktop.pm-cat-home--square-banner .pm-cat-home__banner {
+  flex: 0 0 calc(40% + 42px);
+  max-width: none;
+  aspect-ratio: 1 / 1;
+  align-self: stretch;
+}
+
+.pm-cat-home--mobile.pm-cat-home--square-banner .pm-cat-home__banner {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.pm-cat-home--square-banner .pm-cat-home__banner img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Keep 3-column × 2-row cards compact & crisp on mobile as well. */
+.pm-cat-home--mobile.pm-cat-home--square-banner .pm-cat-home__box {
+  padding: 4px;
+}
+
+.pm-cat-home--mobile.pm-cat-home--square-banner .pm-cat-home__name {
+  font-size: 0.72rem;
 }
 
 .pm-cat-home__grid,

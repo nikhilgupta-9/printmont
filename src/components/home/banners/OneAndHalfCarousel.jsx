@@ -53,6 +53,12 @@ export default function OneAndHalfCarousel({
           },
           768: {
             slidesPerView: 2.2
+          },
+          992: {
+            slidesPerView: 3
+          },
+          1200: {
+            slidesPerView: Math.min(3, Math.max(banners.length, 1))
           }
         }}
         className="mySwiper w-100"

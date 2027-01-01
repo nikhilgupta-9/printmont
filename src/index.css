@@ -4,16 +4,32 @@
    Never exceed 8px for a repeating-element gap; keep it uniform site-wide.
    ========================================================================== */
 html {
-  /* Global guard against scroll-anchoring feedback loops: any element whose
-     height reacts to scroll position (collapsing mobile header, sticky
-     category bars, etc.) can otherwise get the browser to "helpfully"
-     nudge scrollY to compensate, which re-triggers those same scroll
-     handlers and shows up as a visible vibration/jitter. */
-  overflow-anchor: none;
+  /* Guard scroll-anchoring feedback loops only on mobile where headers collapse on scroll.
+     Desktop keeps native scroll anchoring enabled so async section loads never jump scrollY. */
+  overflow-anchor: auto;
+}
+
+@media (max-width: 991.98px) {
+  html {
+    overflow-anchor: none;
+  }
 }
 
 :root {
   --pm-space: 8px;
+
+  /* Printmont Global Theme Tokens (theme/THEME.md — Section 1) */
+  --pm-primary: #d9531e;
+  --pm-primary-hover: #b83e0e;
+  --pm-secondary: #0b53a1;
+  --pm-secondary-hover: #083b70;
+  --pm-text-dark: #1e293b;
+  --pm-text-muted: #64748b;
+  --pm-border: #e2e8f0;
+  --pm-bg-light: #f8fafc;
+  --pm-bg-tint-blue: #f1f8fc;
+  --pm-success: #16a34a;
+  --pm-danger: #dc3545;
 
   /* Bootstrap's "primary" theme color was never overridden, so every
      Bootstrap utility/component (.bg-primary, .text-primary, .btn-primary,

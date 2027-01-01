@@ -4,6 +4,112 @@ import { API_ENDPOINTS } from "../../config/apiEndpoints";
 
 const DEFAULT_LIMIT = 40;
 
+const STANDARD_FILTER_KEYS = new Set([
+  "brand",
+  "size",
+  "color",
+  "fabric",
+  "material",
+  "type",
+  "pattern",
+  "shape",
+  "gender",
+  "fit",
+  "occasion",
+  "discount",
+]);
+
+function matchesDynamicValues(product, filterKey, selectedValues = []) {
+  if (!selectedValues.length) return true;
+  const fv = product.filter_values || {};
+  const prodVals = Array.isArray(fv[filterKey]) ? fv[filterKey] : [];
+  if (prodVals.length > 0) {
+    return prodVals.some((pv) =>
+      selectedValues.some((sv) => sv.toLowerCase() === String(pv).toLowerCase())
+    );
+  }
+  return false;
+}
+
+export function matchesProductFilters(product, filters, priceBounds = {}) {
+  const {
+    category = "",
+    brands = [],
+    sizes = [],
+    colors = [],
+    fabrics = [],
+    types = [],
+    patterns = [],
+    genders = [],
+    fits = [],
+    occasions = [],
+    dynamicFilters = {},
+    priceMin,
+    priceMax,
+    minDiscount = 0,
+    excludeOutOfStock = false,
+    assuredOnly = false,
+    minRating = 0,
+  } = filters || {};
+
+  const { hasMinPrice = false, hasMaxPrice = false } = priceBounds;
+  const fv = product.filter_values || {};
+
+  // Category (only applied when not already locked by categoryScope)
+  if (category) {
+    const catLower = category.toLowerCase();
+    const matches =
+      (product.category && product.category.toLowerCase().includes(catLower)) ||
+      (product.subCategory && product.subCategory.toLowerCase().includes(catLower)) ||
+      (product.subSubCategory && product.subSubCategory.toLowerCase().includes(catLower)) ||
+      (product.leafCategory && product.leafCategory.toLowerCase().includes(catLower));
+    if (!matches) return false;
+  }
+
+  // Multi-select attributes (prefer DB filter_values arrays, fallback to normalized product field)
+  const checkMulti = (selected, keyList, fallbackArr) => {
+    if (!selected.length) return true;
+    const pool = [];
+    for (const k of keyList) {
+      if (Array.isArray(fv[k]) && fv[k].length > 0) pool.push(...fv[k]);
+    }
+    const candidates = pool.length > 0 ? pool : fallbackArr;
+    return candidates.some((v) =>
+      selected.some((sv) => sv.toLowerCase() === String(v || "").toLowerCase())
+    );
+  };
+
+  if (!checkMulti(brands, ["brand"], [product.brand])) return false;
+  if (!checkMulti(sizes, ["size"], product.sizes || [])) return false;
+  if (!checkMulti(colors, ["color"], product.colors || [])) return false;
+  if (!checkMulti(fabrics, ["material", "fabric"], [product.fabric])) return false;
+  if (!checkMulti(types, ["type"], [product.type])) return false;
+  if (!checkMulti(patterns, ["pattern", "shape"], [product.pattern])) return false;
+  if (!checkMulti(genders, ["gender"], [product.gender])) return false;
+  if (!checkMulti(fits, ["fit"], [product.fit])) return false;
+  if (!checkMulti(occasions, ["occasion"], [product.occasion])) return false;
+
+  // Dynamic Filter Master groups (e.g., collar, pack_of, sleeves, or any custom admin group)
+  for (const [dKey, dVals] of Object.entries(dynamicFilters || {})) {
+    if (Array.isArray(dVals) && dVals.length > 0) {
+      if (!matchesDynamicValues(product, dKey, dVals)) return false;
+    }
+  }
+
+  // Price Range
+  const effPrice = product.discountedPrice || product.price;
+  if (hasMinPrice && priceMin !== undefined && effPrice < priceMin) return false;
+  if (hasMaxPrice && priceMax !== undefined && effPrice > priceMax) return false;
+
+  // Discount, Availability, Assured, Rating
+  if (minDiscount > 0 && product.discountPercent < minDiscount) return false;
+  if (excludeOutOfStock && !product.inStock) return false;
+  if (assuredOnly && !product.isAssured) return false;
+  if (minRating > 0 && product.rating < minRating) return false;
+
+  return true;
+}
+
 export default function useProductFilters(categoryScope = null) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -13,6 +119,7 @@ export default function useProductFilters(categoryScope = null) {
   const scopeName = categoryScope?.name || "";
 
   const [rawProducts, setRawProducts] = useState([]);
+  const [apiFilterGroups, setApiFilterGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -86,6 +193,25 @@ export default function useProductFilters(categoryScope = null) {
   const selectedFits = useMemo(() => (searchParams.get("fit") ? searchParams.get("fit").split(",") : []), [searchParams]);
   const selectedOccasions = useMemo(() => (searchParams.get("occasion") ? searchParams.get("occasion").split(",") : []), [searchParams]);
 
+  // Dynamic Filter Master groups (everything except standard/discount keys)
+  const dynamicFilterGroups = useMemo(
+    () => (apiFilterGroups || []).filter((g) => g.filter_key && g.filter_key !== "discount"),
+    [apiFilterGroups]
+  );
+
+  const selectedDynamicFilters = useMemo(() => {
+    const out = {};
+    dynamicFilterGroups.forEach((g) => {
+      const k = g.filter_key;
+      if (STANDARD_FILTER_KEYS.has(k)) return;
+      const raw = searchParams.get(k);
+      if (raw) {
+        out[k] = raw.split(",").filter(Boolean);
+      }
+    });
+    return out;
+  }, [dynamicFilterGroups, searchParams]);
+
   const minPriceParam = searchParams.get("minPrice");
   const maxPriceParam = searchParams.get("maxPrice");
   const minDiscountParam = searchParams.get("minDiscount");
@@ -105,6 +231,10 @@ export default function useProductFilters(categoryScope = null) {
         const data = await res.json();
 
         if (!isMounted) return;
+
+        if (data && Array.isArray(data.filters)) {
+          setApiFilterGroups(data.filters);
+        }
 
         const list = data && data.success && Array.isArray(data.data)
           ? data.data
@@ -209,12 +339,43 @@ export default function useProductFilters(categoryScope = null) {
           const catName = p.category_name || p.main_category_name || "";
           const subCatName = p.sub_category_name || "";
           const subSubCatName = p.sub_sub_category_name || "";
+          const dbFilterValues = (p.filter_values && typeof p.filter_values === "object" && !Array.isArray(p.filter_values))
+            ? p.filter_values
+            : {};
+
+          const finalBrand = (Array.isArray(dbFilterValues.brand) && dbFilterValues.brand[0])
+            ? dbFilterValues.brand[0]
+            : ((p.brand && !p.brand.includes("Deprecated")) ? p.brand : "Printmont");
+          const finalColors = (Array.isArray(dbFilterValues.color) && dbFilterValues.color.length > 0)
+            ? dbFilterValues.color
+            : colors;
+          const finalSizes = (Array.isArray(dbFilterValues.size) && dbFilterValues.size.length > 0)
+            ? dbFilterValues.size
+            : sizes;
+          const finalFabric = (Array.isArray(dbFilterValues.material) && dbFilterValues.material[0])
+            ? dbFilterValues.material[0]
+            : fabric;
+          const finalType = (Array.isArray(dbFilterValues.type) && dbFilterValues.type[0])
+            ? dbFilterValues.type[0]
+            : type;
+          const finalPattern = (Array.isArray(dbFilterValues.pattern) && dbFilterValues.pattern[0])
+            ? dbFilterValues.pattern[0]
+            : pattern;
+          const finalGender = (Array.isArray(dbFilterValues.gender) && dbFilterValues.gender[0])
+            ? dbFilterValues.gender[0]
+            : gender;
+          const finalFit = (Array.isArray(dbFilterValues.fit) && dbFilterValues.fit[0])
+            ? dbFilterValues.fit[0]
+            : fit;
+          const finalOccasion = (Array.isArray(dbFilterValues.occasion) && dbFilterValues.occasion[0])
+            ? dbFilterValues.occasion[0]
+            : occasion;
 
           return {
             id: p.id || Math.random().toString(),
             name: p.name || p.title || "Product",
             title: p.name || p.title || "Product",
-            brand: (p.brand && !p.brand.includes("Deprecated")) ? p.brand : "Printmont",
+            brand: finalBrand,
             category: catName,
             categoryId: p.category_id || p.main_category_id || "",
             subCategory: subCatName,
@@ -222,12 +383,14 @@ export default function useProductFilters(categoryScope = null) {
             subSubCategory: subSubCatName,
             subSubCategoryId: p.sub_sub_category_id || "",
             leafCategory: subSubCatName || subCatName || catName,
-            fabric,
-            type,
-            pattern,
-            gender,
-            fit,
-            occasion,
+            fabric: finalFabric,
+            type: finalType,
+            pattern: finalPattern,
+            gender: finalGender,
+            fit: finalFit,
+            occasion: finalOccasion,
+            filter_values: dbFilterValues,
+            filter_value_ids: Array.isArray(p.filter_value_ids) ? p.filter_value_ids : [],
             giftType: p.gift_type || "",
             images,
             price: sellingPrice,
@@ -240,8 +403,8 @@ export default function useProductFilters(categoryScope = null) {
             mrp: mrp,
             discountPercent: discountPercent,
             discount_percent: discountPercent,
-            sizes: sizes,
-            colors: colors,
+            sizes: finalSizes,
+            colors: finalColors,
             min_quantity: minQty,
             customization_label: p.customization_label || "CUSTOMIZABLE",
             inStock: p.out_of_stock_status !== "out_of_stock" && (p.stock_quantity === undefined || p.stock_quantity > 0),
@@ -343,67 +506,24 @@ export default function useProductFilters(categoryScope = null) {
   const priceMax = maxPriceParam !== null ? parseFloat(maxPriceParam) : facets.maxPrice;
   const minDiscount = minDiscountParam !== null ? parseInt(minDiscountParam, 10) : 0;
 
-  // Filter Products
-  const filteredProducts = useMemo(() => {
+  // Base Products (page-level flags + category scope + search query only)
+  // Exposed so the mobile filter modal can compute live matching product counts for draft selections.
+  const baseProducts = useMemo(() => {
     return rawProducts.filter((product) => {
-      // Flags
       if (isBestsellerFilter && !product.ourBestseller) return false;
       if (isTopRatedFilter && !product.topRated) return false;
       if (isTopDealFilter && !product.topDeal && product.discountPercent <= 0) return false;
       if (isFeaturedFilter && !product.featured) return false;
       if (isDiscountFilter && product.discountPercent <= 0) return false;
 
-      // Category
       if (scopeId) {
         const idMatch = [product.categoryId, product.subCategoryId, product.subSubCategoryId]
           .some((cid) => cid !== "" && cid != null && String(cid) === scopeId);
         const nameMatch = scopeName && [product.category, product.subCategory, product.subSubCategory]
           .some((n) => n && n.toLowerCase() === scopeName.toLowerCase());
         if (!idMatch && !nameMatch) return false;
-      } else if (selectedCategory) {
-        const catLower = selectedCategory.toLowerCase();
-        const matches = 
-          (product.category && product.category.toLowerCase().includes(catLower)) ||
-          (product.subCategory && product.subCategory.toLowerCase().includes(catLower)) ||
-          (product.subSubCategory && product.subSubCategory.toLowerCase().includes(catLower)) ||
-          (product.leafCategory && product.leafCategory.toLowerCase().includes(catLower));
-        if (!matches) return false;
       }
 
-      // Brand
-      if (selectedBrands.length > 0 && !selectedBrands.some(b => b.toLowerCase() === product.brand.toLowerCase())) return false;
-      // Size
-      if (selectedSizes.length > 0 && !product.sizes.some(s => selectedSizes.includes(s))) return false;
-      // Color
-      if (selectedColors.length > 0 && !product.colors.some(c => selectedColors.some(sc => sc.toLowerCase() === c.toLowerCase()))) return false;
-      // Fabric
-      if (selectedFabrics.length > 0 && !selectedFabrics.some(f => f.toLowerCase() === (product.fabric || "").toLowerCase())) return false;
-      // Type
-      if (selectedTypes.length > 0 && !selectedTypes.some(t => t.toLowerCase() === (product.type || "").toLowerCase())) return false;
-      // Pattern
-      if (selectedPatterns.length > 0 && !selectedPatterns.some(p => p.toLowerCase() === (product.pattern || "").toLowerCase())) return false;
-      // Gender
-      if (selectedGenders.length > 0 && !selectedGenders.some(g => g.toLowerCase() === (product.gender || "").toLowerCase())) return false;
-      // Fit
-      if (selectedFits.length > 0 && !selectedFits.some(fit => fit.toLowerCase() === (product.fit || "").toLowerCase())) return false;
-      // Occasion
-      if (selectedOccasions.length > 0 && !selectedOccasions.some(o => o.toLowerCase() === (product.occasion || "").toLowerCase())) return false;
-
-      // Price Range
-      const effPrice = product.discountedPrice || product.price;
-      if (minPriceParam !== null && effPrice < priceMin) return false;
-      if (maxPriceParam !== null && effPrice > priceMax) return false;
-
-      // Discount
-      if (minDiscount > 0 && product.discountPercent < minDiscount) return false;
-      // In Stock
-      if (excludeOutOfStock && !product.inStock) return false;
-      // Assured
-      if (assuredOnly && !product.isAssured) return false;
-      // Rating
-      if (minRating > 0 && product.rating < minRating) return false;
-
-      // Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const fullText = `${product.title} ${product.brand} ${product.category} ${product.subCategory} ${product.fabric} ${product.type}`.toLowerCase();
@@ -419,9 +539,45 @@ export default function useProductFilters(categoryScope = null) {
     isTopDealFilter,
     isFeaturedFilter,
     isDiscountFilter,
-    selectedCategory,
     scopeId,
     scopeName,
+    searchQuery,
+  ]);
+
+  // Filter Products
+  const filteredProducts = useMemo(() => {
+    return baseProducts.filter((product) =>
+      matchesProductFilters(
+        product,
+        {
+          category: scopeId ? "" : selectedCategory,
+          brands: selectedBrands,
+          sizes: selectedSizes,
+          colors: selectedColors,
+          fabrics: selectedFabrics,
+          types: selectedTypes,
+          patterns: selectedPatterns,
+          genders: selectedGenders,
+          fits: selectedFits,
+          occasions: selectedOccasions,
+          dynamicFilters: selectedDynamicFilters,
+          priceMin,
+          priceMax,
+          minDiscount,
+          excludeOutOfStock,
+          assuredOnly,
+          minRating,
+        },
+        {
+          hasMinPrice: minPriceParam !== null,
+          hasMaxPrice: maxPriceParam !== null,
+        }
+      )
+    );
+  }, [
+    baseProducts,
+    scopeId,
+    selectedCategory,
     selectedBrands,
     selectedSizes,
     selectedColors,
@@ -431,15 +587,15 @@ export default function useProductFilters(categoryScope = null) {
     selectedGenders,
     selectedFits,
     selectedOccasions,
+    selectedDynamicFilters,
     priceMin,
     priceMax,
     minDiscount,
     excludeOutOfStock,
     assuredOnly,
     minRating,
-    searchQuery,
     minPriceParam,
-    maxPriceParam
+    maxPriceParam,
   ]);
 
   // Sorting
@@ -515,6 +671,7 @@ export default function useProductFilters(categoryScope = null) {
   const toggleGenderFilter = useCallback((g) => toggleArrayFilter("gender", g), [toggleArrayFilter]);
   const toggleFitFilter = useCallback((fit) => toggleArrayFilter("fit", fit), [toggleArrayFilter]);
   const toggleOccasionFilter = useCallback((o) => toggleArrayFilter("occasion", o), [toggleArrayFilter]);
+  const toggleDynamicFilter = useCallback((key, val) => toggleArrayFilter(key, val), [toggleArrayFilter]);
 
   const setPriceRangeFilter = useCallback((min, max) => {
     updateUrlParams((params) => {
@@ -571,6 +728,68 @@ export default function useProductFilters(categoryScope = null) {
     });
   }, [updateUrlParams]);
 
+  const applyFilters = useCallback((draft = {}) => {
+    updateUrlParams((params) => {
+      const setArrayParam = (key, values) => {
+        if (Array.isArray(values) && values.length > 0) params.set(key, values.join(","));
+        else params.delete(key);
+      };
+
+      if (!scopeId && !normalizedSlug) {
+        if (draft.category) params.set("category", draft.category);
+        else params.delete("category");
+      }
+
+      setArrayParam("brand", draft.brands);
+      setArrayParam("size", draft.sizes);
+      setArrayParam("color", draft.colors);
+      setArrayParam("fabric", draft.fabrics);
+      params.delete("material");
+      setArrayParam("type", draft.types);
+      setArrayParam("pattern", draft.patterns);
+      params.delete("shape");
+      setArrayParam("gender", draft.genders);
+      setArrayParam("fit", draft.fits);
+      setArrayParam("occasion", draft.occasions);
+
+      // Dynamic Filter Master groups
+      const knownDynamicKeys = new Set(
+        dynamicFilterGroups
+          .map((g) => g.filter_key)
+          .filter((k) => !STANDARD_FILTER_KEYS.has(k))
+      );
+      knownDynamicKeys.forEach((k) => {
+        setArrayParam(k, draft.dynamicFilters?.[k]);
+      });
+
+      if (draft.priceMin !== undefined && draft.priceMin > facets.minPrice) {
+        params.set("minPrice", String(draft.priceMin));
+      } else {
+        params.delete("minPrice");
+      }
+
+      if (draft.priceMax !== undefined && draft.priceMax < facets.maxPrice) {
+        params.set("maxPrice", String(draft.priceMax));
+      } else {
+        params.delete("maxPrice");
+      }
+
+      if (draft.minDiscount > 0) params.set("minDiscount", String(draft.minDiscount));
+      else params.delete("minDiscount");
+
+      if (draft.excludeOutOfStock) params.set("inStock", "true");
+      else params.delete("inStock");
+
+      if (draft.assuredOnly) params.set("assured", "true");
+      else params.delete("assured");
+
+      if (draft.minRating > 0) params.set("minRating", String(draft.minRating));
+      else params.delete("minRating");
+
+      params.set("page", "1");
+    });
+  }, [updateUrlParams, facets.minPrice, facets.maxPrice, scopeId, normalizedSlug, dynamicFilterGroups]);
+
   const clearCollectionFilter = useCallback(() => {
     if (normalizedSlug) {
       navigate("/products");
@@ -626,12 +845,15 @@ export default function useProductFilters(categoryScope = null) {
   return {
     products: paginatedProducts,
     allProducts: sortedProducts,
+    baseProducts,
     totalProductsCount: totalItems,
     totalPages,
     currentPage: pageIndex,
     loading,
     error,
     facets,
+    dynamicFilterGroups,
+    selectedDynamicFilters,
     displayTitle,
     isBestsellerFilter,
     isTopRatedFilter,
@@ -668,6 +890,7 @@ export default function useProductFilters(categoryScope = null) {
     toggleGenderFilter,
     toggleFitFilter,
     toggleOccasionFilter,
+    toggleDynamicFilter,
     setPriceRangeFilter,
     setMinDiscountFilter,
     toggleInStockFilter,
@@ -675,6 +898,7 @@ export default function useProductFilters(categoryScope = null) {
     setMinRatingFilter,
     setSortOption,
     setPageNumber,
+    applyFilters,
     clearCollectionFilter,
     clearAllFilters
   };

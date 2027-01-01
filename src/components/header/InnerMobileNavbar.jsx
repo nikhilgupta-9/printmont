@@ -150,11 +150,11 @@ const InnerMobileNavbar = ({
             <Link
               to={accountPath}
               onClick={goToAccount}
-              className="pm-mobile-account-btn"
+              className="pm-mobile-account-btn pm-mobile-account-btn--flat"
               title={user ? "My Account" : "Login"}
-              style={{ color: textColor, width: 'auto', height: 'auto', background: 'transparent' }}
+              style={{ color: textColor }}
             >
-              <FaRegCircleUser size={20} color={textColor} />
+              <FaRegCircleUser size={22} color={textColor} />
             </Link>
           </div>
         </div>

@@ -92,7 +92,6 @@ export default function MultiColumnBannerCarousel({
               small={banner.small}
               target={banner.target}
               alt={banner.alt}
-              aspectRatio={columns === 2 ? "1 / 1" : undefined}
             />
           </div>
         ))}

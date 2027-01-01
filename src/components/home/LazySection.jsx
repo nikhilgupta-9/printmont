@@ -14,7 +14,7 @@ import React, { useState, useRef, useEffect } from "react";
 export default function LazySection({
   children,
   skeleton,
-  rootMargin = "700px",
+  rootMargin = "1200px",
   minHeight = "120px",
   className = "",
   eager = false,

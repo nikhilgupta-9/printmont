@@ -105,7 +105,7 @@ export default function ProductCarousel({
         backgroundSize: "cover",
         backgroundRepeat: "no-repeat",
         border: "none",
-        padding: 0,
+        padding: 4,
         contain: "layout style"
       }}
     >
