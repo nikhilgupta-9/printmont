@@ -148,7 +148,7 @@ if (!function_exists('buildCarouselItems')) {
                     ? ($ci['mobile_image'] ?: ($ci['image'] ?: $ci['desktop_image']))
                     : ($ci['desktop_image'] ?: ($ci['image'] ?: $ci['mobile_image']));
                 $ci['item_type'] = 'category';
-                $ci['url'] = '/category/' . $ci['slug'];
+                $ci['url'] = '/' . ltrim($ci['slug'], '/');
                 $ci['image'] = pmResolveCarouselAssetUrl($pick);
             }
             unset($ci);
@@ -459,8 +459,8 @@ if (!function_exists('enrichCustomCarouselPayload')) {
             ? ($cRow['mobile_category_slug'] ?? ($cRow['category_slug'] ?? ''))
             : ($cRow['category_slug'] ?? '');
         $viewAllUrl = !empty($catSlug)
-            ? '/category/' . $catSlug
-            : ($cType === 'category' ? '/category' : '/products/bestsellers');
+            ? '/' . ltrim($catSlug, '/')
+            : ($cType === 'category' ? '/categories' : '/products/bestsellers');
 
         $cRow['show_title'] = isset($cRow['show_title']) ? (int)$cRow['show_title'] : 1;
         $cRow['show_slogan'] = isset($cRow['show_slogan']) ? (int)$cRow['show_slogan'] : 0;

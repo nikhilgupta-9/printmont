@@ -173,7 +173,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <div class="card-body p-4 text-center">
                                 <h6 class="fw-bold text-muted mb-3">Live Preview</h6>
                                 <span class="oz-preview-pill">
-                                    <i class="fas fa-tag"></i>
+                                    <?php
+                                        $iconClassMap = [
+                                            'tag' => 'fa-tag',
+                                            'percent' => 'fa-percent',
+                                            'gift' => 'fa-gift',
+                                            'fire' => 'fa-fire',
+                                            'flash' => 'fa-bolt',
+                                        ];
+                                        $previewIconClass = $iconClassMap[$settings['icon']] ?? 'fa-tag';
+                                    ?>
+                                    <i class="fas <?php echo $previewIconClass; ?>"></i>
                                     <?php echo htmlspecialchars($settings['label']); ?>
                                 </span>
                                 <p class="text-muted small mt-3 mb-0">

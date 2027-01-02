@@ -2,6 +2,16 @@
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
+if (!isset($_SESSION['user_id'])) {
+    if (isset($_POST['action'])) {
+        header('Content-Type: application/json');
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+        exit;
+    }
+    header("Location: index.php");
+    exit;
+}
 require_once(__DIR__ . '/config/database.php');
 require_once(__DIR__ . '/controllers/AuthController.php');
 require_once(__DIR__ . '/controllers/CategoryController.php');
@@ -181,55 +191,10 @@ foreach ($flatCategories as $cat) {
         <main class="content p-3 p-md-4">
             <div class="container-fluid p-0">
 
-                <!-- Header Actions (Matches Spec Section 5 in order) -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-                    <div>
-                        <h3 class="fw-bold mb-1">Header Category Menu &bull; 6. All Menus</h3>
-                        <p class="text-muted mb-0">Full hierarchy of Top Icons (Home Page) and Inside Pages Top Menu across desktop &amp; mobile.</p>
-                    </div>
-                    <div class="module-nav-pills">
-                        <a href="add-top-icon.php" class="module-nav-link">
-                            <i class="fas fa-star text-warning"></i> 1. Top Icon
-                        </a>
-                        <a href="add-menu-page.php" class="module-nav-link">
-                            <i class="fas fa-file-alt text-info"></i> 2. Top Menu Inside Pages
-                        </a>
-                        <a href="header-menu-design.php" class="module-nav-link">
-                            <i class="fas fa-palette text-purple"></i> 3. Select Design
-                        </a>
-                        <a href="category-menu-description.php" class="module-nav-link">
-                            <i class="fas fa-align-left text-primary"></i> 4. Category Text Description
-                        </a>
-                        <a href="header-search-settings.php" class="module-nav-link">
-                            <i class="fas fa-search text-success"></i> 5. Search Box Text
-                        </a>
-                        <a href="header-menu-list.php" class="module-nav-link active">
-                            <i class="fas fa-layer-group text-secondary"></i> 6. All menus
-                        </a>
-                        <a href="header-settings.php" class="module-nav-link">
-                            <i class="fas fa-sliders-h text-dark"></i> 7. Page Rules &amp; Visibility
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Active Design Badges Strip -->
-                <?php
-                $hDesk = $data['home_desktop_design'] ?? $currentDesign;
-                $hMob  = $data['home_mobile_design'] ?? 'design1';
-                $iDesk = $data['inner_desktop_design'] ?? 'design1';
-                $iMob  = $data['inner_mobile_design'] ?? 'design1';
-                ?>
-                <div class="card card-executive mb-4 p-3 bg-white">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <div class="fw-bold text-dark small"><i class="fas fa-palette text-primary me-1"></i> Active Header Layout Designs:</div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-primary px-3 py-2">Home Desktop: <?php echo ucfirst($hDesk); ?></span>
-                            <span class="badge bg-info text-dark px-3 py-2">Home Mobile: <?php echo ucfirst($hMob); ?></span>
-                            <span class="badge bg-success px-3 py-2">Inner Desktop: <?php echo ucfirst($iDesk); ?></span>
-                            <span class="badge bg-warning text-dark px-3 py-2">Inner Mobile: <?php echo ucfirst($iMob); ?></span>
-                            <a href="header-menu-design.php" class="btn btn-xs btn-outline-primary ms-1 py-1 px-2" style="font-size:12px">Change</a>
-                        </div>
-                    </div>
+                <!-- Header Title -->
+                <div class="mb-4">
+                    <h3 class="fw-bold mb-1">Header Category Menu &bull; 6. All Menus</h3>
+                    <p class="text-muted mb-0">Full hierarchy of Top Icons (Home Page) and Inside Pages Top Menu across desktop &amp; mobile.</p>
                 </div>
 
                 <!-- Summary Metrics Row -->
@@ -384,7 +349,7 @@ foreach ($flatCategories as $cat) {
                                                             <?php endif; ?>
                                                         </div>
                                                         <div class="text-muted small">
-                                                            Slug: <code>/category/<?php echo htmlspecialchars($node['slug'] ?? ''); ?></code>
+                                                            Slug: <code>/<?php echo htmlspecialchars($node['slug'] ?? ''); ?></code>
                                                             <?php if ($hasChildren): ?>
                                                                 • <span class="fw-semibold text-primary"><?php echo count($node['children']); ?> sub-items</span>
                                                             <?php endif; ?>

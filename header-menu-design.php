@@ -1160,7 +1160,7 @@ if (empty($sampleCategories)) {
                                                     <div class="preview-thumb-wrap mx-auto mb-1" id="previewWrap1">
                                                         <img src="../frontend/public/girl-product-img/subsubcat-104.jpeg" 
                                                              alt="Apparel" class="preview-thumb-img" id="previewImg1"
-                                                             onerror="this.src='../frontend/public/default-img.jpg'">
+                                                             onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">
                                                     </div>
                                                     <span class="preview-cat-label">Apparel</span>
                                                 </div>
@@ -1169,7 +1169,7 @@ if (empty($sampleCategories)) {
                                                     <div class="preview-thumb-wrap mx-auto mb-1" id="previewWrap2">
                                                         <img src="../frontend/public/men_shirt/men-shirt-2.jpeg" 
                                                              alt="Gifts" class="preview-thumb-img" id="previewImg2"
-                                                             onerror="this.src='../frontend/public/default-img.jpg'">
+                                                             onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">
                                                     </div>
                                                     <span class="preview-cat-label">Custom Gifts</span>
                                                 </div>
@@ -1185,7 +1185,7 @@ if (empty($sampleCategories)) {
                                                     <div class="preview-thumb-wrap mx-auto mb-1" id="previewWrap4">
                                                         <img src="../frontend/public/girl-product-img/plant-1.jpeg" 
                                                              alt="Decor" class="preview-thumb-img" id="previewImg4"
-                                                             onerror="this.src='../frontend/public/default-img.jpg'">
+                                                             onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">
                                                     </div>
                                                     <span class="preview-cat-label">Home Decor</span>
                                                 </div>

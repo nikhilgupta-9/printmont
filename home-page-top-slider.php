@@ -137,7 +137,7 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                                     </td>
                                                     <td>
                                                         <div class="d-flex align-items-center gap-2">
-                                                            <img src="<?php echo htmlspecialchars($dImg); ?>" alt="Desktop Slide" class="slider-thumb" onerror="this.src='img/placeholder.png';">
+                                                            <img src="<?php echo htmlspecialchars($dImg); ?>" alt="Desktop Slide" class="slider-thumb" onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg';">
                                                             <div>
                                                                 <span class="format-badge"><?php echo htmlspecialchars($slider['desktop_design'] ?: 'Format 1'); ?></span>
                                                                 <div class="small text-muted mt-0.5">Order: <strong><?php echo (int)$slider['desktop_sort_order']; ?></strong></div>
@@ -146,7 +146,7 @@ unset($_SESSION['success_message'], $_SESSION['error_message']);
                                                     </td>
                                                     <td>
                                                         <div class="d-flex align-items-center gap-2">
-                                                            <img src="<?php echo htmlspecialchars($mImg); ?>" alt="Mobile Slide" class="slider-thumb" onerror="this.src='img/placeholder.png';">
+                                                            <img src="<?php echo htmlspecialchars($mImg); ?>" alt="Mobile Slide" class="slider-thumb" onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg';">
                                                             <div>
                                                                 <span class="format-badge" style="background:#fef3c7; color:#b45309;"><?php echo htmlspecialchars($slider['mobile_design'] ?: 'Design 1'); ?></span>
                                                                 <div class="small text-muted mt-0.5">Order: <strong><?php echo (int)$slider['mobile_sort_order']; ?></strong></div>

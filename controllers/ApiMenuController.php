@@ -156,7 +156,7 @@ class ApiMenuController {
             'inner_content_type'  => ((int) $c['level'] === 1 ? 'subcategories' : ((int) $c['level'] === 2 ? 'subsubcategories' : 'products')),
             'parent_id'           => (int) ($c['parent_id'] ?? 0),
             'display_order'       => (int) ($c['display_order'] ?? 0),
-            'url'                 => !empty($c['custom_url']) ? $c['custom_url'] : ('/category/' . $c['slug']),
+            'url'                 => !empty($c['custom_url']) ? $c['custom_url'] : ('/' . ltrim($c['slug'], '/')),
             'custom_url'          => $c['custom_url'] ?? null,
             'desktop' => [
                 'title'               => $desktopName,
@@ -252,11 +252,12 @@ class ApiMenuController {
                 $banners[] = [
                     'image' => $img($colImg),
                     'title' => $colTitle ?: $desktopName,
-                    'url'   => !empty($colUrl) ? $colUrl : (!empty($c['custom_url']) ? $c['custom_url'] : ('/category/' . $c['slug'])),
+                    'url'   => !empty($colUrl) ? $colUrl : (!empty($c['custom_url']) ? $c['custom_url'] : ('/' . ltrim($c['slug'], '/'))),
                     'order' => $colOrder,
                 ];
             }
         }
+        usort($banners, fn($a, $b) => $a['order'] <=> $b['order']);
 
         return [
             'id'            => (int) $c['id'],
@@ -265,7 +266,7 @@ class ApiMenuController {
             'slug'          => $c['slug'],
             'level'         => (int) $c['level'],
             'display_order' => (int) ($c['display_order'] ?? 0),
-            'url'           => !empty($c['custom_url']) ? $c['custom_url'] : ('/category/' . $c['slug']),
+            'url'           => !empty($c['custom_url']) ? $c['custom_url'] : ('/' . ltrim($c['slug'], '/')),
             'custom_url'    => $c['custom_url'] ?? null,
             'image'         => $img($c['image'] ?? ''),
             'menu_image'    => $img(!empty($c['desktop_menu_image']) ? $c['desktop_menu_image'] : ($c['image'] ?? '')),

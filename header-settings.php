@@ -93,7 +93,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'save_global_design') {
         $design = $_POST['design'] ?? 'design1';
         $configFile = __DIR__ . '/config/header_menu_design.json';
-        file_put_contents($configFile, json_encode(['design' => $design], JSON_PRETTY_PRINT));
+        $existingConfig = [];
+        if (file_exists($configFile)) {
+            $decoded = json_decode(file_get_contents($configFile), true);
+            if (is_array($decoded)) {
+                $existingConfig = $decoded;
+            }
+        }
+        $existingConfig['design'] = $design;
+        $existingConfig['home_desktop_design'] = $design;
+        $existingConfig['updated_at'] = date('Y-m-d H:i:s');
+        file_put_contents($configFile, json_encode($existingConfig, JSON_PRETTY_PRINT));
         $message = 'Global header design layout updated successfully!';
         $messageType = 'success';
     } elseif ($action === 'reset_defaults') {
@@ -516,7 +526,7 @@ foreach ($groupMeta as $k => $m) {
                                                 <?php endif; ?>
                                                 <div>
                                                     <span class="fw-semibold text-dark"><?php echo htmlspecialchars($cat['name']); ?></span>
-                                                    <div class="small text-muted"><code>/category/<?php echo htmlspecialchars($cat['slug']); ?></code></div>
+                                                    <div class="small text-muted"><code>/<?php echo htmlspecialchars($cat['slug']); ?></code></div>
                                                 </div>
                                             </div>
                                         </td>

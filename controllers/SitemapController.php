@@ -71,7 +71,7 @@ class SitemapController {
             $categoriesLinks[] = [
                 'id' => 'cat_' . $cat['id'],
                 'title' => $cat['name'],
-                'url' => '/category/' . $cat['slug'],
+                'url' => '/' . ltrim($cat['slug'], '/'),
                 'subcategories' => $cat['subcategories'] ?? [],
                 'changefreq' => 'daily',
                 'priority' => 0.9
@@ -200,7 +200,7 @@ class SitemapController {
                                     'id' => (int)$child['id'],
                                     'name' => $child['name'],
                                     'slug' => $child['slug'],
-                                    'url' => '/category/' . $child['slug']
+                                    'url' => '/' . ltrim($child['slug'], '/')
                                 ];
                             }
                         }
@@ -209,7 +209,7 @@ class SitemapController {
                             'id' => $subId,
                             'name' => $sub['name'],
                             'slug' => $sub['slug'],
-                            'url' => '/category/' . $sub['slug'],
+                            'url' => '/' . ltrim($sub['slug'], '/'),
                             'subcategories' => $childCategories
                         ];
                     }
@@ -360,7 +360,7 @@ class SitemapController {
         if ($cRes) {
             while ($c = $cRes->fetch_assoc()) {
                 $mod = !empty($c['updated_at']) ? date('Y-m-d', strtotime($c['updated_at'])) : $today;
-                $addUrl('/category/' . $c['slug'], 'daily', '0.85', $mod);
+                $addUrl('/' . ltrim($c['slug'], '/'), 'daily', '0.85', $mod);
             }
         }
 

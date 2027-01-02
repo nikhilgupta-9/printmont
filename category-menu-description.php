@@ -21,7 +21,7 @@ unset($_SESSION['success_message']);
 if (isset($_POST['action']) && $_POST['action'] === 'toggle_desc_status') {
     header('Content-Type: application/json');
     $catId = (int)($_POST['id'] ?? 0);
-    $device = $_POST['device'] ?? 'desktop'; // desktop or mobile
+    $device = $_POST['device'] ?? 'desktop';
     $newStatus = (isset($_POST['status']) && $_POST['status'] === 'show') ? 'show' : 'hide';
 
     if ($catId > 0) {
@@ -30,8 +30,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'toggle_desc_status') {
         $stmt->bind_param("si", $newStatus, $catId);
         if ($stmt->execute()) {
             echo json_encode([
-                'success' => true, 
-                'status' => $newStatus, 
+                'success' => true,
+                'status' => $newStatus,
                 'device' => $device,
                 'message' => ucfirst($device) . ' category description status updated to ' . strtoupper($newStatus)
             ]);
@@ -47,14 +47,14 @@ if (isset($_POST['action']) && $_POST['action'] === 'toggle_desc_status') {
 $selectedId = (int)($_POST['category_id'] ?? $_GET['category_id'] ?? 0);
 $selected = ($selectedId > 0) ? $controller->getCategoryById($selectedId) : null;
 
-// Handle Form Submission: Saves desktop & mobile menu description text & status
+// Handle Form Submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_description'])) {
     if (!$selectedId || !$selected) {
         $error = 'Please select a category first.';
     } else {
         $deskDesc       = trim($_POST['desktop_menu_desc'] ?? '');
         $deskDescStatus = ($_POST['desktop_menu_desc_status'] ?? 'show') === 'hide' ? 'hide' : 'show';
-        
+
         $mobDesc        = trim($_POST['mobile_menu_desc'] ?? '');
         $mobDescStatus  = ($_POST['mobile_menu_desc_status'] ?? 'show') === 'hide' ? 'hide' : 'show';
 
@@ -66,39 +66,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_description'])) 
         ];
 
         $controller->updateCategory($selectedId, $updateData);
-        $_SESSION['success_message'] = 'Category text description updated successfully for "' . htmlspecialchars($selected['name']) . '".';
+        $_SESSION['success_message'] = 'Menu description saved for "' . $selected['name'] . '".';
         header('Location: category-menu-description.php?category_id=' . $selectedId);
         exit;
     }
 }
 
-// Fetch all categories for list
+// Fetch all categories
 $allCatsRes = $conn->query("SELECT c.*, p.name as parent_name FROM categories c LEFT JOIN categories p ON c.parent_id = p.id ORDER BY c.level ASC, CASE WHEN c.desktop_menu_order > 0 THEN c.desktop_menu_order ELSE c.display_order END ASC, c.name ASC");
 $allCategories = [];
+$level1Categories = [];
 $deskDescActiveCount = 0;
 $mobDescActiveCount = 0;
+$deskDescFilledCount = 0;
+$mobDescFilledCount = 0;
+
 if ($allCatsRes) {
     while ($row = $allCatsRes->fetch_assoc()) {
         $allCategories[] = $row;
-        if (!empty($row['desktop_menu_desc']) && ($row['desktop_menu_desc_status'] ?? 'show') === 'show') $deskDescActiveCount++;
-        if (!empty($row['mobile_menu_desc']) && ($row['mobile_menu_desc_status'] ?? 'show') === 'show') $mobDescActiveCount++;
+        if ((int)$row['level'] === 1) {
+            $level1Categories[] = $row;
+        }
+        if (!empty($row['desktop_menu_desc'])) {
+            $deskDescFilledCount++;
+            if (($row['desktop_menu_desc_status'] ?? 'show') === 'show') $deskDescActiveCount++;
+        }
+        if (!empty($row['mobile_menu_desc'])) {
+            $mobDescFilledCount++;
+            if (($row['mobile_menu_desc_status'] ?? 'show') === 'show') $mobDescActiveCount++;
+        }
     }
 }
 
-// Stepper Prev/Next
+// Resolve image URL safely for admin previews (handles frontend /card/... paths too)
+function descThumbUrl(?string $path): string {
+    $path = trim((string)$path);
+    if ($path === '') return '';
+    if (preg_match('#^https?://#i', $path) || str_starts_with($path, 'data:')) return $path;
+    $rel = ltrim($path, '/');
+    if (file_exists(__DIR__ . '/' . $rel)) return $rel;
+    if (file_exists(__DIR__ . '/../frontend/public/' . $rel)) return '../frontend/public/' . $rel;
+    return $rel;
+}
+
+// Stepper Prev/Next within same level list
 $prevCat = null;
 $nextCat = null;
-$currentIndex = -1;
 if ($selectedId > 0 && !empty($allCategories)) {
     foreach ($allCategories as $idx => $cItem) {
         if ((int)$cItem['id'] === $selectedId) {
-            $currentIndex = $idx;
             $prevCat = $allCategories[$idx - 1] ?? null;
             $nextCat = $allCategories[$idx + 1] ?? null;
             break;
         }
     }
 }
+
+$selectedDeskDesc = $selected['desktop_menu_desc'] ?? '';
+$selectedDeskStatus = ($selected['desktop_menu_desc_status'] ?? 'show') === 'hide' ? 'hide' : 'show';
+$selectedMobDesc = $selected['mobile_menu_desc'] ?? '';
+$selectedMobStatus = ($selected['mobile_menu_desc_status'] ?? 'show') === 'hide' ? 'hide' : 'show';
+$selectedThumb = $selected ? descThumbUrl($selected['desktop_image'] ?: ($selected['image'] ?? '')) : '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -107,119 +135,507 @@ if ($selectedId > 0 && !empty($allCategories)) {
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="shortcut icon" href="favicon.png" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <title>Category Text Description &bull; Header Category Menu | PrintMont Admin</title>
-    
+    <title>Menu Descriptions &bull; Inner Pages Menu | PrintMont Admin</title>
+
     <link class="js-stylesheet" href="css/light.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/header-admin-theme.css">
     <script src="js/settings.js"></script>
 
     <style>
-        :root {
-            --pm-primary: var(--bs-primary, #3b7ddd);
-            --pm-primary-dark: #2f64b1;
-            --pm-primary-light: #d8e5f8;
-            --pm-card-bg: #ffffff;
-            --pm-border: #dee2e6;
+        .desc-page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
         }
-        body { font-family: var(--bs-body-font-family); background-color: var(--bs-body-bg); color: var(--bs-body-color); }
-        .config-box { background: #fff; border: 1px solid var(--pm-border); border-radius: 12px; margin-bottom: 1.5rem; box-shadow: 0 2px 8px rgba(11,83,161,0.03); }
-        .config-box-header { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--pm-border); display: flex; align-items: center; justify-content: space-between; }
-        .config-box-title { font-size: 1.05rem; font-weight: 700; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 8px; }
-        .config-box-body { padding: 1.4rem; }
-        .module-nav-pills { display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 6px; border-radius: 10px; border: 1px solid var(--pm-border); }
-        .module-nav-link { padding: 8px 14px; font-size: 13px; font-weight: 600; color: #475569; text-decoration: none; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
-        .module-nav-link:hover { color: var(--pm-primary); background: var(--pm-primary-light); }
-        .module-nav-link.active { color: #fff; background: var(--pm-primary); }
+        .desc-breadcrumb {
+            font-size: 0.78rem;
+            margin-bottom: 0.25rem;
+        }
+        .desc-breadcrumb a {
+            color: #6c757d;
+            text-decoration: none;
+        }
+        .desc-breadcrumb a:hover {
+            color: var(--bs-primary, #3b7ddd);
+        }
 
-        .device-segmented-control { display: flex; background: #e2e8f0; padding: 4px; border-radius: 10px; gap: 4px; margin-bottom: 1.25rem; }
-        .device-segment-btn { flex: 1; border: none; background: transparent; padding: 10px 14px; font-weight: 700; font-size: 13.5px; color: #475569; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
-        .device-segment-btn.active.desktop-active { background: #0b53a1; color: #fff; box-shadow: 0 2px 6px rgba(11,83,161,0.25); }
-        .device-segment-btn.active.mobile-active { background: #10b981; color: #fff; box-shadow: 0 2px 6px rgba(16,185,129,0.25); }
+        /* KPI Strip */
+        .desc-kpi-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.9rem 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            height: 100%;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+        .desc-kpi-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .desc-kpi-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            line-height: 1.2;
+            margin-bottom: 0.2rem;
+        }
+        .desc-kpi-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.1;
+        }
 
-        .preview-sticky-card { position: sticky; top: 85px; border-radius: 14px; border: 1px solid var(--pm-border); background: #fff; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
-        .preview-header-bar { background: #0f172a; color: #fff; padding: 12px 16px; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
-        .preview-canvas { padding: 16px; background: #f8fafc; min-height: 280px; }
-        
-        .cat-scroll-container { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 14px 2px; }
-        .cat-chip-card { flex: 0 0 auto; width: 110px; background: #fff; border: 1px solid var(--pm-border); border-radius: 10px; padding: 8px 6px; text-align: center; text-decoration: none; color: #334155; transition: all 0.2s; }
-        .cat-chip-card:hover { transform: translateY(-2px); border-color: var(--pm-primary); color: var(--pm-primary); box-shadow: 0 4px 12px rgba(11,83,161,0.1); }
-        .cat-chip-card.active { border: 2px solid var(--pm-primary); background: #eff6ff; color: var(--pm-primary); font-weight: 700; }
-        .cat-chip-img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; margin: 0 auto 6px auto; display: block; border: 1px solid #cbd5e1; }
-        .cat-chip-name { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* Cards */
+        .desc-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+            margin-bottom: 1.25rem;
+            overflow: hidden;
+        }
+        .desc-card-header {
+            padding: 0.95rem 1.25rem;
+            border-bottom: 1px solid #eef2f6;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            background: #fff;
+        }
+        .desc-card-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .desc-card-body {
+            padding: 1.25rem;
+        }
 
-        .switch-toggle-btn { border: none; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s; }
-        .btn-status-show { background: #dcfce7; color: #15803d; }
-        .btn-status-hide { background: #fee2e2; color: #b91c1c; }
+        /* Quick Category Chips (L1) */
+        .cat-chip-strip {
+            display: flex;
+            gap: 0.6rem;
+            overflow-x: auto;
+            padding: 0.25rem 0.1rem 0.55rem;
+            scrollbar-width: thin;
+        }
+        .cat-chip-strip::-webkit-scrollbar { height: 5px; }
+        .cat-chip-strip::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
 
-        /* AdminKit theme alignment */
-        .content { background: var(--bs-body-bg); }
-        .content > .container-fluid { max-width: 1600px; }
-        .content h2, .content h3, .content h4, .content h5 { font-family: var(--bs-body-font-family); }
-        .content h2.h3 { font-size: 1.35rem; font-weight: 600 !important; color: #343a40 !important; }
-        .content p { font-size: .875rem; }
-        .content .small, .content small { font-size: .8125rem; }
-        .content .text-muted { color: #6c757d !important; }
+        .cat-chip {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.45rem 0.75rem 0.45rem 0.45rem;
+            border-radius: 999px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .cat-chip:hover {
+            border-color: #93c5fd;
+            background: #eff6ff;
+            color: #0b53a1;
+        }
+        .cat-chip.active {
+            border-color: #0b53a1;
+            background: #0b53a1;
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(11, 83, 161, 0.22);
+        }
+        .cat-chip-thumb {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #fff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            flex-shrink: 0;
+        }
+        .cat-chip-fallback {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 0.7rem;
+            flex-shrink: 0;
+        }
+        .cat-chip.active .cat-chip-fallback {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
 
-        .module-nav-pills { max-width: 100%; flex-wrap: wrap; gap: 4px; padding: 4px; border-color: var(--bs-border-color); border-radius: .3rem; box-shadow: none; }
-        .module-nav-link { padding: .45rem .65rem; border-radius: .25rem; font-size: .8125rem; font-weight: 500; white-space: nowrap; }
-        .module-nav-link.active { box-shadow: none; }
-        .config-box, .preview-sticky-card { border: 1px solid var(--bs-border-color); border-radius: .3rem; box-shadow: 0 .1rem .2rem rgba(0,0,0,.05); }
-        .config-box-header { padding: .85rem 1rem; border-color: #dee2e6; }
-        .config-box-title { font-size: .95rem; font-weight: 600; color: #343a40; }
-        .config-box-body { padding: 1rem; }
+        /* Active Category Hero Banner */
+        .active-cat-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            background: linear-gradient(135deg, #0b53a1 0%, #094280 100%);
+            color: #fff;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 6px 18px rgba(11, 83, 161, 0.16);
+        }
+        .active-cat-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            flex-shrink: 0;
+        }
+        .active-cat-avatar-ph {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        .stepper-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 8px;
+            text-decoration: none;
+            transition: background 0.15s ease;
+        }
+        .stepper-btn:hover {
+            background: rgba(255, 255, 255, 0.26);
+            color: #fff;
+        }
 
-        .device-segmented-control { gap: .35rem; padding: .25rem; background: #e9ecef; border-radius: .3rem; margin-bottom: 1rem; }
-        .device-segment-btn { min-width: 0; padding: .6rem .7rem; gap: .45rem; border: 1px solid transparent; border-radius: .25rem; font-size: .8125rem; font-weight: 500; }
-        .device-segment-btn.active.desktop-active, .device-segment-btn.active.mobile-active { background: var(--bs-primary); color: #fff; box-shadow: none; }
+        /* Device Tabs */
+        .device-tabs {
+            display: flex;
+            background: #eef2f6;
+            padding: 4px;
+            border-radius: 10px;
+            gap: 4px;
+            margin-bottom: 1rem;
+        }
+        .device-tab-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 0.84rem;
+            font-weight: 600;
+            padding: 0.6rem 0.85rem;
+            border-radius: 7px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .device-tab-btn:hover {
+            color: #0f172a;
+        }
+        .device-tab-btn.active.desktop {
+            background: #0b53a1;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(11, 83, 161, 0.22);
+        }
+        .device-tab-btn.active.mobile {
+            background: #059669;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(5, 150, 105, 0.22);
+        }
 
-        .preview-sticky-card { top: 1.25rem; }
-        .preview-header-bar { background: #343a40; padding: .65rem .85rem; font-size: .8125rem; font-weight: 600; }
-        .preview-canvas { padding: 1rem; background: #f8f9fa; }
-        .cat-chip-card { width: 108px; padding: .55rem .4rem; border-color: #dee2e6; border-radius: .3rem; }
-        .cat-chip-card:hover { transform: translateY(-1px); box-shadow: 0 .2rem .4rem rgba(0,0,0,.08); }
-        .cat-chip-card.active { border: 1px solid var(--bs-primary); background: #f8fbff; box-shadow: inset 0 0 0 1px var(--bs-primary); }
-        .cat-chip-img { width: 38px; height: 38px; border-color: #dee2e6; border-radius: .25rem; }
-        .cat-chip-name { font-size: .75rem; }
+        /* Editor Accent */
+        .editor-card-desktop { border-top: 3px solid #0b53a1; }
+        .editor-card-mobile  { border-top: 3px solid #059669; }
+        .active-cat-bar > .d-flex:first-child {
+            min-width: 0;
+            flex: 1 1 240px;
+        }
+        .desc-textarea {
+            min-height: 128px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+        .char-counter {
+            font-size: 0.74rem;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+        }
 
-        .content .form-label { margin-bottom: .35rem; font-size: .8125rem; font-weight: 600 !important; color: #495057 !important; }
-        .content .form-control, .content .form-select, .content .input-group-text { min-height: 38px; padding: .45rem .7rem; border-color: #ced4da; border-radius: .25rem; font-family: var(--bs-body-font-family); font-size: .875rem; line-height: 1.4; }
-        .content .form-control-lg, .content .form-select-lg { min-height: 42px; padding: .5rem .75rem; font-size: .9rem; }
-        .content textarea.form-control { min-height: 112px; resize: vertical; }
-        .content .form-control:focus, .content .form-select:focus { border-color: #9dbce9; box-shadow: 0 0 0 .2rem rgba(59,125,221,.15); }
-        .content .btn { border-radius: .25rem; font-family: var(--bs-body-font-family); font-size: .8125rem; font-weight: 500; line-height: 1.4; }
-        .content .btn-sm { padding: .3rem .55rem; font-size: .75rem; }
-        .content .btn-lg { padding: .55rem .9rem; font-size: .9rem; }
-        .content .btn-primary { box-shadow: none; }
-        .content .badge { font-weight: 500; }
-        .content .switch-toggle-btn { min-height: 32px; padding: .3rem .6rem; border: 1px solid transparent; border-radius: .25rem; font-size: .75rem; font-weight: 500; }
-        .btn-status-show { color: #146c43; background: #d1e7dd; border-color: #a3cfbb; }
-        .btn-status-hide { color: #b02a37; background: #f8d7da; border-color: #f1aeb5; }
-        .switch-toggle-btn:disabled { opacity: .65; cursor: wait; }
-        .table { font-size: .8125rem; }
-        .table > :not(caption) > * > * { padding: .65rem .75rem; }
+        /* Save Bar */
+        .save-bar {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 0.9rem 1.15rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Preview Panel */
+        .preview-card {
+            position: sticky;
+            top: 1.25rem;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        }
+        .preview-card-top {
+            background: #0f172a;
+            color: #fff;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .preview-stage {
+            padding: 1.15rem;
+            background: #f8fafc;
+        }
+        .mega-mock {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+        }
+        .mega-mock-nav {
+            background: #0b53a1;
+            color: #fff;
+            padding: 0.5rem 0.9rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .mega-mock-desc {
+            background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
+            border-bottom: 1px solid #dbeafe;
+            color: #1e3a8a;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            padding: 0.65rem 0.9rem;
+        }
+        .mega-mock-desc.is-hidden,
+        .mob-mock-desc.is-hidden {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+            font-style: italic;
+        }
+        .mega-mock-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            padding: 0.85rem 0.9rem;
+            font-size: 0.72rem;
+            color: #64748b;
+        }
+        .mob-mock {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            max-width: 340px;
+            margin: 0 auto;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+        }
+        .mob-mock-header {
+            background: #0b53a1;
+            color: #fff;
+            padding: 0.5rem 0.85rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .mob-mock-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.85rem;
+        }
+        .mob-mock-desc {
+            font-size: 0.73rem;
+            color: #64748b;
+            line-height: 1.3;
+            margin-top: 2px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Status Buttons */
+        .status-pill-btn {
+            border: 1px solid transparent;
+            border-radius: 999px;
+            padding: 0.28rem 0.7rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .status-pill-btn.is-show {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+        .status-pill-btn.is-show:hover {
+            background: #bbf7d0;
+        }
+        .status-pill-btn.is-hide {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+        .status-pill-btn.is-hide:hover {
+            background: #fecaca;
+        }
+        .status-pill-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        /* Filter Pills */
+        .level-filter-pills {
+            display: inline-flex;
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .level-filter-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.3rem 0.65rem;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .level-filter-btn.active {
+            background: #fff;
+            color: #0b53a1;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+        }
+
+        /* Table Highlight */
+        .desc-table tbody tr.is-editing {
+            background-color: #eff6ff !important;
+        }
+        .desc-table tbody tr.is-editing td:first-child {
+            box-shadow: inset 3px 0 0 #0b53a1;
+        }
+        .desc-table th {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            font-weight: 700;
+            white-space: nowrap;
+            border-bottom-width: 1px;
+        }
+        .desc-table td {
+            vertical-align: middle;
+        }
+        .desc-preview-cell {
+            max-width: 240px;
+            font-size: 0.8rem;
+        }
+
+        /* Toast */
+        .pm-toast {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 1080;
+            background: #0f172a;
+            color: #fff;
+            padding: 0.65rem 1rem;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+        .pm-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
         @media (max-width: 991.98px) {
-            .content > .container-fluid { padding-right: .75rem !important; padding-left: .75rem !important; }
-            .module-nav-pills { width: 100%; flex-wrap: nowrap; overflow-x: auto; }
-            .module-nav-link { flex: 0 0 auto; }
-            .preview-sticky-card { position: static; }
-            .device-segment-btn { padding: .55rem .6rem; }
-            .config-box-header { gap: .5rem; }
-            .config-box-header .input-group[style*="width"] { width: 100% !important; }
+            .preview-card { position: static; }
         }
         @media (max-width: 575.98px) {
-            .content h2.h3 { font-size: 1.12rem; }
-            .content > .container-fluid { padding-right: .5rem !important; padding-left: .5rem !important; }
-            .config-box-header, .config-box-body { padding: .75rem; }
-            .config-box-title { font-size: .875rem; }
-            .device-segment-btn { flex-direction: column; gap: .25rem; padding: .5rem .25rem; font-size: .75rem; }
-            .cat-chip-card { width: 100px; }
-            .preview-canvas { padding: .75rem; }
-            #descForm > .row { --bs-gutter-x: .75rem; }
-            #descForm .row.g-3 { --bs-gutter-y: .75rem; }
-            #descForm > .row > .col-lg-7 > .d-flex.justify-content-between { align-items: stretch !important; flex-direction: column; gap: .75rem; }
-            #descForm > .row > .col-lg-7 > .d-flex.justify-content-between .btn { width: 100%; }
-            .config-box-header .badge { white-space: normal; }
+            .desc-card-header, .desc-card-body { padding: 0.9rem; }
+            .active-cat-bar { padding: 0.85rem; }
+            .save-bar .btn { width: 100%; }
+            .mega-mock-grid { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
 </head>
@@ -228,92 +644,162 @@ if ($selectedId > 0 && !empty($allCategories)) {
     <?php include_once "includes/side-navbar.php"; ?>
     <div class="main">
         <?php include_once "includes/top-navbar.php"; ?>
-        <main class="content">
+        <main class="content p-3 p-md-4">
             <div class="container-fluid p-0">
 
-                <!-- Header Title & Action Navigation Tabs -->
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <!-- Page Header -->
+                <div class="desc-page-header">
                     <div>
-                        <nav aria-label="breadcrumb">
-                            <ol class="breadcrumb mb-1 text-muted small">
-                                <li class="breadcrumb-item"><a href="dashboard.php">Dashboard</a></li>
-                                <li class="breadcrumb-item">Header Category Menu</li>
-                                <li class="breadcrumb-item active" aria-current="page">Category Text Description</li>
-                            </ol>
+                        <nav class="desc-breadcrumb" aria-label="breadcrumb">
+                            <a href="dashboard.php">Dashboard</a>
+                            <span class="mx-1 text-muted">/</span>
+                            <span class="text-muted">Inner Pages Menu</span>
+                            <span class="mx-1 text-muted">/</span>
+                            <span class="text-primary fw-semibold">Descriptions</span>
                         </nav>
-                        <h2 class="h3 fw-bold text-dark mb-1">
-                            <i class="fas fa-align-left text-primary me-2"></i> 4. Category Text Description show inside (Desktop and Mobile)
+                        <h2 class="h3 mb-1">
+                            <i class="fas fa-align-left text-primary me-2"></i>Menu Descriptions
                         </h2>
-                        <p class="text-muted small mb-0">
-                            Configure promotional taglines, highlighted badges, and text descriptions shown inside Desktop Mega Menus and Mobile drawers.
+                        <p class="text-muted mb-0">
+                            Short text banner shown inside Desktop Mega Menu dropdowns and Mobile Sidebar drawer.
                         </p>
                     </div>
-
-                    <!-- Top Submenu Links: All 7 Items of Section 5 in order -->
                 </div>
 
-                <!-- Global Feedback Alerts -->
+                <!-- Module Nav Pills -->
+                <div class="module-nav-pills mb-3">
+                    <a href="add-top-icon.php" class="module-nav-link">
+                        <i class="fas fa-star text-warning"></i> Top Icons
+                    </a>
+                    <a href="add-menu-page.php" class="module-nav-link">
+                        <i class="fas fa-file-alt text-info"></i> Mega Menu
+                    </a>
+                    <a href="header-menu-design.php" class="module-nav-link">
+                        <i class="fas fa-palette text-primary"></i> Menu Style
+                    </a>
+                    <a href="category-menu-description.php" class="module-nav-link active">
+                        <i class="fas fa-align-left"></i> Descriptions
+                    </a>
+                    <a href="header-search-settings.php" class="module-nav-link">
+                        <i class="fas fa-search text-success"></i> Search Text
+                    </a>
+                    <a href="header-menu-list.php" class="module-nav-link">
+                        <i class="fas fa-layer-group text-secondary"></i> All Links
+                    </a>
+                    <a href="header-settings.php" class="module-nav-link">
+                        <i class="fas fa-sliders-h text-dark"></i> Page Rules
+                    </a>
+                </div>
+
+                <!-- KPI Strip -->
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-xl-3">
+                        <div class="desc-kpi-card">
+                            <div class="desc-kpi-icon bg-primary-subtle text-primary">
+                                <i class="fas fa-folder"></i>
+                            </div>
+                            <div>
+                                <div class="desc-kpi-label">Total Categories</div>
+                                <div class="desc-kpi-value"><?php echo count($allCategories); ?></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="desc-kpi-card">
+                            <div class="desc-kpi-icon bg-info-subtle text-info">
+                                <i class="fas fa-desktop"></i>
+                            </div>
+                            <div>
+                                <div class="desc-kpi-label">Desktop Live</div>
+                                <div class="desc-kpi-value" id="kpiDeskLive"><?php echo $deskDescActiveCount; ?><span class="fs-6 text-muted fw-normal"> / <?php echo $deskDescFilledCount; ?></span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="desc-kpi-card">
+                            <div class="desc-kpi-icon bg-success-subtle text-success">
+                                <i class="fas fa-mobile-screen"></i>
+                            </div>
+                            <div>
+                                <div class="desc-kpi-label">Mobile Live</div>
+                                <div class="desc-kpi-value" id="kpiMobLive"><?php echo $mobDescActiveCount; ?><span class="fs-6 text-muted fw-normal"> / <?php echo $mobDescFilledCount; ?></span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="desc-kpi-card">
+                            <div class="desc-kpi-icon bg-warning-subtle text-warning">
+                                <i class="fas fa-layer-group"></i>
+                            </div>
+                            <div>
+                                <div class="desc-kpi-label">Main Menus (L1)</div>
+                                <div class="desc-kpi-value"><?php echo count($level1Categories); ?></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback Alerts -->
                 <?php if ($error): ?>
-                    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
                         <i class="fas fa-exclamation-triangle me-2"></i><?php echo htmlspecialchars($error); ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 <?php endif; ?>
                 <?php if ($success): ?>
-                    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
                         <i class="fas fa-check-circle me-2"></i><?php echo htmlspecialchars($success); ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 <?php endif; ?>
 
-                <!-- Step 1: Category Selection Picker -->
-                <div class="config-box">
-                    <div class="config-box-header">
-                        <h4 class="config-box-title">
+                <!-- Step 1: Category Picker -->
+                <div class="desc-card">
+                    <div class="desc-card-header">
+                        <h4 class="desc-card-title">
                             <i class="fas fa-folder-open text-primary"></i>
-                            Select Category to Configure Description
+                            Select Category
                         </h4>
                         <?php if ($selected): ?>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">
-                                <i class="fas fa-check-circle me-1"></i> Active: <?php echo htmlspecialchars($selected['name']); ?> (#<?php echo $selected['id']; ?>)
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                Editing: <?php echo htmlspecialchars($selected['name']); ?> (L<?php echo (int)$selected['level']; ?>)
                             </span>
                         <?php endif; ?>
                     </div>
-                    <div class="config-box-body">
-                        <div class="row g-3 align-items-center mb-3">
-                            <div class="col-md-8">
-                                <label class="form-label fw-bold text-dark mb-1">
-                                    Choose Category from List:
-                                </label>
-                                <select id="catSelectDropdown" class="form-select form-select-lg" onchange="if(this.value) location.href='category-menu-description.php?category_id='+this.value">
-                                    <option value="">— Select Category —</option>
+                    <div class="desc-card-body">
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-md-8 col-lg-7">
+                                <label class="form-label" for="catSelectDropdown">Jump to any category (Level 1 / 2 / 3)</label>
+                                <select id="catSelectDropdown" class="form-select" onchange="if(this.value) location.href='category-menu-description.php?category_id='+this.value">
+                                    <option value="">— Choose a category —</option>
                                     <?php foreach ($allCategories as $c): ?>
-                                        <option value="<?php echo $c['id']; ?>" <?php echo ($selectedId == $c['id']) ? 'selected' : ''; ?>>
-                                            [Level <?php echo $c['level']; ?>] <?php echo htmlspecialchars($c['name']); ?> <?php echo !empty($c['parent_name']) ? "({$c['parent_name']})" : ""; ?>
+                                        <option value="<?php echo (int)$c['id']; ?>" <?php echo ($selectedId === (int)$c['id']) ? 'selected' : ''; ?>>
+                                            [L<?php echo (int)$c['level']; ?>] <?php echo htmlspecialchars($c['name']); ?><?php echo !empty($c['parent_name']) ? ' — ' . htmlspecialchars($c['parent_name']) : ''; ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="col-md-4 pt-md-3">
-                                <div class="p-2 bg-light rounded text-muted small border">
-                                    <i class="fas fa-lightbulb text-warning me-1"></i>
-                                    Click any chip below for 1-click fast switching.
+                            <div class="col-md-4 col-lg-5">
+                                <div class="d-flex align-items-center gap-2 text-muted small bg-light border rounded px-3 py-2">
+                                    <i class="fas fa-lightbulb text-warning flex-shrink-0"></i>
+                                    <span>Quick-pick a main menu pill below or filter the full table.</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 1-Click Fast Category Picker -->
-                        <div class="cat-scroll-container">
-                            <?php foreach (array_slice($allCategories, 0, 30) as $c): 
-                                $isSelected = ($selectedId == $c['id']);
-                                $cImg = !empty($c['desktop_image']) ? $c['desktop_image'] : (!empty($c['image']) ? $c['image'] : 'img/placeholder.png');
+                        <div class="cat-chip-strip">
+                            <?php foreach ($level1Categories as $c):
+                                $isSelected = ($selectedId === (int)$c['id']);
+                                $cImg = descThumbUrl($c['desktop_image'] ?: ($c['image'] ?? ''));
                             ?>
-                                <a href="category-menu-description.php?category_id=<?php echo $c['id']; ?>" class="cat-chip-card <?php echo $isSelected ? 'active' : ''; ?>">
-                                    <img src="<?php echo htmlspecialchars($cImg); ?>" class="cat-chip-img" alt="<?php echo htmlspecialchars($c['name']); ?>" onerror="this.src='https://placehold.co/40x40?text=PM'">
-                                    <div class="cat-chip-name" title="<?php echo htmlspecialchars($c['name']); ?>">
-                                        <?php echo htmlspecialchars($c['name']); ?>
-                                    </div>
-                                    <div class="small text-muted" style="font-size:9px;">L<?php echo $c['level']; ?></div>
+                                <a href="category-menu-description.php?category_id=<?php echo (int)$c['id']; ?>" class="cat-chip <?php echo $isSelected ? 'active' : ''; ?>">
+                                    <?php if ($cImg !== ''): ?>
+                                        <img src="<?php echo htmlspecialchars($cImg); ?>" class="cat-chip-thumb" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                                        <span class="cat-chip-fallback" style="display:none;"><i class="fas fa-folder"></i></span>
+                                    <?php else: ?>
+                                        <span class="cat-chip-fallback"><i class="fas fa-folder"></i></span>
+                                    <?php endif; ?>
+                                    <span><?php echo htmlspecialchars($c['name']); ?></span>
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -322,210 +808,255 @@ if ($selectedId > 0 && !empty($allCategories)) {
 
                 <?php if ($selected): ?>
 
-                <!-- Form & Live Mockup Workspace -->
+                <!-- Selected Category Hero Bar -->
+                <div class="active-cat-bar">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <?php if ($selectedThumb !== ''): ?>
+                            <img src="<?php echo htmlspecialchars($selectedThumb); ?>" class="active-cat-avatar" alt="<?php echo htmlspecialchars($selected['name']); ?>" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                            <span class="active-cat-avatar-ph" style="display:none;"><i class="fas fa-folder"></i></span>
+                        <?php else: ?>
+                            <span class="active-cat-avatar-ph"><i class="fas fa-folder"></i></span>
+                        <?php endif; ?>
+                        <div class="min-w-0" style="min-width: 0; flex: 1 1 220px;">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <h4 class="mb-0 fw-bold text-white"><?php echo htmlspecialchars($selected['desktop_menu_title'] ?: $selected['name']); ?></h4>
+                                <span class="badge bg-white text-primary fw-semibold">Level <?php echo (int)$selected['level']; ?></span>
+                                <span class="badge bg-light text-dark bg-opacity-75">#<?php echo (int)$selected['id']; ?></span>
+                            </div>
+                            <div class="small text-white-50 d-flex flex-wrap align-items-center gap-2">
+                                <span>Route: <code class="text-white">/<?php echo htmlspecialchars($selected['slug']); ?></code></span>
+                                <span>&bull; Desktop: <strong class="text-white"><?php echo strtoupper($selectedDeskStatus); ?></strong></span>
+                                <span>&bull; Mobile: <strong class="text-white"><?php echo strtoupper($selectedMobStatus); ?></strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <?php if ($prevCat): ?>
+                            <a href="category-menu-description.php?category_id=<?php echo (int)$prevCat['id']; ?>" class="stepper-btn" title="<?php echo htmlspecialchars($prevCat['name']); ?>">
+                                <i class="fas fa-chevron-left"></i> Prev
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($nextCat): ?>
+                            <a href="category-menu-description.php?category_id=<?php echo (int)$nextCat['id']; ?>" class="stepper-btn" title="<?php echo htmlspecialchars($nextCat['name']); ?>">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Editor & Live Preview -->
                 <form method="POST" id="descForm">
-                    <input type="hidden" name="category_id" value="<?php echo $selectedId; ?>">
+                    <input type="hidden" name="category_id" value="<?php echo (int)$selectedId; ?>">
                     <input type="hidden" name="save_description" value="1">
 
-                    <div class="row g-4">
-                        <!-- Left: Configuration Form -->
+                    <div class="row g-3 g-lg-4 mb-4">
+                        <!-- Left: Editor -->
                         <div class="col-lg-7">
-
-                            <!-- Device Switcher Segment -->
-                            <div class="device-segmented-control">
-                                <button type="button" class="device-segment-btn active desktop-active" id="segDeskBtn" onclick="switchDescTab('desktop')">
-                                    <i class="fas fa-desktop fs-6"></i>
-                                    <span>Desktop Text Description</span>
+                            <div class="device-tabs">
+                                <button type="button" class="device-tab-btn active desktop" id="segDeskBtn" onclick="switchDescTab('desktop')">
+                                    <i class="fas fa-desktop"></i>
+                                    <span>Desktop Mega Menu</span>
                                 </button>
-                                <button type="button" class="device-segment-btn" id="segMobBtn" onclick="switchDescTab('mobile')">
-                                    <i class="fas fa-mobile-screen fs-6"></i>
-                                    <span>Mobile Text Description</span>
+                                <button type="button" class="device-tab-btn" id="segMobBtn" onclick="switchDescTab('mobile')">
+                                    <i class="fas fa-mobile-screen"></i>
+                                    <span>Mobile Sidebar Drawer</span>
                                 </button>
                             </div>
 
-                            <!-- DESKTOP DESCRIPTION SECTION -->
+                            <!-- Desktop Panel -->
                             <div id="desktopDescPanel">
-                                <div class="config-box" style="border-left: 4px solid #0b53a1;">
-                                    <div class="config-box-header">
-                                        <h5 class="config-box-title">
-                                            <i class="fas fa-align-left text-primary"></i>
-                                            Desktop Menu Text Description
+                                <div class="desc-card editor-card-desktop">
+                                    <div class="desc-card-header">
+                                        <h5 class="desc-card-title">
+                                            <i class="fas fa-desktop text-primary"></i>
+                                            Desktop Menu Description
                                         </h5>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge bg-light text-primary border">Shows Inside Mega Menu</span>
-                                        </div>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Mega Menu Banner</span>
                                     </div>
-                                    <div class="config-box-body">
+                                    <div class="desc-card-body">
                                         <div class="mb-3">
-                                            <label class="form-label fw-bold text-dark">
-                                                Desktop Description / Highlight Text:
-                                            </label>
-                                            <textarea class="form-control" 
-                                                      id="desktop_menu_desc" 
-                                                      name="desktop_menu_desc" 
-                                                      rows="4" 
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <label class="form-label mb-0" for="desktop_menu_desc">Description / Tagline Text</label>
+                                                <span class="char-counter" id="deskCharCount"><?php echo mb_strlen($selectedDeskDesc); ?> chars</span>
+                                            </div>
+                                            <textarea class="form-control desc-textarea"
+                                                      id="desktop_menu_desc"
+                                                      name="desktop_menu_desc"
                                                       placeholder="e.g. Premium customizable corporate gifts, bulk branded stationery, and fast delivery across India."
-                                                      oninput="updateLiveDescPreview()"><?php echo htmlspecialchars($selected['desktop_menu_desc'] ?? ''); ?></textarea>
+                                                      oninput="updateLiveDescPreview()"><?php echo htmlspecialchars($selectedDeskDesc); ?></textarea>
                                             <small class="text-muted d-block mt-1">
-                                                Desktop category mega menu dropdown ya hover flyout me dikhne wala short description.
+                                                Shown as a subtle highlight strip at the top of the Desktop Mega Menu dropdown.
                                             </small>
                                         </div>
 
-                                        <div class="row g-3 align-items-center">
-                                            <div class="col-md-6">
-                                                <label class="form-label fw-bold small text-muted text-uppercase mb-1">
-                                                    Desktop Description Status
-                                                </label>
+                                        <div class="row g-3 align-items-end">
+                                            <div class="col-sm-6">
+                                                <label class="form-label">Display Status</label>
                                                 <div class="btn-group w-100" role="group">
-                                                    <input type="radio" class="btn-check" name="desktop_menu_desc_status" id="desk_desc_show" value="show" 
-                                                           <?php echo (($selected['desktop_menu_desc_status'] ?? 'show') === 'show') ? 'checked' : ''; ?>
+                                                    <input type="radio" class="btn-check" name="desktop_menu_desc_status" id="desk_desc_show" value="show"
+                                                           <?php echo $selectedDeskStatus === 'show' ? 'checked' : ''; ?>
                                                            onchange="updateLiveDescPreview()">
-                                                    <label class="btn btn-outline-primary py-2 fw-bold" for="desk_desc_show">
-                                                        <i class="fas fa-check-circle me-1"></i> SHOW
+                                                    <label class="btn btn-outline-success fw-semibold" for="desk_desc_show">
+                                                        <i class="fas fa-eye me-1"></i> Show
                                                     </label>
 
-                                                    <input type="radio" class="btn-check" name="desktop_menu_desc_status" id="desk_desc_hide" value="hide" 
-                                                           <?php echo (($selected['desktop_menu_desc_status'] ?? '') === 'hide') ? 'checked' : ''; ?>
+                                                    <input type="radio" class="btn-check" name="desktop_menu_desc_status" id="desk_desc_hide" value="hide"
+                                                           <?php echo $selectedDeskStatus === 'hide' ? 'checked' : ''; ?>
                                                            onchange="updateLiveDescPreview()">
-                                                    <label class="btn btn-outline-danger py-2 fw-bold" for="desk_desc_hide">
-                                                        <i class="fas fa-times-circle me-1"></i> HIDE
+                                                    <label class="btn btn-outline-danger fw-semibold" for="desk_desc_hide">
+                                                        <i class="fas fa-eye-slash me-1"></i> Hide
                                                     </label>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6 pt-md-3">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary w-100 py-2" onclick="copyCatalogDesc('desktop')">
-                                                    <i class="fas fa-copy me-1"></i> Copy from Catalog Description
-                                                </button>
+                                            <div class="col-sm-6">
+                                                <div class="d-flex gap-2">
+                                                    <button type="button" class="btn btn-outline-secondary flex-grow-1" onclick="copyCatalogDesc('desktop')">
+                                                        <i class="fas fa-copy me-1"></i> Use Catalog Desc
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-danger" title="Clear text" onclick="clearDesc('desktop')">
+                                                        <i class="fas fa-eraser"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- MOBILE DESCRIPTION SECTION -->
+                            <!-- Mobile Panel -->
                             <div id="mobileDescPanel" style="display: none;">
-                                <div class="config-box" style="border-left: 4px solid #10b981;">
-                                    <div class="config-box-header">
-                                        <h5 class="config-box-title">
-                                            <i class="fas fa-align-left text-success"></i>
-                                            Mobile Menu Text Description
+                                <div class="desc-card editor-card-mobile">
+                                    <div class="desc-card-header">
+                                        <h5 class="desc-card-title">
+                                            <i class="fas fa-mobile-screen text-success"></i>
+                                            Mobile Drawer Description
                                         </h5>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge bg-light text-success border">Shows Inside Mobile Drawer</span>
-                                        </div>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Sidebar Subtitle</span>
                                     </div>
-                                    <div class="config-box-body">
+                                    <div class="desc-card-body">
                                         <div class="mb-3">
-                                            <label class="form-label fw-bold text-dark">
-                                                Mobile Description / Highlight Text:
-                                            </label>
-                                            <textarea class="form-control" 
-                                                      id="mobile_menu_desc" 
-                                                      name="mobile_menu_desc" 
-                                                      rows="4" 
-                                                      placeholder="e.g. Explore trending corporate gifts & custom apparel."
-                                                      oninput="updateLiveDescPreview()"><?php echo htmlspecialchars($selected['mobile_menu_desc'] ?? ''); ?></textarea>
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <label class="form-label mb-0" for="mobile_menu_desc">Compact Subtitle Text</label>
+                                                <span class="char-counter" id="mobCharCount"><?php echo mb_strlen($selectedMobDesc); ?> chars</span>
+                                            </div>
+                                            <textarea class="form-control desc-textarea"
+                                                      id="mobile_menu_desc"
+                                                      name="mobile_menu_desc"
+                                                      placeholder="e.g. Custom apparel, mugs & fast corporate gifting."
+                                                      oninput="updateLiveDescPreview()"><?php echo htmlspecialchars($selectedMobDesc); ?></textarea>
                                             <small class="text-muted d-block mt-1">
-                                                Mobile navigation drawer me category ke sath dikhne wala compact text.
+                                                Shown as a single-line subtitle under the category name in the Mobile Sidebar Drawer.
                                             </small>
                                         </div>
 
-                                        <div class="row g-3 align-items-center">
-                                            <div class="col-md-6">
-                                                <label class="form-label fw-bold small text-muted text-uppercase mb-1">
-                                                    Mobile Description Status
-                                                </label>
+                                        <div class="row g-3 align-items-end">
+                                            <div class="col-sm-6">
+                                                <label class="form-label">Display Status</label>
                                                 <div class="btn-group w-100" role="group">
-                                                    <input type="radio" class="btn-check" name="mobile_menu_desc_status" id="mob_desc_show" value="show" 
-                                                           <?php echo (($selected['mobile_menu_desc_status'] ?? 'show') === 'show') ? 'checked' : ''; ?>
+                                                    <input type="radio" class="btn-check" name="mobile_menu_desc_status" id="mob_desc_show" value="show"
+                                                           <?php echo $selectedMobStatus === 'show' ? 'checked' : ''; ?>
                                                            onchange="updateLiveDescPreview()">
-                                                    <label class="btn btn-outline-success py-2 fw-bold" for="mob_desc_show">
-                                                        <i class="fas fa-check-circle me-1"></i> SHOW
+                                                    <label class="btn btn-outline-success fw-semibold" for="mob_desc_show">
+                                                        <i class="fas fa-eye me-1"></i> Show
                                                     </label>
 
-                                                    <input type="radio" class="btn-check" name="mobile_menu_desc_status" id="mob_desc_hide" value="hide" 
-                                                           <?php echo (($selected['mobile_menu_desc_status'] ?? '') === 'hide') ? 'checked' : ''; ?>
+                                                    <input type="radio" class="btn-check" name="mobile_menu_desc_status" id="mob_desc_hide" value="hide"
+                                                           <?php echo $selectedMobStatus === 'hide' ? 'checked' : ''; ?>
                                                            onchange="updateLiveDescPreview()">
-                                                    <label class="btn btn-outline-danger py-2 fw-bold" for="mob_desc_hide">
-                                                        <i class="fas fa-times-circle me-1"></i> HIDE
+                                                    <label class="btn btn-outline-danger fw-semibold" for="mob_desc_hide">
+                                                        <i class="fas fa-eye-slash me-1"></i> Hide
                                                     </label>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6 pt-md-3">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary w-100 py-2" onclick="copyCatalogDesc('mobile')">
-                                                    <i class="fas fa-copy me-1"></i> Copy from Catalog Description
-                                                </button>
+                                            <div class="col-sm-6">
+                                                <div class="d-flex gap-2">
+                                                    <button type="button" class="btn btn-outline-secondary flex-grow-1" onclick="copyCatalogDesc('mobile')">
+                                                        <i class="fas fa-copy me-1"></i> Use Catalog Desc
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-danger" title="Clear text" onclick="clearDesc('mobile')">
+                                                        <i class="fas fa-eraser"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Action Save Button -->
-                            <div class="d-flex align-items-center justify-content-between p-3 bg-white rounded-3 border shadow-sm">
-                                <div class="text-muted small">
-                                    <i class="fas fa-info-circle text-primary me-1"></i>
-                                    Changes save directly to category table without affecting products.
-                                </div>
-                                <button type="submit" class="btn btn-primary px-4 fw-bold">
-                                    <i class="fas fa-save me-1"></i> Save Text Description
+                            <!-- Save Bar -->
+                            <div class="save-bar">
+                                <span class="text-muted small">
+                                    <i class="fas fa-shield-halved text-success me-1"></i>
+                                    Only updates menu descriptions — products stay safe.
+                                </span>
+                                <button type="submit" class="btn btn-primary px-4 fw-semibold flex-shrink-0">
+                                    <i class="fas fa-save me-1"></i> Save Description
                                 </button>
                             </div>
-
                         </div>
 
-                        <!-- Right: Live Interactive Mockup Preview -->
+                        <!-- Right: Live Preview -->
                         <div class="col-lg-5">
-                            <div class="preview-sticky-card">
-                                <div class="preview-header-bar">
-                                    <span><i class="fas fa-eye text-warning me-1"></i> Live Description Preview</span>
+                            <div class="preview-card">
+                                <div class="preview-card-top">
+                                    <span><i class="fas fa-eye text-warning me-1"></i> Live Storefront Preview</span>
                                     <div class="btn-group btn-group-sm" role="group">
-                                        <button type="button" class="btn btn-sm btn-outline-light active" id="btnDeskPrv" onclick="switchPreview('desktop')">Desktop</button>
-                                        <button type="button" class="btn btn-sm btn-outline-light" id="btnMobPrv" onclick="switchPreview('mobile')">Mobile</button>
+                                        <button type="button" class="btn btn-outline-light active py-1 px-2" id="btnDeskPrv" onclick="switchPreview('desktop')">Desktop</button>
+                                        <button type="button" class="btn btn-outline-light py-1 px-2" id="btnMobPrv" onclick="switchPreview('mobile')">Mobile</button>
                                     </div>
                                 </div>
-                                <div class="preview-canvas">
-                                    
-                                    <!-- Desktop Mega Menu Mockup -->
+                                <div class="preview-stage">
+                                    <!-- Desktop Mega Menu Mock -->
                                     <div id="prvDeskWrap">
-                                        <div class="small fw-bold text-muted mb-2">MEGA MENU DROPDOWN MOCKUP:</div>
-                                        <div class="p-3 bg-white rounded-3 border shadow-sm">
-                                            <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
-                                                <span class="fw-bold text-primary fs-6"><?php echo htmlspecialchars($selected['desktop_menu_title'] ?: $selected['name']); ?></span>
-                                                <span class="badge bg-primary-subtle text-primary ms-auto" id="deskStatusPrvBadge">
-                                                    <?php echo (($selected['desktop_menu_desc_status'] ?? 'show') === 'show') ? 'SHOW' : 'HIDE'; ?>
-                                                </span>
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <span class="small fw-semibold text-muted text-uppercase">Mega Menu Dropdown</span>
+                                            <span class="badge <?php echo $selectedDeskStatus === 'show' ? 'bg-success' : 'bg-danger'; ?>" id="deskStatusPrvBadge">
+                                                <?php echo $selectedDeskStatus === 'show' ? 'SHOW' : 'HIDDEN'; ?>
+                                            </span>
+                                        </div>
+                                        <div class="mega-mock">
+                                            <div class="mega-mock-nav">
+                                                <span><?php echo htmlspecialchars($selected['desktop_menu_title'] ?: $selected['name']); ?> <i class="fas fa-chevron-down ms-1" style="font-size:10px;"></i></span>
                                             </div>
-                                            <p class="text-secondary small mb-3" id="liveDeskDescText" style="line-height:1.4;">
-                                                <?php echo htmlspecialchars($selected['desktop_menu_desc'] ?: 'No desktop description configured yet. Enter text on the left.'); ?>
-                                            </p>
-                                            <div class="d-flex gap-2 text-muted small" style="font-size:11px;">
-                                                <span>&bull; Item A</span>
-                                                <span>&bull; Item B</span>
-                                                <span>&bull; Item C</span>
+                                            <div class="mega-mock-desc <?php echo $selectedDeskStatus === 'hide' ? 'is-hidden' : ''; ?>" id="liveDeskDescWrap">
+                                                <span id="liveDeskDescText"><?php echo htmlspecialchars($selectedDeskDesc !== '' ? $selectedDeskDesc : 'No desktop description entered yet — banner stays hidden until you add text.'); ?></span>
+                                            </div>
+                                            <div class="mega-mock-grid">
+                                                <div><strong class="text-dark d-block mb-1">Subcategory 1</strong>Link A<br>Link B</div>
+                                                <div><strong class="text-dark d-block mb-1">Subcategory 2</strong>Link C<br>Link D</div>
+                                                <div class="bg-light rounded d-flex align-items-center justify-content-center text-center p-2 border border-dashed" style="font-size:10px;">
+                                                    Showcase<br>Banner
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Mobile Drawer Mockup -->
+                                    <!-- Mobile Drawer Mock -->
                                     <div id="prvMobWrap" style="display: none;">
-                                        <div class="small fw-bold text-muted mb-2">MOBILE DRAWER ACCORDION MOCKUP:</div>
-                                        <div class="p-3 bg-white rounded-3 border shadow-sm">
-                                            <div class="d-flex align-items-center gap-2 mb-1">
-                                                <span class="rounded bg-light p-1" style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;"><i class="fas fa-folder text-primary" style="font-size:11px;"></i></span>
-                                                <span class="fw-bold text-dark"><?php echo htmlspecialchars($selected['name']); ?></span>
-                                                <span class="badge bg-success-subtle text-success ms-auto" id="mobStatusPrvBadge">
-                                                    <?php echo (($selected['mobile_menu_desc_status'] ?? 'show') === 'show') ? 'SHOW' : 'HIDE'; ?>
-                                                </span>
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <span class="small fw-semibold text-muted text-uppercase">Mobile Sidebar Drawer</span>
+                                            <span class="badge <?php echo $selectedMobStatus === 'show' ? 'bg-success' : 'bg-danger'; ?>" id="mobStatusPrvBadge">
+                                                <?php echo $selectedMobStatus === 'show' ? 'SHOW' : 'HIDDEN'; ?>
+                                            </span>
+                                        </div>
+                                        <div class="mob-mock">
+                                            <div class="mob-mock-header">
+                                                <i class="fas fa-bars me-2"></i> Menu
                                             </div>
-                                            <div class="ps-4">
-                                                <small class="text-muted d-block" id="liveMobDescText">
-                                                    <?php echo htmlspecialchars($selected['mobile_menu_desc'] ?: 'No mobile description configured yet.'); ?>
-                                                </small>
+                                            <div class="mob-mock-row">
+                                                <span class="rounded-circle bg-light border d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:34px;height:34px;">
+                                                    <i class="fas fa-folder text-primary" style="font-size:13px;"></i>
+                                                </span>
+                                                <div class="min-w-0 flex-grow-1">
+                                                    <div class="fw-semibold text-dark text-truncate" style="font-size:0.86rem;"><?php echo htmlspecialchars($selected['mobile_sidebar_title'] ?: ($selected['mobile_topbar_title'] ?: $selected['name'])); ?></div>
+                                                    <div class="mob-mock-desc text-truncate <?php echo $selectedMobStatus === 'hide' ? 'is-hidden' : ''; ?>" id="liveMobDescText">
+                                                        <?php echo htmlspecialchars($selectedMobDesc !== '' ? $selectedMobDesc : 'No mobile description entered yet.'); ?>
+                                                    </div>
+                                                </div>
+                                                <i class="fas fa-plus text-muted" style="font-size:12px;"></i>
                                             </div>
                                         </div>
                                     </div>
-
                                 </div>
                             </div>
                         </div>
@@ -534,45 +1065,60 @@ if ($selectedId > 0 && !empty($allCategories)) {
 
                 <?php endif; ?>
 
-                <!-- Datatable of all categories with description status -->
-                <div class="config-box mt-4">
-                    <div class="config-box-header flex-wrap gap-2">
+                <!-- All Categories Table -->
+                <div class="desc-card mb-0">
+                    <div class="desc-card-header">
                         <div>
-                            <h4 class="config-box-title">
+                            <h4 class="desc-card-title">
                                 <i class="fas fa-table text-primary"></i>
-                                All Categories Text Description Overview
+                                All Categories Overview
                             </h4>
-                            <small class="text-muted">Total <?php echo count($allCategories); ?> categories &bull; Desktop Live: <?php echo $deskDescActiveCount; ?> &bull; Mobile Live: <?php echo $mobDescActiveCount; ?></small>
+                            <small class="text-muted">Showing <span id="visibleRowCount"><?php echo count($allCategories); ?></span> of <?php echo count($allCategories); ?> categories</small>
                         </div>
-                        <div class="input-group input-group-sm" style="width: 260px;">
-                            <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="filterInput" class="form-control border-start-0" placeholder="Filter category..." onkeyup="filterTable()">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="level-filter-pills" role="group" aria-label="Filter by level">
+                                <button type="button" class="level-filter-btn active" data-filter="all" onclick="setTableFilter('all', this)">All</button>
+                                <button type="button" class="level-filter-btn" data-filter="1" onclick="setTableFilter('1', this)">L1</button>
+                                <button type="button" class="level-filter-btn" data-filter="2" onclick="setTableFilter('2', this)">L2</button>
+                                <button type="button" class="level-filter-btn" data-filter="3" onclick="setTableFilter('3', this)">L3</button>
+                                <button type="button" class="level-filter-btn" data-filter="configured" onclick="setTableFilter('configured', this)">Has Text</button>
+                            </div>
+                            <div class="input-group input-group-sm" style="width: 240px;">
+                                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                <input type="search" id="filterInput" class="form-control border-start-0" placeholder="Search category or parent..." oninput="filterTable()">
+                            </div>
                         </div>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" id="descTable">
+                        <table class="table table-hover desc-table mb-0" id="descTable">
                             <thead class="table-light">
                                 <tr>
                                     <th>Category</th>
-                                    <th>Level</th>
-                                    <th>Desktop Description Text</th>
-                                    <th style="width:120px;">Desktop Status</th>
-                                    <th>Mobile Description Text</th>
-                                    <th style="width:120px;">Mobile Status</th>
-                                    <th style="width:90px;" class="text-end">Action</th>
+                                    <th style="width: 72px;">Level</th>
+                                    <th>Desktop Text</th>
+                                    <th style="width: 110px;">Desktop</th>
+                                    <th>Mobile Text</th>
+                                    <th style="width: 110px;">Mobile</th>
+                                    <th style="width: 90px;" class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($allCategories as $item): 
+                                <?php foreach ($allCategories as $item):
                                     $deskHas = !empty($item['desktop_menu_desc']);
                                     $mobHas = !empty($item['mobile_menu_desc']);
                                     $isDeskShow = ($item['desktop_menu_desc_status'] ?? 'show') === 'show';
                                     $isMobShow = ($item['mobile_menu_desc_status'] ?? 'show') === 'show';
                                     $isEditing = ($selected && (int)$selected['id'] === (int)$item['id']);
+                                    $searchBlob = strtolower(trim($item['name'] . ' ' . ($item['parent_name'] ?? '')));
                                 ?>
-                                    <tr class="desc-row <?php echo $isEditing ? 'table-primary table-opacity-10' : ''; ?>" data-name="<?php echo strtolower(htmlspecialchars($item['name'])); ?>">
+                                    <tr class="desc-row <?php echo $isEditing ? 'is-editing' : ''; ?>"
+                                        data-name="<?php echo htmlspecialchars($searchBlob); ?>"
+                                        data-level="<?php echo (int)$item['level']; ?>"
+                                        data-configured="<?php echo ($deskHas || $mobHas) ? '1' : '0'; ?>"
+                                        data-desk-has="<?php echo $deskHas ? '1' : '0'; ?>"
+                                        data-mob-has="<?php echo $mobHas ? '1' : '0'; ?>">
                                         <td>
-                                            <a href="category-menu-description.php?category_id=<?php echo $item['id']; ?>" class="fw-bold text-dark text-decoration-none">
+                                            <a href="category-menu-description.php?category_id=<?php echo (int)$item['id']; ?>" class="fw-semibold text-dark text-decoration-none">
                                                 <?php echo htmlspecialchars($item['name']); ?>
                                             </a>
                                             <?php if (!empty($item['parent_name'])): ?>
@@ -580,45 +1126,54 @@ if ($selectedId > 0 && !empty($allCategories)) {
                                             <?php endif; ?>
                                         </td>
                                         <td>
-                                            <span class="badge bg-light text-dark border">L<?php echo $item['level']; ?></span>
+                                            <span class="badge bg-light text-dark border">L<?php echo (int)$item['level']; ?></span>
                                         </td>
-                                        <td>
+                                        <td class="desc-preview-cell">
                                             <?php if ($deskHas): ?>
-                                                <span class="text-dark small"><?php echo htmlspecialchars(mb_strimwidth($item['desktop_menu_desc'], 0, 45, '...')); ?></span>
+                                                <span class="text-dark" title="<?php echo htmlspecialchars($item['desktop_menu_desc']); ?>"><?php echo htmlspecialchars(mb_strimwidth($item['desktop_menu_desc'], 0, 52, '…')); ?></span>
                                             <?php else: ?>
-                                                <span class="text-muted small fst-italic">None configured</span>
+                                                <span class="text-muted fst-italic">Not set</span>
                                             <?php endif; ?>
                                         </td>
                                         <td>
-                                            <button type="button" 
-                                                    class="switch-toggle-btn <?php echo $isDeskShow ? 'btn-status-show' : 'btn-status-hide'; ?>"
+                                            <button type="button"
+                                                    class="status-pill-btn <?php echo $isDeskShow ? 'is-show' : 'is-hide'; ?>"
+                                                    data-device="desktop"
+                                                    data-has="<?php echo $deskHas ? '1' : '0'; ?>"
                                                     onclick="toggleDescStatusAjax(<?php echo (int)$item['id']; ?>, 'desktop', '<?php echo $isDeskShow ? 'hide' : 'show'; ?>', this)">
-                                                <i class="fas <?php echo $isDeskShow ? 'fa-check' : 'fa-times'; ?>"></i>
+                                                <i class="fas <?php echo $isDeskShow ? 'fa-eye' : 'fa-eye-slash'; ?>"></i>
                                                 <span><?php echo $isDeskShow ? 'Show' : 'Hide'; ?></span>
                                             </button>
                                         </td>
-                                        <td>
+                                        <td class="desc-preview-cell">
                                             <?php if ($mobHas): ?>
-                                                <span class="text-dark small"><?php echo htmlspecialchars(mb_strimwidth($item['mobile_menu_desc'], 0, 45, '...')); ?></span>
+                                                <span class="text-dark" title="<?php echo htmlspecialchars($item['mobile_menu_desc']); ?>"><?php echo htmlspecialchars(mb_strimwidth($item['mobile_menu_desc'], 0, 52, '…')); ?></span>
                                             <?php else: ?>
-                                                <span class="text-muted small fst-italic">None configured</span>
+                                                <span class="text-muted fst-italic">Not set</span>
                                             <?php endif; ?>
                                         </td>
                                         <td>
-                                            <button type="button" 
-                                                    class="switch-toggle-btn <?php echo $isMobShow ? 'btn-status-show' : 'btn-status-hide'; ?>"
+                                            <button type="button"
+                                                    class="status-pill-btn <?php echo $isMobShow ? 'is-show' : 'is-hide'; ?>"
+                                                    data-device="mobile"
+                                                    data-has="<?php echo $mobHas ? '1' : '0'; ?>"
                                                     onclick="toggleDescStatusAjax(<?php echo (int)$item['id']; ?>, 'mobile', '<?php echo $isMobShow ? 'hide' : 'show'; ?>', this)">
-                                                <i class="fas <?php echo $isMobShow ? 'fa-check' : 'fa-times'; ?>"></i>
+                                                <i class="fas <?php echo $isMobShow ? 'fa-eye' : 'fa-eye-slash'; ?>"></i>
                                                 <span><?php echo $isMobShow ? 'Show' : 'Hide'; ?></span>
                                             </button>
                                         </td>
                                         <td class="text-end">
-                                            <a href="category-menu-description.php?category_id=<?php echo $item['id']; ?>" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size:12px;">
-                                                <i class="fas fa-edit me-1"></i> Edit
+                                            <a href="category-menu-description.php?category_id=<?php echo (int)$item['id']; ?>" class="btn btn-sm <?php echo $isEditing ? 'btn-primary' : 'btn-outline-primary'; ?> text-nowrap">
+                                                <i class="fas fa-pen me-1"></i><?php echo $isEditing ? 'Active' : 'Edit'; ?>
                                             </a>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
+                                <tr id="emptySearchRow" style="display: none;">
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        <i class="fas fa-search me-1"></i> No categories match your current filter.
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -630,58 +1185,109 @@ if ($selectedId > 0 && !empty($allCategories)) {
     </div>
 </div>
 
+<div class="pm-toast" id="pmToast"><i class="fas fa-check-circle text-success"></i><span id="pmToastMsg">Saved</span></div>
+
 <script src="js/app.js"></script>
 <script>
+const CATALOG_DESC = <?php echo json_encode((string)($selected['description'] ?? '')); ?>;
+let activeTableFilter = 'all';
+
+function showToast(msg, isError = false) {
+    const toast = document.getElementById('pmToast');
+    const txt = document.getElementById('pmToastMsg');
+    if (!toast || !txt) return;
+    toast.querySelector('i').className = isError ? 'fas fa-circle-exclamation text-danger' : 'fas fa-check-circle text-success';
+    txt.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(window._pmToastTimer);
+    window._pmToastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
 function switchDescTab(tab) {
-    document.getElementById('desktopDescPanel').style.display = (tab === 'desktop') ? 'block' : 'none';
-    document.getElementById('mobileDescPanel').style.display = (tab === 'mobile') ? 'block' : 'none';
+    const dPanel = document.getElementById('desktopDescPanel');
+    const mPanel = document.getElementById('mobileDescPanel');
+    if (dPanel) dPanel.style.display = (tab === 'desktop') ? 'block' : 'none';
+    if (mPanel) mPanel.style.display = (tab === 'mobile') ? 'block' : 'none';
 
     const deskBtn = document.getElementById('segDeskBtn');
     const mobBtn = document.getElementById('segMobBtn');
-    if (deskBtn) deskBtn.className = 'device-segment-btn' + (tab === 'desktop' ? ' active desktop-active' : '');
-    if (mobBtn) mobBtn.className = 'device-segment-btn' + (tab === 'mobile' ? ' active mobile-active' : '');
+    if (deskBtn) deskBtn.className = 'device-tab-btn' + (tab === 'desktop' ? ' active desktop' : '');
+    if (mobBtn) mobBtn.className = 'device-tab-btn' + (tab === 'mobile' ? ' active mobile' : '');
 
     switchPreview(tab);
 }
 
 function switchPreview(mode) {
-    document.getElementById('prvDeskWrap').style.display = (mode === 'desktop') ? 'block' : 'none';
-    document.getElementById('prvMobWrap').style.display = (mode === 'mobile') ? 'block' : 'none';
+    const dWrap = document.getElementById('prvDeskWrap');
+    const mWrap = document.getElementById('prvMobWrap');
+    if (dWrap) dWrap.style.display = (mode === 'desktop') ? 'block' : 'none';
+    if (mWrap) mWrap.style.display = (mode === 'mobile') ? 'block' : 'none';
 
-    const btnD = document.getElementById('btnDeskPrv');
-    const btnM = document.getElementById('btnMobPrv');
-    if (btnD) btnD.classList.toggle('active', mode === 'desktop');
-    if (btnM) btnM.classList.toggle('active', mode === 'mobile');
+    document.getElementById('btnDeskPrv')?.classList.toggle('active', mode === 'desktop');
+    document.getElementById('btnMobPrv')?.classList.toggle('active', mode === 'mobile');
 }
 
 function copyCatalogDesc(target) {
-    const defaultCatalogDesc = "<?php echo isset($selected['description']) ? addslashes(str_replace(["\r", "\n"], ' ', $selected['description'])) : ''; ?>";
-    if (target === 'desktop') {
-        document.getElementById('desktop_menu_desc').value = defaultCatalogDesc;
-    } else {
-        document.getElementById('mobile_menu_desc').value = defaultCatalogDesc;
+    if (!CATALOG_DESC.trim()) {
+        showToast('No catalog description found for this category.', true);
+        return;
     }
-    updateLiveDescPreview();
+    const el = document.getElementById(target === 'desktop' ? 'desktop_menu_desc' : 'mobile_menu_desc');
+    if (el) {
+        el.value = CATALOG_DESC.trim();
+        updateLiveDescPreview();
+        showToast('Copied catalog description to ' + target + '.');
+    }
+}
+
+function clearDesc(target) {
+    const el = document.getElementById(target === 'desktop' ? 'desktop_menu_desc' : 'mobile_menu_desc');
+    if (el) {
+        el.value = '';
+        updateLiveDescPreview();
+    }
 }
 
 function updateLiveDescPreview() {
-    const dVal = document.getElementById('desktop_menu_desc')?.value.trim();
-    const mVal = document.getElementById('mobile_menu_desc')?.value.trim();
+    const dVal = document.getElementById('desktop_menu_desc')?.value || '';
+    const mVal = document.getElementById('mobile_menu_desc')?.value || '';
+    const dTrim = dVal.trim();
+    const mTrim = mVal.trim();
+
+    const dCount = document.getElementById('deskCharCount');
+    const mCount = document.getElementById('mobCharCount');
+    if (dCount) dCount.textContent = dTrim.length + ' chars';
+    if (mCount) mCount.textContent = mTrim.length + ' chars';
+
+    const dStatus = document.querySelector('input[name="desktop_menu_desc_status"]:checked')?.value || 'show';
+    const mStatus = document.querySelector('input[name="mobile_menu_desc_status"]:checked')?.value || 'show';
 
     const dText = document.getElementById('liveDeskDescText');
-    const mText = document.getElementById('liveMobDescText');
-
-    if (dText) dText.innerText = dVal || 'No desktop description configured yet.';
-    if (mText) mText.innerText = mVal || 'No mobile description configured yet.';
-
-    const dStatus = document.querySelector('input[name="desktop_menu_desc_status"]:checked')?.value;
-    const mStatus = document.querySelector('input[name="mobile_menu_desc_status"]:checked')?.value;
-
+    const dWrap = document.getElementById('liveDeskDescWrap');
     const dBadge = document.getElementById('deskStatusPrvBadge');
-    const mBadge = document.getElementById('mobStatusPrvBadge');
+    if (dText) {
+        dText.textContent = dStatus === 'hide'
+            ? 'Hidden on storefront (status set to Hide).'
+            : (dTrim || 'No desktop description entered yet — banner stays hidden until you add text.');
+    }
+    if (dWrap) dWrap.classList.toggle('is-hidden', dStatus === 'hide');
+    if (dBadge) {
+        dBadge.textContent = dStatus === 'show' ? 'SHOW' : 'HIDDEN';
+        dBadge.className = 'badge ' + (dStatus === 'show' ? 'bg-success' : 'bg-danger');
+    }
 
-    if (dBadge) dBadge.innerText = (dStatus === 'show') ? 'SHOW' : 'HIDE';
-    if (mBadge) mBadge.innerText = (mStatus === 'show') ? 'SHOW' : 'HIDE';
+    const mText = document.getElementById('liveMobDescText');
+    const mBadge = document.getElementById('mobStatusPrvBadge');
+    if (mText) {
+        mText.textContent = mStatus === 'hide'
+            ? 'Hidden in mobile drawer.'
+            : (mTrim || 'No mobile description entered yet.');
+        mText.classList.toggle('is-hidden', mStatus === 'hide');
+    }
+    if (mBadge) {
+        mBadge.textContent = mStatus === 'show' ? 'SHOW' : 'HIDDEN';
+        mBadge.className = 'badge ' + (mStatus === 'show' ? 'bg-success' : 'bg-danger');
+    }
 }
 
 function toggleDescStatusAjax(id, device, newStatus, btn) {
@@ -700,37 +1306,63 @@ function toggleDescStatusAjax(id, device, newStatus, btn) {
     .then(data => {
         btn.disabled = false;
         if (data.success) {
-            if (data.status === 'show') {
-                btn.className = 'switch-toggle-btn btn-status-show';
-                btn.innerHTML = '<i class="fas fa-check"></i> <span>Show</span>';
-                btn.setAttribute('onclick', `toggleDescStatusAjax(${id}, '${device}', 'hide', this)`);
-            } else {
-                btn.className = 'switch-toggle-btn btn-status-hide';
-                btn.innerHTML = '<i class="fas fa-times"></i> <span>Hide</span>';
-                btn.setAttribute('onclick', `toggleDescStatusAjax(${id}, '${device}', 'show', this)`);
+            const isShow = data.status === 'show';
+            btn.className = 'status-pill-btn ' + (isShow ? 'is-show' : 'is-hide');
+            btn.innerHTML = `<i class="fas ${isShow ? 'fa-eye' : 'fa-eye-slash'}"></i> <span>${isShow ? 'Show' : 'Hide'}</span>`;
+            btn.setAttribute('onclick', `toggleDescStatusAjax(${id}, '${device}', '${isShow ? 'hide' : 'show'}', this)`);
+
+            if (btn.getAttribute('data-has') === '1') {
+                const kpiEl = document.getElementById(device === 'desktop' ? 'kpiDeskLive' : 'kpiMobLive');
+                if (kpiEl && kpiEl.firstChild) {
+                    const current = parseInt(kpiEl.firstChild.nodeValue, 10) || 0;
+                    kpiEl.firstChild.nodeValue = String(Math.max(0, current + (isShow ? 1 : -1)));
+                }
             }
+            showToast((device === 'desktop' ? 'Desktop' : 'Mobile') + ' description set to ' + (isShow ? 'SHOW' : 'HIDE'));
         } else {
-            alert('Error updating status: ' + (data.error || 'Unknown error'));
+            showToast(data.error || 'Failed to update status', true);
         }
     })
-    .catch(err => {
+    .catch(() => {
         btn.disabled = false;
-        alert('Server request failed.');
+        showToast('Server request failed.', true);
     });
+}
+
+function setTableFilter(filter, el) {
+    activeTableFilter = filter;
+    document.querySelectorAll('.level-filter-btn').forEach(b => b.classList.remove('active'));
+    if (el) el.classList.add('active');
+    filterTable();
 }
 
 function filterTable() {
     const q = (document.getElementById('filterInput')?.value || '').toLowerCase().trim();
     const rows = document.querySelectorAll('#descTable tbody tr.desc-row');
+    let visible = 0;
+
     rows.forEach(r => {
         const name = r.getAttribute('data-name') || '';
-        if (!q || name.indexOf(q) !== -1) {
-            r.style.display = '';
-        } else {
-            r.style.display = 'none';
-        }
+        const level = r.getAttribute('data-level') || '';
+        const configured = r.getAttribute('data-configured') === '1';
+
+        const matchesSearch = !q || name.includes(q);
+        const matchesFilter = activeTableFilter === 'all'
+            || (activeTableFilter === 'configured' && configured)
+            || activeTableFilter === level;
+
+        const show = matchesSearch && matchesFilter;
+        r.style.display = show ? '' : 'none';
+        if (show) visible++;
     });
+
+    const countEl = document.getElementById('visibleRowCount');
+    if (countEl) countEl.textContent = String(visible);
+    const emptyEl = document.getElementById('emptySearchRow');
+    if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
 }
+
+document.addEventListener('DOMContentLoaded', updateLiveDescPreview);
 </script>
 </body>
 </html>

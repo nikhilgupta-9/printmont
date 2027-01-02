@@ -123,7 +123,7 @@ $hasMetaKey   = trim($category['meta_keywords'] ?? '') !== '';
 $seoScore     = (int)$hasMetaTitle + (int)$hasMetaDesc + (int)$hasMetaKey;
 
 $frontendBase = defined('FRONTEND_URL') ? rtrim(FRONTEND_URL, '/') : 'http://localhost:5173';
-$liveCatUrl   = $frontendBase . '/category/' . urlencode($category['slug'] ?? '');
+$liveCatUrl   = $frontendBase . '/' . urlencode($category['slug'] ?? '');
 $liveHomeUrl  = $frontendBase . '/';
 ?>
 <!DOCTYPE html>
@@ -449,7 +449,7 @@ $liveHomeUrl  = $frontendBase . '/';
                                 </div>
                                 <h2 class="h4 fw-bold mb-0 text-truncate"><?php echo htmlspecialchars($category['name']); ?></h2>
                                 <div class="small text-muted mt-1 text-truncate">
-                                    <code class="bg-light px-1 rounded text-primary">/category/<?php echo htmlspecialchars($category['slug'] ?? ''); ?></code>
+                                    <code class="bg-light px-1 rounded text-primary">/<?php echo htmlspecialchars($category['slug'] ?? ''); ?></code>
                                 </div>
                             </div>
                         </div>

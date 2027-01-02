@@ -106,6 +106,7 @@ $page_groups = [
 	// Home Page Management
 	'home_settings' => [
 		'home-layout-manager.php',
+		'category-layout-manager.php',
 		'product-layout-manager.php',
 		'services.php'
 	],
@@ -1498,73 +1499,93 @@ a.sidebar-link {
 			</li>
 
 			<?php if (shouldDisplay($menu_access['home_page'], $user_role)): ?>
+				<?php
+					$isMasterActive = isActivePage('customization-options.php', $current_page)
+						|| isActivePage('filter-master.php', $current_page)
+						|| isActivePage('customizer-manager.php', $current_page)
+						|| isActiveGroup('home_products', $current_page, $page_groups);
+					$isPageLayoutsActive = isActiveGroup('home_settings', $current_page, $page_groups);
+				?>
+
+				<!-- 1. Page Layouts (Home, Category, Product Detail) -->
+				<li class="sidebar-item">
+					<a data-bs-target="#page-layouts-menu" data-bs-toggle="collapse"
+						class="sidebar-link <?php echo $isPageLayoutsActive ? '' : 'collapsed'; ?>">
+						<i class="align-middle" data-feather="layout"></i>
+						<span class="align-middle">Page Layouts</span>
+						<?php if ($isPageLayoutsActive): ?>
+							<span class="sidebar-badge">●</span>
+						<?php endif; ?>
+					</a>
+					<ul id="page-layouts-menu"
+						class="sidebar-dropdown list-unstyled collapse <?php echo $isPageLayoutsActive ? 'show' : ''; ?>"
+						data-bs-parent="#sidebar">
+						<li class="sidebar-item <?php echo isActivePage('home-layout-manager.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='home-layout-manager.php'>
+								<i class="align-middle" data-feather="home"></i>
+								<span class="align-middle">Home Page</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo isActivePage('category-layout-manager.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='category-layout-manager.php'>
+								<i class="align-middle" data-feather="grid"></i>
+								<span class="align-middle">Category Page</span>
+							</a>
+						</li>
+						<li class="sidebar-item <?php echo isActivePage('product-layout-manager.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='product-layout-manager.php'>
+								<i class="align-middle" data-feather="smartphone"></i>
+								<span class="align-middle">Product Detail (Mob)</span>
+							</a>
+						</li>
+					</ul>
+				</li>
+
+				<!-- 2. Master Module (Product Masters & Home Featured) -->
 				<li class="sidebar-item">
 					<a data-bs-target="#master-module" data-bs-toggle="collapse"
-						class="sidebar-link <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('filter-master.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
+						class="sidebar-link <?php echo $isMasterActive ? '' : 'collapsed'; ?>">
 						<i class="align-middle" data-feather="box"></i>
 						<span class="align-middle">Master Module</span>
-						<?php if (isActivePage('customization-options.php', $current_page) || isActivePage('filter-master.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
+						<?php if ($isMasterActive): ?>
 							<span class="sidebar-badge">●</span>
 						<?php endif; ?>
 					</a>
 					<ul id="master-module"
-						class="sidebar-dropdown list-unstyled collapse <?php echo (isActivePage('customization-options.php', $current_page) || isActivePage('filter-master.php', $current_page) || isActivePage('customizer-manager.php', $current_page) || isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>"
+						class="sidebar-dropdown list-unstyled collapse <?php echo $isMasterActive ? 'show' : ''; ?>"
 						data-bs-parent="#sidebar">
+						<li class="sidebar-category-label">Product Masters</li>
 						<li class="sidebar-item <?php echo isActivePage('customization-options.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='customization-options.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Product Attribute Master</span>
+								<i class="align-middle" data-feather="sliders"></i>
+								<span class="align-middle">Attributes</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('filter-master.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='filter-master.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Product Filter Master</span>
+								<i class="align-middle" data-feather="filter"></i>
+								<span class="align-middle">Filters</span>
 							</a>
 						</li>
 						<li class="sidebar-item <?php echo isActivePage('customizer-manager.php', $current_page) ? 'active' : ''; ?>">
 							<a class='sidebar-link' href='customizer-manager.php'>
-								<i class="align-middle" data-feather="circle"></i>
-								<span class="align-middle">Master Design Customizer</span>
+								<i class="align-middle" data-feather="edit-3"></i>
+								<span class="align-middle">Design Customizer</span>
 							</a>
 						</li>
 
-						<li class="sidebar-item">
-							<a data-bs-target="#home-settings" data-bs-toggle="collapse"
-								class="sidebar-link <?php echo (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? '' : 'collapsed'; ?>">
-								<i class="align-middle" data-feather="layout"></i>
-								<span class="align-middle">Home Page Layout</span>
-								<?php if (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)): ?>
-									<span class="sidebar-badge">●</span>
-								<?php endif; ?>
+						<li class="sidebar-category-label">Home Featured</li>
+						<li class="sidebar-item <?php echo isActivePage('home-products.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='home-products.php'>
+								<i class="align-middle" data-feather="star"></i>
+								<span class="align-middle">Featured Products</span>
 							</a>
-							<ul id="home-settings"
-								class="sidebar-dropdown list-unstyled collapse <?php echo (isActiveGroup('home_settings', $current_page, $page_groups) || isActiveGroup('home_products', $current_page, $page_groups)) ? 'show' : ''; ?>">
-								<li class="sidebar-item <?php echo isActivePage('home-layout-manager.php', $current_page) ? 'active' : ''; ?>">
-									<a class='sidebar-link' href='home-layout-manager.php'>
-										<i class="align-middle" data-feather="circle"></i>
-										<span class="align-middle">Home Layout Manager</span>
-									</a>
-								</li>
-								<li class="sidebar-item <?php echo isActivePage('product-layout-manager.php', $current_page) ? 'active' : ''; ?>">
-									<a class='sidebar-link' href='product-layout-manager.php'>
-										<i class="align-middle" data-feather="smartphone"></i>
-										<span class="align-middle">Product Detail Layout (Mobile)</span>
-									</a>
-								</li>
-								<li class="sidebar-item <?php echo isActivePage('home-products.php', $current_page) ? 'active' : ''; ?>">
-									<a class='sidebar-link' href='home-products.php'>
-										<i class="align-middle" data-feather="circle"></i>
-										<span class="align-middle">Home Featured Products</span>
-									</a>
-								</li>
-								<li class="sidebar-item <?php echo isActivePage('add-home-product.php', $current_page) ? 'active' : ''; ?>">
-									<a class='sidebar-link' href='add-home-product.php'>
-										<i class="align-middle" data-feather="circle"></i>
-										<span class="align-middle">Add Home Product</span>
-									</a>
-								</li>
-							</ul>
+						</li>
+						<li class="sidebar-item <?php echo isActivePage('add-home-product.php', $current_page) ? 'active' : ''; ?>">
+							<a class='sidebar-link' href='add-home-product.php'>
+								<i class="align-middle" data-feather="plus-circle"></i>
+								<span class="align-middle">Add Home Product</span>
+							</a>
 						</li>
 					</ul>
 				</li>

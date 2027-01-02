@@ -39,6 +39,17 @@ try {
     }
 
     if ($method === 'POST') {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        if (!isset($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Unauthorized: admin session required.'
+            ]);
+            exit;
+        }
         $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
         $action = $input['action'] ?? '';
 

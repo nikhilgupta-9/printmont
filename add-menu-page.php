@@ -45,6 +45,190 @@ if (isset($_POST['action']) && $_POST['action'] === 'toggle_menu_page_status') {
     exit;
 }
 
+// Helper: resolve admin preview image URL safely (handles frontend /card/... paths too)
+function resolveAdminCatImg(?string $path): string {
+    $path = trim((string)$path);
+    if ($path === '') return '';
+    if (preg_match('#^(https?:)?//#i', $path) || str_starts_with($path, 'data:')) return $path;
+    if (str_starts_with($path, 'uploads/') || str_starts_with($path, 'img/')) return $path;
+    if (str_starts_with($path, '/')) {
+        $rel = ltrim($path, '/');
+        if (file_exists(__DIR__ . '/' . $rel)) return $rel;
+        if (file_exists(__DIR__ . '/../frontend/public/' . $rel)) return '../frontend/public/' . $rel;
+        return $path;
+    }
+    if (file_exists(__DIR__ . '/' . $path)) return $path;
+    if (file_exists(__DIR__ . '/../frontend/public/' . $path)) return '../frontend/public/' . $path;
+    return $path;
+}
+
+// Helper: load category context (ancestors, children, prev/next siblings)
+function buildCategoryContext(CategoryController $controller, mysqli $conn, int $selectedId): ?array {
+    if ($selectedId <= 0) return null;
+    $selected = $controller->getCategoryById($selectedId);
+    if (!$selected) return null;
+
+    $mainId = 0; $subId = 0; $subSubId = 0;
+    $ancestors = [];
+    if ((int)$selected['level'] === 3) {
+        $subSubId = (int)$selected['id'];
+        $subCat   = $controller->getCategoryById((int)$selected['parent_id']);
+        $subId    = $subCat ? (int)$subCat['id'] : 0;
+        $mainCat  = $subCat ? $controller->getCategoryById((int)$subCat['parent_id']) : null;
+        $mainId   = $mainCat ? (int)$mainCat['id'] : 0;
+        if ($mainCat) $ancestors[] = ['id' => (int)$mainCat['id'], 'name' => $mainCat['name']];
+        if ($subCat)  $ancestors[] = ['id' => (int)$subCat['id'], 'name' => $subCat['name']];
+    } elseif ((int)$selected['level'] === 2) {
+        $subId   = (int)$selected['id'];
+        $mainCat = $controller->getCategoryById((int)$selected['parent_id']);
+        $mainId  = $mainCat ? (int)$mainCat['id'] : 0;
+        if ($mainCat) $ancestors[] = ['id' => (int)$mainCat['id'], 'name' => $mainCat['name']];
+    } else {
+        $mainId = (int)$selected['id'];
+    }
+
+    $subCategories    = $mainId ? $controller->getSubCategories($mainId) : [];
+    $subSubCategories = $subId  ? $controller->getSubSubCategories($subId) : [];
+
+    $prevCat = null;
+    $nextCat = null;
+    $parentFilter = (int)$selected['parent_id'];
+    $levelFilter  = (int)$selected['level'];
+    $sibStmt = $conn->prepare("SELECT id, name, level, parent_id FROM categories WHERE parent_id = ? AND level = ? ORDER BY CASE WHEN desktop_menu_order > 0 THEN desktop_menu_order ELSE display_order END ASC, name ASC");
+    if ($sibStmt) {
+        $sibStmt->bind_param("ii", $parentFilter, $levelFilter);
+        $sibStmt->execute();
+        $sibRes = $sibStmt->get_result();
+        $sibList = [];
+        $currIdx = -1;
+        while ($r = $sibRes->fetch_assoc()) {
+            $sibList[] = $r;
+        }
+        $sibStmt->close();
+        foreach ($sibList as $idx => $sItem) {
+            if ((int)$sItem['id'] === $selectedId) {
+                $currIdx = $idx;
+                break;
+            }
+        }
+        if ($currIdx > 0) $prevCat = ['id' => (int)$sibList[$currIdx - 1]['id'], 'name' => $sibList[$currIdx - 1]['name']];
+        if ($currIdx >= 0 && $currIdx < count($sibList) - 1) $nextCat = ['id' => (int)$sibList[$currIdx + 1]['id'], 'name' => $sibList[$currIdx + 1]['name']];
+    }
+
+    $defaultCategoryUrl = '/' . ltrim($selected['slug'], '/');
+    $currentUrlValue = !empty($selected['custom_url']) ? $selected['custom_url'] : $defaultCategoryUrl;
+    $heroImg = resolveAdminCatImg($selected['desktop_menu_image'] ?: ($selected['desktop_image'] ?: ($selected['image'] ?? '')));
+
+    return [
+        'selected' => $selected,
+        'mainId' => $mainId,
+        'subId' => $subId,
+        'subSubId' => $subSubId,
+        'ancestors' => $ancestors,
+        'subCategories' => $subCategories,
+        'subSubCategories' => $subSubCategories,
+        'prevCat' => $prevCat,
+        'nextCat' => $nextCat,
+        'defaultCategoryUrl' => $defaultCategoryUrl,
+        'currentUrlValue' => $currentUrlValue,
+        'heroImg' => $heroImg,
+    ];
+}
+
+// Helper: paginated inside menu table query
+function fetchInsideMenuPage(mysqli $conn, int $page, int $perPage = 15): array {
+    $perPage = max(5, min(50, $perPage));
+    $totalRes = $conn->query("SELECT COUNT(*) FROM categories WHERE level IN (2, 3)");
+    $total = $totalRes ? (int)$totalRes->fetch_row()[0] : 0;
+    $totalPages = max(1, (int)ceil($total / $perPage));
+    $page = max(1, min($totalPages, $page));
+    $offset = ($page - 1) * $perPage;
+
+    $stmt = $conn->prepare("SELECT c.id, c.name, c.slug, c.level, c.custom_url, c.image,
+            c.desktop_menu_title, c.desktop_menu_design, c.desktop_menu_order, c.desktop_menu_status,
+            c.desktop_menu_image, c.desktop_menu_image_2, c.desktop_menu_image_3,
+            p.name AS parent_name
+        FROM categories c
+        LEFT JOIN categories p ON c.parent_id = p.id
+        WHERE c.level IN (2, 3)
+        ORDER BY c.level ASC, CASE WHEN c.desktop_menu_order > 0 THEN c.desktop_menu_order ELSE c.display_order END ASC, c.name ASC
+        LIMIT ? OFFSET ?");
+    $items = [];
+    if ($stmt) {
+        $stmt->bind_param("ii", $perPage, $offset);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        while ($row = $res->fetch_assoc()) {
+            $items[] = $row;
+        }
+        $stmt->close();
+    }
+
+    return [
+        'items' => $items,
+        'page' => $page,
+        'per_page' => $perPage,
+        'total' => $total,
+        'total_pages' => $totalPages,
+    ];
+}
+
+// AJAX: Load single category for Previous / Next stepper without page reload
+if (isset($_GET['ajax_category']) && isset($_GET['category_id'])) {
+    header('Content-Type: application/json');
+    $ctx = buildCategoryContext($controller, $conn, (int)$_GET['category_id']);
+    if (!$ctx) {
+        http_response_code(404);
+        echo json_encode(['success' => false, 'error' => 'Category not found']);
+        exit;
+    }
+    $sel = $ctx['selected'];
+    echo json_encode([
+        'success' => true,
+        'category' => [
+            'id' => (int)$sel['id'],
+            'name' => $sel['name'],
+            'slug' => $sel['slug'],
+            'level' => (int)$sel['level'],
+            'desktop_menu_title' => $sel['desktop_menu_title'] ?? '',
+            'desktop_menu_design' => $sel['desktop_menu_design'] ?? 'design1',
+            'desktop_menu_order' => (int)($sel['desktop_menu_order'] ?? 0),
+            'desktop_menu_status' => $sel['desktop_menu_status'] ?? 'show',
+            'desktop_menu_image' => $sel['desktop_menu_image'] ?? '',
+            'desktop_menu_image_2' => $sel['desktop_menu_image_2'] ?? '',
+            'desktop_menu_title_1' => $sel['desktop_menu_title_1'] ?? '',
+            'desktop_menu_url_1' => $sel['desktop_menu_url_1'] ?? '',
+            'desktop_menu_order_1' => (int)($sel['desktop_menu_order_1'] ?? 1),
+            'desktop_menu_title_2' => $sel['desktop_menu_title_2'] ?? '',
+            'desktop_menu_url_2' => $sel['desktop_menu_url_2'] ?? '',
+            'desktop_menu_order_2' => (int)($sel['desktop_menu_order_2'] ?? 2),
+            'custom_url' => $sel['custom_url'] ?? '',
+            'hero_img' => $ctx['heroImg'],
+            'default_url' => $ctx['defaultCategoryUrl'],
+            'current_url' => $ctx['currentUrlValue'],
+        ],
+        'mainId' => $ctx['mainId'],
+        'subId' => $ctx['subId'],
+        'subSubId' => $ctx['subSubId'],
+        'ancestors' => $ctx['ancestors'],
+        'subCategories' => array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name']], $ctx['subCategories']),
+        'subSubCategories' => array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name']], $ctx['subSubCategories']),
+        'prevCat' => $ctx['prevCat'],
+        'nextCat' => $ctx['nextCat'],
+    ]);
+    exit;
+}
+
+// AJAX: Paginated table list
+if (isset($_GET['ajax_list'])) {
+    header('Content-Type: application/json');
+    $reqPage = (int)($_GET['page'] ?? 1);
+    $reqPerPage = (int)($_GET['per_page'] ?? 15);
+    $pageData = fetchInsideMenuPage($conn, $reqPage, $reqPerPage);
+    echo json_encode(array_merge(['success' => true], $pageData));
+    exit;
+}
+
 $mainCategories = $controller->getMainCategories();
 $error   = '';
 $success = $_SESSION['success_message'] ?? '';
@@ -227,17 +411,17 @@ if ($rawDesign === '3_image' || !empty($selected['desktop_menu_image_3'])) {
 }
 
 // Default URL calculation
-$defaultCategoryUrl = $selected ? ('/category/' . $selected['slug']) : '';
+$defaultCategoryUrl = $selected ? ('/' . ltrim($selected['slug'], '/')) : '';
 $currentUrlValue = ($selected && !empty($selected['custom_url'])) ? $selected['custom_url'] : $defaultCategoryUrl;
 
-// Fetch active inside subcategories and sub-subcategories for table
-$insideMenusRes = $conn->query("SELECT c.*, p.name as parent_name FROM categories c LEFT JOIN categories p ON c.parent_id = p.id WHERE c.level IN (2, 3) ORDER BY c.level ASC, CASE WHEN c.desktop_menu_order > 0 THEN c.desktop_menu_order ELSE c.display_order END ASC, c.name ASC LIMIT 50");
-$insideMenuList = [];
-if ($insideMenusRes) {
-    while ($row = $insideMenusRes->fetch_assoc()) {
-        $insideMenuList[] = $row;
-    }
-}
+// Fetch paginated inside subcategories and sub-subcategories for table
+$currentPage = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 15;
+$paginationData = fetchInsideMenuPage($conn, $currentPage, $perPage);
+$insideMenuList = $paginationData['items'];
+$currentPage = $paginationData['page'];
+$totalInsideMenus = $paginationData['total'];
+$totalPages = $paginationData['total_pages'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -658,40 +842,13 @@ if ($insideMenusRes) {
         <main class="content">
             <div class="container-fluid p-0">
 
-                <!-- Top Executive Header: Title & Clean Navigation Pills -->
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <h3 class="mb-0 fw-bold text-dark">Inside Page Mega Menu Manager</h3>
-                            <span class="badge bg-primary text-white" style="font-size:11px;">Desktop &bull; Level 2 &amp; 3</span>
-                        </div>
-                        <p class="text-muted small mb-0">Configure Desktop Top Bar Category Dropdown, Multi-Column Subcategories &amp; Showcase Banners</p>
+                <!-- Top Executive Header -->
+                <div class="mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <h3 class="mb-0 fw-bold text-dark">Inside Page Mega Menu Manager</h3>
+                        <span class="badge bg-primary text-white" style="font-size:11px;">Desktop &bull; Level 2 &amp; 3</span>
                     </div>
-
-                    <!-- Clean CRM Nav Pills: All 7 Items of Section 5 in order -->
-                    <div class="module-nav-pills">
-                        <a href="add-top-icon.php" class="module-nav-link">
-                            <i class="fas fa-star text-warning"></i> 1. Top Icon
-                        </a>
-                        <a href="add-menu-page.php" class="module-nav-link active">
-                            <i class="fas fa-file-alt text-info"></i> 2. Top Menu Inside Pages
-                        </a>
-                        <a href="header-menu-design.php" class="module-nav-link">
-                            <i class="fas fa-palette text-purple"></i> 3. Select Design
-                        </a>
-                        <a href="category-menu-description.php" class="module-nav-link">
-                            <i class="fas fa-align-left text-primary"></i> 4. Category Text Description
-                        </a>
-                        <a href="header-search-settings.php" class="module-nav-link">
-                            <i class="fas fa-search text-success"></i> 5. Search Box Text
-                        </a>
-                        <a href="header-menu-list.php" class="module-nav-link">
-                            <i class="fas fa-layer-group text-secondary"></i> 6. All menus
-                        </a>
-                        <a href="header-settings.php" class="module-nav-link">
-                            <i class="fas fa-sliders-h text-dark"></i> 7. Page Rules &amp; Visibility
-                        </a>
-                    </div>
+                    <p class="text-muted small mb-0">Configure Desktop Top Bar Category Dropdown, Multi-Column Subcategories &amp; Showcase Banners</p>
                 </div>
 
                 <!-- KPI Quick Metric Cards -->
@@ -819,31 +976,33 @@ if ($insideMenusRes) {
                 </div>
 
                 <?php if ($selected): ?>
-                <!-- Category Executive Hero Banner with Prev/Next Steppers -->
-                <div class="category-hero-banner">
+                <!-- Category Executive Hero Banner with AJAX Prev/Next Steppers -->
+                <div class="category-hero-banner" id="heroBanner">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                         <div class="d-flex align-items-center gap-3">
+                            <span id="heroAvatarWrap">
                             <?php 
-                                $heroImg = $selected['desktop_menu_image'] ?: ($selected['desktop_image'] ?: $selected['image']);
+                                $heroImg = resolveAdminCatImg($selected['desktop_menu_image'] ?: ($selected['desktop_image'] ?: ($selected['image'] ?? '')));
                             ?>
                             <?php if ($heroImg): ?>
-                                <img src="<?php echo htmlspecialchars($heroImg); ?>" class="hero-cat-avatar" alt="Cat Avatar" onerror="this.src='/default-img.jpg'">
+                                <img src="<?php echo htmlspecialchars($heroImg); ?>" class="hero-cat-avatar" alt="Cat Avatar" onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">
                             <?php else: ?>
                                 <div class="hero-cat-avatar d-flex align-items-center justify-content-center text-primary fs-3">
                                     <i class="fas fa-folder"></i>
                                 </div>
                             <?php endif; ?>
+                            </span>
                             <div>
                                 <div class="d-flex align-items-center gap-2 mb-1">
-                                    <h4 class="mb-0 fw-bold text-white"><?php echo htmlspecialchars($selected['desktop_menu_title'] ?: $selected['name']); ?></h4>
-                                    <span class="badge bg-white text-primary fw-bold" style="font-size:11px;">
+                                    <h4 class="mb-0 fw-bold text-white" id="heroTitle"><?php echo htmlspecialchars($selected['desktop_menu_title'] ?: $selected['name']); ?></h4>
+                                    <span class="badge bg-white text-primary fw-bold" id="heroLevelBadge" style="font-size:11px;">
                                         Level <?php echo (int)$selected['level']; ?>
                                     </span>
-                                    <span class="badge bg-<?php echo ($selected['desktop_menu_status'] ?? 'show') === 'show' ? 'success' : 'danger'; ?>" style="font-size:11px;">
+                                    <span class="badge bg-<?php echo ($selected['desktop_menu_status'] ?? 'show') === 'show' ? 'success' : 'danger'; ?>" id="heroStatusBadge" style="font-size:11px;">
                                         <?php echo ($selected['desktop_menu_status'] ?? 'show') === 'show' ? 'Navbar: Active' : 'Navbar: Hidden'; ?>
                                     </span>
                                 </div>
-                                <div class="small text-white-50">
+                                <div class="small text-white-50" id="heroMetaLine">
                                     Catalog Original: <strong><?php echo htmlspecialchars($selected['name']); ?></strong> 
                                     <?php if (!empty($ancestors)): ?>
                                         &bull; Path: 
@@ -857,25 +1016,25 @@ if ($insideMenusRes) {
                             </div>
                         </div>
 
-                        <!-- Stepper Controls (Quick Prev/Next between items) -->
-                        <div class="d-flex align-items-center gap-2">
+                        <!-- Stepper Controls (AJAX Quick Prev/Next between items) -->
+                        <div class="d-flex align-items-center gap-2" id="heroStepperWrap">
                             <?php if ($prevCat): ?>
-                                <a href="add-menu-page.php?category_id=<?php echo $prevCat['id']; ?>" class="stepper-nav-btn" title="Previous: <?php echo htmlspecialchars($prevCat['name']); ?>">
+                                <button type="button" class="stepper-nav-btn" data-cat-id="<?php echo (int)$prevCat['id']; ?>" onclick="loadCategoryAjax(<?php echo (int)$prevCat['id']; ?>)" title="Previous: <?php echo htmlspecialchars($prevCat['name']); ?>">
                                     <i class="fas fa-chevron-left"></i> Previous
-                                </a>
+                                </button>
                             <?php endif; ?>
                             <?php if ($nextCat): ?>
-                                <a href="add-menu-page.php?category_id=<?php echo $nextCat['id']; ?>" class="stepper-nav-btn" title="Next: <?php echo htmlspecialchars($nextCat['name']); ?>">
+                                <button type="button" class="stepper-nav-btn" data-cat-id="<?php echo (int)$nextCat['id']; ?>" onclick="loadCategoryAjax(<?php echo (int)$nextCat['id']; ?>)" title="Next: <?php echo htmlspecialchars($nextCat['name']); ?>">
                                     Next <i class="fas fa-chevron-right"></i>
-                                </a>
+                                </button>
                             <?php endif; ?>
                         </div>
                     </div>
                 </div>
 
                 <!-- Step 2: Settings Form Divided into Clean Structured Tabs -->
-                <form method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="category_id" value="<?php echo $selectedId; ?>">
+                <form method="POST" enctype="multipart/form-data" id="menuSettingsForm">
+                    <input type="hidden" name="category_id" id="hiddenCategoryId" value="<?php echo $selectedId; ?>">
                     <input type="hidden" name="save" value="1">
 
                     <div class="config-box">
@@ -1018,7 +1177,7 @@ if ($insideMenusRes) {
                                             <label class="form-label small fw-bold mb-1">
                                                 <i class="fas fa-link text-info me-1"></i> 7. URL Add &gt; Box (1)
                                             </label>
-                                            <input type="text" class="form-control form-control-sm mb-2" name="desktop_menu_url_1" placeholder="/category/..." value="<?php echo htmlspecialchars($selected['desktop_menu_url_1'] ?? ''); ?>">
+                                            <input type="text" class="form-control form-control-sm mb-2" name="desktop_menu_url_1" placeholder="/..." value="<?php echo htmlspecialchars($selected['desktop_menu_url_1'] ?? ''); ?>">
 
                                             <!-- 5. Short Order Number Add > Box -->
                                             <label class="form-label small fw-bold mb-1">
@@ -1073,7 +1232,7 @@ if ($insideMenusRes) {
                                             <label class="form-label small fw-bold mb-1">
                                                 <i class="fas fa-link text-info me-1"></i> 7. URL Add &gt; Box (2)
                                             </label>
-                                            <input type="text" class="form-control form-control-sm mb-2" name="desktop_menu_url_2" placeholder="/category/..." value="<?php echo htmlspecialchars($selected['desktop_menu_url_2'] ?? ''); ?>">
+                                            <input type="text" class="form-control form-control-sm mb-2" name="desktop_menu_url_2" placeholder="/..." value="<?php echo htmlspecialchars($selected['desktop_menu_url_2'] ?? ''); ?>">
 
                                             <!-- 5. Short Order Number Add > Box -->
                                             <label class="form-label small fw-bold mb-1">
@@ -1126,8 +1285,8 @@ if ($insideMenusRes) {
                                         </div>
                                         <span class="badge bg-white text-primary" style="font-size:10px;">Dropdown Active View</span>
                                     </div>
-                                    <div class="mega-preview-body">
-                                        <div class="mega-preview-cols">
+                                    <div class="mega-preview-body" id="megaPreviewBody">
+                                        <div class="mega-preview-cols" id="megaPreviewCols">
                                             <?php 
                                                 // Preview children of selected or dummy list
                                                 $prevSubs = !empty($subCategories) ? $subCategories : $subSubCategories;
@@ -1148,7 +1307,7 @@ if ($insideMenusRes) {
                                                 </div>
                                             <?php endforeach; ?>
                                         </div>
-                                        <div class="mega-preview-showcase">
+                                        <div class="mega-preview-showcase" id="megaPreviewShowcase">
                                             <?php if (!empty($selected['desktop_menu_image'])): ?>
                                                 <img src="<?php echo htmlspecialchars($selected['desktop_menu_image']); ?>" style="max-height:120px;max-width:100%;object-fit:contain;border-radius:6px;" alt="Banner 1">
                                                 <div class="badge bg-danger w-100 py-1" style="font-size:11px;">
@@ -1195,20 +1354,29 @@ if ($insideMenusRes) {
                     </div>
                 <?php endif; ?>
 
-                <!-- Table of Configured Inside Page Menu Items (Clean CRM Data View) -->
-                <div class="config-box">
-                    <div class="config-box-header">
+                <!-- Table of Configured Inside Page Menu Items (Paginated AJAX View) -->
+                <div class="config-box" id="insideMenusCard">
+                    <div class="config-box-header flex-wrap gap-2">
                         <h4 class="config-box-title">
                             <i class="fas fa-table text-primary"></i>
                             Inside Page Category Menus
-                            <span class="badge bg-primary text-white ms-1"><?php echo count($insideMenuList); ?> Listed</span>
+                            <span class="badge bg-primary text-white ms-1" id="insideMenusTotalBadge"><?php echo (int)$totalInsideMenus; ?> Total</span>
                         </h4>
-                        <a href="header-menu-list.php" class="btn btn-sm btn-outline-primary">
-                            Full Registry <i class="fas fa-arrow-right ms-1"></i>
-                        </a>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small" id="paginationSummary">
+                                <?php
+                                    $rangeStart = $totalInsideMenus > 0 ? (($currentPage - 1) * $perPage + 1) : 0;
+                                    $rangeEnd = min($totalInsideMenus, $currentPage * $perPage);
+                                    echo "Showing {$rangeStart}–{$rangeEnd} of {$totalInsideMenus}";
+                                ?>
+                            </span>
+                            <a href="header-menu-list.php" class="btn btn-sm btn-outline-primary">
+                                Full Registry <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
                     </div>
 
-                    <div class="table-responsive">
+                    <div class="table-responsive position-relative">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
@@ -1222,7 +1390,7 @@ if ($insideMenusRes) {
                                     <th style="width:100px" class="text-end">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="insideMenuTableBody">
                                 <?php if (empty($insideMenuList)): ?>
                                     <tr>
                                         <td colspan="8" class="text-center py-4 text-muted">No inside page category menus found.</td>
@@ -1232,9 +1400,9 @@ if ($insideMenusRes) {
                                         <?php 
                                             $isShow = ($item['desktop_menu_status'] ?? 'show') === 'show'; 
                                             $isCurrentlyEditing = ($selected && (int)$selected['id'] === (int)$item['id']);
-                                            $itemUrl = !empty($item['custom_url']) ? $item['custom_url'] : ('/category/' . $item['slug']);
+                                            $itemUrl = !empty($item['custom_url']) ? $item['custom_url'] : ('/' . ltrim($item['slug'], '/'));
                                         ?>
-                                        <tr class="<?php echo $isCurrentlyEditing ? 'table-primary table-opacity-10' : ''; ?>">
+                                        <tr data-row-id="<?php echo (int)$item['id']; ?>" class="<?php echo $isCurrentlyEditing ? 'table-primary' : ''; ?>">
                                             <td>
                                                 <div class="d-flex align-items-center gap-1">
                                                     <?php 
@@ -1243,7 +1411,7 @@ if ($insideMenusRes) {
                                                     ?>
                                                     <?php if (!empty($tImgs)): ?>
                                                         <?php foreach ($tImgs as $ti): ?>
-                                                            <img src="<?php echo htmlspecialchars($ti); ?>" class="icon-thumb" alt="Banner">
+                                                            <img src="<?php echo htmlspecialchars(resolveAdminCatImg($ti)); ?>" class="icon-thumb" alt="Banner" onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">
                                                         <?php endforeach; ?>
                                                     <?php else: ?>
                                                         <div class="icon-thumb d-flex align-items-center justify-content-center text-muted">
@@ -1283,7 +1451,9 @@ if ($insideMenusRes) {
                                                 </small>
                                             </td>
                                             <td class="text-end">
-                                                <a href="add-menu-page.php?category_id=<?php echo (int)$item['id']; ?>" class="btn btn-sm btn-outline-primary">
+                                                <a href="add-menu-page.php?category_id=<?php echo (int)$item['id']; ?>"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   onclick="return handleTableEditClick(event, <?php echo (int)$item['id']; ?>)">
                                                     <i class="fas fa-edit me-1"></i> Edit
                                                 </a>
                                             </td>
@@ -1292,6 +1462,14 @@ if ($insideMenusRes) {
                                 <?php endif; ?>
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Pagination Bar -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-3 bg-light border-top">
+                        <small class="text-muted" id="paginationPageLabel">Page <?php echo (int)$currentPage; ?> of <?php echo (int)$totalPages; ?></small>
+                        <nav aria-label="Inside page menus pagination">
+                            <ul class="pagination pagination-sm mb-0" id="insideMenuPagination"></ul>
+                        </nav>
                     </div>
                 </div>
 
@@ -1431,11 +1609,398 @@ function toggleInsideMenuStatus(id, newStatus, btn) {
             alert('Error updating status: ' + (data.error || 'Unknown error'));
         }
     })
-    .catch(err => {
-        btn.disabled = false;
-        alert('Server request failed.');
+        .catch(err => {
+            btn.disabled = false;
+            alert('Server request failed.');
+        });
+}
+
+// ---------- AJAX Previous / Next Category Stepper + Table Pagination ----------
+const INITIAL_SELECTED_ID = <?php echo (int)$selectedId; ?>;
+const INITIAL_PAGE = <?php echo (int)$currentPage; ?>;
+const INITIAL_TOTAL_PAGES = <?php echo (int)$totalPages; ?>;
+const INITIAL_PER_PAGE = <?php echo (int)$perPage; ?>;
+let activeSelectedId = INITIAL_SELECTED_ID;
+let currentListPage = INITIAL_PAGE;
+let isLoadingCategory = false;
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function setBannerSlot(slotNum, imgUrl, title, url, order) {
+    const prvImg = document.getElementById('prvInsideImg' + slotNum);
+    const phDiv = document.getElementById('phInsideImg' + slotNum);
+    const wrap = document.getElementById('bannerCol' + slotNum + 'Wrap');
+    const urlInput = document.querySelector(`input[name="desktop_menu_url_${slotNum}"]`);
+    const orderInput = document.querySelector(`input[name="desktop_menu_order_${slotNum}"]`);
+    const titleInput = document.querySelector(`input[name="desktop_menu_title_${slotNum}"]`);
+    const fileName = slotNum === 1 ? 'desktop_menu_image' : `desktop_menu_image_${slotNum}`;
+    const fileInput = document.querySelector(`input[name="${fileName}"]`);
+
+    if (prvImg) {
+        if (imgUrl) {
+            prvImg.src = imgUrl;
+            prvImg.style.display = 'block';
+            if (phDiv) phDiv.style.display = 'none';
+        } else {
+            prvImg.removeAttribute('src');
+            prvImg.style.display = 'none';
+            if (phDiv) phDiv.style.display = '';
+        }
+    }
+    if (fileInput) fileInput.value = '';
+    if (urlInput) urlInput.value = url || '';
+    if (orderInput) orderInput.value = order || slotNum;
+    if (titleInput) titleInput.value = title || '';
+
+    // Sync remove checkbox visibility
+    if (wrap) {
+        let chk = document.getElementById('remImg' + slotNum);
+        const chkWrap = chk ? chk.closest('.form-check') : null;
+        if (imgUrl) {
+            if (chk) {
+                chk.checked = false;
+                if (chkWrap) chkWrap.style.display = '';
+            } else {
+                const box = wrap.querySelector('.banner-preview-box');
+                if (box) {
+                    const div = document.createElement('div');
+                    div.className = 'form-check mb-2';
+                    div.innerHTML = `<input class="form-check-input" type="checkbox" name="remove_image_${slotNum}" value="1" id="remImg${slotNum}">
+                        <label class="form-check-label text-danger small fw-semibold" for="remImg${slotNum}">Delete Banner ${slotNum}</label>`;
+                    box.insertAdjacentElement('afterend', div);
+                }
+            }
+        } else if (chkWrap) {
+            chkWrap.style.display = 'none';
+            if (chk) chk.checked = false;
+        }
+    }
+}
+
+function populateSelectOptions(selectEl, placeholder, items, selectedVal) {
+    if (!selectEl) return;
+    selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+    if (Array.isArray(items) && items.length > 0) {
+        items.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.name;
+            if (Number(item.id) === Number(selectedVal)) opt.selected = true;
+            selectEl.appendChild(opt);
+        });
+        selectEl.disabled = false;
+    } else {
+        selectEl.disabled = true;
+    }
+}
+
+function renderHeroStepper(prevCat, nextCat) {
+    const wrap = document.getElementById('heroStepperWrap');
+    if (!wrap) return;
+    let html = '';
+    if (prevCat) {
+        html += `<button type="button" class="stepper-nav-btn" data-cat-id="${prevCat.id}" onclick="loadCategoryAjax(${prevCat.id})" title="Previous: ${escapeHtml(prevCat.name)}">
+            <i class="fas fa-chevron-left"></i> Previous
+        </button>`;
+    }
+    if (nextCat) {
+        html += `<button type="button" class="stepper-nav-btn" data-cat-id="${nextCat.id}" onclick="loadCategoryAjax(${nextCat.id})" title="Next: ${escapeHtml(nextCat.name)}">
+            Next <i class="fas fa-chevron-right"></i>
+        </button>`;
+    }
+    wrap.innerHTML = html;
+}
+
+function updateActiveTableRow(catId) {
+    document.querySelectorAll('#insideMenuTableBody tr[data-row-id]').forEach(tr => {
+        const isActive = Number(tr.getAttribute('data-row-id')) === Number(catId);
+        tr.classList.toggle('table-primary', isActive);
     });
 }
+
+function handleTableEditClick(ev, catId) {
+    const form = document.getElementById('menuSettingsForm');
+    if (!form) return true; // No editor mounted yet — allow normal navigation
+    ev.preventDefault();
+    loadCategoryAjax(catId, true, true);
+    return false;
+}
+
+function loadCategoryAjax(catId, pushHistory = true, scrollTop = false) {
+    if (!catId || isLoadingCategory) return;
+    const form = document.getElementById('menuSettingsForm');
+    if (!form) {
+        window.location.href = 'add-menu-page.php?category_id=' + catId;
+        return;
+    }
+
+    isLoadingCategory = true;
+    const hero = document.getElementById('heroBanner');
+    if (hero) hero.style.opacity = '0.65';
+    document.querySelectorAll('#heroStepperWrap button').forEach(b => b.disabled = true);
+
+    fetch('add-menu-page.php?ajax_category=1&category_id=' + encodeURIComponent(catId), { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+            if (!data || !data.success || !data.category) {
+                throw new Error(data?.error || 'Failed to load category');
+            }
+            const c = data.category;
+            activeSelectedId = c.id;
+
+            // Update Hero Banner
+            const avatarWrap = document.getElementById('heroAvatarWrap');
+            if (avatarWrap) {
+                avatarWrap.innerHTML = c.hero_img
+                    ? `<img src="${escapeHtml(c.hero_img)}" class="hero-cat-avatar" alt="Cat Avatar" onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">`
+                    : `<div class="hero-cat-avatar d-flex align-items-center justify-content-center text-primary fs-3"><i class="fas fa-folder"></i></div>`;
+            }
+            const titleEl = document.getElementById('heroTitle');
+            if (titleEl) titleEl.textContent = c.desktop_menu_title || c.name;
+            const lvlEl = document.getElementById('heroLevelBadge');
+            if (lvlEl) lvlEl.textContent = 'Level ' + c.level;
+            const statusEl = document.getElementById('heroStatusBadge');
+            if (statusEl) {
+                const isShow = c.desktop_menu_status === 'show';
+                statusEl.className = 'badge bg-' + (isShow ? 'success' : 'danger');
+                statusEl.textContent = isShow ? 'Navbar: Active' : 'Navbar: Hidden';
+            }
+            const metaEl = document.getElementById('heroMetaLine');
+            if (metaEl) {
+                let pathHtml = '';
+                if (Array.isArray(data.ancestors) && data.ancestors.length > 0) {
+                    pathHtml = ' &bull; Path: ' + data.ancestors.map(a => `<span>${escapeHtml(a.name)} &rsaquo; </span>`).join('') + `<strong>${escapeHtml(c.name)}</strong>`;
+                }
+                metaEl.innerHTML = `Catalog Original: <strong>${escapeHtml(c.name)}</strong>${pathHtml} &bull; Slug: <code>${escapeHtml(c.slug)}</code>`;
+            }
+            renderHeroStepper(data.prevCat, data.nextCat);
+
+            // Sync cascading dropdowns
+            if (mainSel) mainSel.value = data.mainId || '';
+            populateSelectOptions(subSel, '— Optional: Sub Category —', data.subCategories, data.subId);
+            populateSelectOptions(subSubSel, '— Optional: Sub-Sub Category —', data.subSubCategories, data.subSubId);
+            if (configureBtn) configureBtn.disabled = false;
+
+            // Update Form Inputs
+            const hidId = document.getElementById('hiddenCategoryId');
+            if (hidId) hidId.value = c.id;
+            const nameInput = form.querySelector('input[name="name"]');
+            if (nameInput) {
+                nameInput.value = c.desktop_menu_title || c.name;
+                nameInput.placeholder = 'e.g. ' + c.name;
+            }
+            const urlInput = form.querySelector('input[name="custom_url"]');
+            if (urlInput) {
+                urlInput.value = c.current_url || c.default_url;
+                urlInput.placeholder = c.default_url;
+            }
+            const ordInput = form.querySelector('input[name="desktop_menu_order"]');
+            if (ordInput) ordInput.value = c.desktop_menu_order || 0;
+            const stSelect = form.querySelector('select[name="desktop_menu_status"]');
+            if (stSelect) stSelect.value = c.desktop_menu_status === 'hide' ? 'hide' : 'show';
+
+            // Update Showcase Banner Slots
+            setBannerSlot(1, c.desktop_menu_image, c.desktop_menu_title_1, c.desktop_menu_url_1, c.desktop_menu_order_1 || 1);
+            setBannerSlot(2, c.desktop_menu_image_2, c.desktop_menu_title_2, c.desktop_menu_url_2, c.desktop_menu_order_2 || 2);
+
+            // Update Layout Design Radio
+            if (c.desktop_menu_design) {
+                const rad = form.querySelector(`input[name="desktop_menu_design"][value="${c.desktop_menu_design}"]`);
+                if (rad) rad.checked = true;
+            }
+
+            // Update Live Preview
+            const prevCols = document.getElementById('megaPreviewCols');
+            if (prevCols) {
+                const subs = (data.subCategories && data.subCategories.length)
+                    ? data.subCategories
+                    : ((data.subSubCategories && data.subSubCategories.length)
+                        ? data.subSubCategories
+                        : [{ name: 'Popular Products' }, { name: 'Trending Collections' }, { name: 'Custom Branding' }]);
+                prevCols.innerHTML = subs.slice(0, 3).map(ps => `
+                    <div>
+                        <div class="fw-bold text-dark small mb-2 border-bottom pb-1">${escapeHtml(ps.name)}</div>
+                        <div class="text-muted small mb-1">&bull; Standard Item A</div>
+                        <div class="text-muted small mb-1">&bull; Premium Item B <span class="badge bg-danger" style="font-size:8px;">New</span></div>
+                        <div class="text-muted small">&bull; Eco-friendly Item C</div>
+                    </div>`).join('');
+            }
+            const prevShow = document.getElementById('megaPreviewShowcase');
+            if (prevShow) {
+                prevShow.innerHTML = c.desktop_menu_image
+                    ? `<img src="${escapeHtml(c.desktop_menu_image)}" style="max-height:120px;max-width:100%;object-fit:contain;border-radius:6px;" alt="Banner 1">
+                       <div class="badge bg-danger w-100 py-1" style="font-size:11px;">${escapeHtml(c.desktop_menu_title_1 || c.desktop_menu_title || c.name)}</div>`
+                    : `<div class="text-muted small text-center p-3"><i class="fas fa-image fs-3 opacity-25 d-block mb-1"></i>No Showcase Banner</div>`;
+            }
+
+            // Highlight matching row in table & update browser URL
+            updateActiveTableRow(c.id);
+            if (pushHistory && window.history && window.history.pushState) {
+                const u = new URL(window.location.href);
+                u.searchParams.set('category_id', c.id);
+                window.history.pushState({ category_id: c.id }, '', u.toString());
+            }
+            if (scrollTop && hero) {
+                hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        })
+        .catch(err => {
+            alert('Error loading category: ' + (err.message || 'Server error'));
+        })
+        .finally(() => {
+            isLoadingCategory = false;
+            if (hero) hero.style.opacity = '1';
+            document.querySelectorAll('#heroStepperWrap button').forEach(b => b.disabled = false);
+        });
+}
+
+window.addEventListener('popstate', function (e) {
+    const urlId = new URLSearchParams(window.location.search).get('category_id');
+    const targetId = (e.state && e.state.category_id) ? e.state.category_id : (urlId ? Number(urlId) : 0);
+    if (targetId && document.getElementById('menuSettingsForm')) {
+        loadCategoryAjax(targetId, false);
+    }
+});
+
+function renderPaginationControls(page, totalPages, total, perPage) {
+    const ul = document.getElementById('insideMenuPagination');
+    const summary = document.getElementById('paginationSummary');
+    const label = document.getElementById('paginationPageLabel');
+    const totalBadge = document.getElementById('insideMenusTotalBadge');
+
+    if (totalBadge) totalBadge.textContent = total + ' Total';
+    if (label) label.textContent = `Page ${page} of ${totalPages}`;
+    if (summary) {
+        const start = total > 0 ? ((page - 1) * perPage + 1) : 0;
+        const end = Math.min(total, page * perPage);
+        summary.textContent = `Showing ${start}–${end} of ${total}`;
+    }
+    if (!ul) return;
+
+    if (totalPages <= 1) {
+        ul.innerHTML = '';
+        return;
+    }
+
+    const pages = [];
+    const addPage = (p) => { if (!pages.includes(p)) pages.push(p); };
+    addPage(1);
+    for (let i = Math.max(2, page - 2); i <= Math.min(totalPages - 1, page + 2); i++) addPage(i);
+    if (totalPages > 1) addPage(totalPages);
+    pages.sort((a, b) => a - b);
+
+    let html = `<li class="page-item ${page <= 1 ? 'disabled' : ''}">
+        <button type="button" class="page-link" onclick="loadMenuListPage(${page - 1})" ${page <= 1 ? 'disabled' : ''}>
+            <i class="fas fa-chevron-left"></i> Prev
+        </button>
+    </li>`;
+
+    let prev = 0;
+    pages.forEach(p => {
+        if (prev && p - prev > 1) {
+            html += `<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`;
+        }
+        html += `<li class="page-item ${p === page ? 'active' : ''}">
+            <button type="button" class="page-link" onclick="loadMenuListPage(${p})">${p}</button>
+        </li>`;
+        prev = p;
+    });
+
+    html += `<li class="page-item ${page >= totalPages ? 'disabled' : ''}">
+        <button type="button" class="page-link" onclick="loadMenuListPage(${page + 1})" ${page >= totalPages ? 'disabled' : ''}>
+            Next <i class="fas fa-chevron-right"></i>
+        </button>
+    </li>`;
+
+    ul.innerHTML = html;
+}
+
+function loadMenuListPage(page) {
+    if (!page || page < 1) return;
+    const tbody = document.getElementById('insideMenuTableBody');
+    if (tbody) tbody.style.opacity = '0.5';
+
+    fetch(`add-menu-page.php?ajax_list=1&page=${page}&per_page=${INITIAL_PER_PAGE}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+            if (!data || !data.success) throw new Error('Failed to load page');
+            currentListPage = data.page;
+
+            if (tbody) {
+                if (!data.items || data.items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No inside page category menus found.</td></tr>';
+                } else {
+                    tbody.innerHTML = data.items.map(item => {
+                        const isShow = (item.desktop_menu_status || 'show') === 'show';
+                        const isEditing = Number(item.id) === Number(activeSelectedId);
+                        const itemUrl = item.custom_url ? item.custom_url : ('/' + String(item.slug || '').replace(/^\/+/, ''));
+                        let imgs = [item.desktop_menu_image, item.desktop_menu_image_2, item.desktop_menu_image_3].filter(Boolean);
+                        if (!imgs.length && item.image) imgs = [item.image];
+                        const resolveTblImg = (src) => {
+                            if (!src) return '';
+                            if (/^(https?:)?\/\//i.test(src) || src.startsWith('data:') || src.startsWith('uploads/') || src.startsWith('../')) return src;
+                            if (src.startsWith('/')) return '../frontend/public' + src;
+                            return src;
+                        };
+                        const imgHtml = imgs.length
+                            ? imgs.map(src => `<img src="${escapeHtml(resolveTblImg(src))}" class="icon-thumb" alt="Banner" onerror="this.onerror=null;this.src='../frontend/public/default-img.jpg'">`).join('')
+                            : `<div class="icon-thumb d-flex align-items-center justify-content-center text-muted"><i class="fas fa-image"></i></div>`;
+                        const lvlClass = Number(item.level) === 3 ? 'warning' : 'secondary';
+                        const designLbl = (item.desktop_menu_design || 'design1');
+                        const designCap = designLbl.charAt(0).toUpperCase() + designLbl.slice(1);
+
+                        return `<tr data-row-id="${item.id}" class="${isEditing ? 'table-primary' : ''}">
+                            <td><div class="d-flex align-items-center gap-1">${imgHtml}</div></td>
+                            <td>
+                                <div class="fw-bold text-dark">${escapeHtml(item.desktop_menu_title || item.name)}</div>
+                                <span class="badge bg-${lvlClass} text-dark" style="font-size:10px">Level ${item.level}</span>
+                            </td>
+                            <td><small class="text-muted fw-semibold">${escapeHtml(item.parent_name || '—')}</small></td>
+                            <td><span class="badge bg-light text-primary border">${escapeHtml(designCap)}</span></td>
+                            <td><span class="badge bg-secondary">${Number(item.desktop_menu_order || 0)}</span></td>
+                            <td>
+                                <button type="button" class="btn btn-sm badge-status ${isShow ? 'badge-show' : 'badge-hide'} border-0"
+                                    onclick="toggleInsideMenuStatus(${item.id}, '${isShow ? 'hide' : 'show'}', this)">
+                                    <i class="fas ${isShow ? 'fa-check' : 'fa-times'} me-1"></i>
+                                    ${isShow ? 'Show' : 'Hide'}
+                                </button>
+                            </td>
+                            <td><small class="text-muted text-truncate d-inline-block" style="max-width:180px" title="${escapeHtml(itemUrl)}"><code>${escapeHtml(itemUrl)}</code></small></td>
+                            <td class="text-end">
+                                <a href="add-menu-page.php?category_id=${item.id}" class="btn btn-sm btn-outline-primary" onclick="return handleTableEditClick(event, ${item.id})">
+                                    <i class="fas fa-edit me-1"></i> Edit
+                                </a>
+                            </td>
+                        </tr>`;
+                    }).join('');
+                }
+            }
+
+            renderPaginationControls(data.page, data.total_pages, data.total, data.per_page);
+            const u = new URL(window.location.href);
+            u.searchParams.set('page', data.page);
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState({ category_id: activeSelectedId, page: data.page }, '', u.toString());
+            }
+        })
+        .catch(() => {
+            alert('Failed to load table page.');
+        })
+        .finally(() => {
+            if (tbody) tbody.style.opacity = '1';
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    renderPaginationControls(INITIAL_PAGE, INITIAL_TOTAL_PAGES, <?php echo (int)$totalInsideMenus; ?>, INITIAL_PER_PAGE);
+});
 </script>
 </body>
 </html>

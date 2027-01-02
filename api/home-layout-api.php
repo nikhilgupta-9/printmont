@@ -714,7 +714,7 @@ if ($method === 'GET') {
                             ? ($it['mobile_image'] ?: ($it['image'] ?: $it['desktop_image']))
                             : ($it['desktop_image'] ?: ($it['image'] ?: $it['mobile_image']));
                         $it['item_type'] = 'category';
-                        $it['url'] = '/category/' . $it['slug'];
+                        $it['url'] = '/' . ltrim($it['slug'], '/');
                         $it['offer_label'] = $it['tag'] ?: '';
                         $it['image'] = $pick ? (preg_match('/^https?:\/\//i', $pick) ? $pick : (BASE_URL . ltrim($pick, '/'))) : null;
                     }
@@ -734,7 +734,7 @@ if ($method === 'GET') {
                             ? ($it['mobile_image'] ?: ($it['image'] ?: $it['desktop_image']))
                             : ($it['desktop_image'] ?: ($it['image'] ?: $it['mobile_image']));
                         $it['item_type'] = 'category';
-                        $it['url'] = '/category/' . $it['slug'];
+                        $it['url'] = '/' . ltrim($it['slug'], '/');
                         $it['offer_label'] = $it['tag'] ?: '';
                         $it['image'] = $pick ? (preg_match('/^https?:\/\//i', $pick) ? $pick : (BASE_URL . ltrim($pick, '/'))) : null;
                     }
@@ -779,7 +779,7 @@ if ($method === 'GET') {
                     'category_id'        => $catId,
                     'name'               => $catRow['name'],
                     'slug'               => $catRow['slug'],
-                    'url'                => '/category/' . $catRow['slug'],
+                    'url'                => '/' . ltrim($catRow['slug'], '/'),
                     'level'              => $level,
                     'inner_content_type' => $innerType,
                     'design'             => $design,
@@ -853,7 +853,7 @@ if ($method === 'GET') {
                     ? ($ci['mobile_image'] ?: ($ci['image'] ?: $ci['desktop_image']))
                     : ($ci['desktop_image'] ?: ($ci['image'] ?: $ci['mobile_image']));
                 $ci['image_url'] = $pick ? (preg_match('/^https?:\/\//i', $pick) ? $pick : (BASE_URL . ltrim($pick, '/'))) : null;
-                $ci['url'] = '/category/' . $ci['slug'];
+                $ci['url'] = '/' . ltrim($ci['slug'], '/');
                 $ci['offer'] = $ci['tag'] ?: ($section['badge_text'] ?: 'Min. 30% off');
             }
             unset($ci);
@@ -888,7 +888,7 @@ if ($method === 'GET') {
                 if ($catMeta && !empty($catMeta['slug'])) {
                     $section['category_slug'] = $catMeta['slug'];
                     $section['category_name'] = $catMeta['name'];
-                    $section['view_all_url']  = '/category/' . $catMeta['slug'];
+                    $section['view_all_url']  = '/' . ltrim($catMeta['slug'], '/');
                 }
             }
         }

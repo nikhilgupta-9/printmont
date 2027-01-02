@@ -44,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $formData = [
-        'is_enabled'       => isset($_POST['is_enabled']) ? '1' : '0',
         'loader_type'      => $_POST['loader_type'] ?? 'brand_logo_pulse',
         'loading_text'     => trim($_POST['loading_text'] ?? ''),
         'show_text'        => isset($_POST['show_text']) ? '1' : '0',
@@ -55,6 +54,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'blur_backdrop'    => isset($_POST['blur_backdrop']) ? '1' : '0',
         'preset'           => $_POST['preset'] ?? 'custom'
     ];
+    // Preserve the master toggle state because loaderConfigForm doesn't include an is_enabled switch.
+    if (array_key_exists('is_enabled', $_POST)) {
+        $formData['is_enabled'] = !empty($_POST['is_enabled']) ? '1' : '0';
+    }
 
     $file = $_FILES['loader_file'] ?? null;
     $res = $loaderController->updateSettings($formData, $file);
@@ -298,6 +301,76 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
             100% { left: 100%; }
         }
 
+        /* Skeleton Shimmer Loader Preview */
+        .pm-skel-wrap {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .pm-skel-block {
+            background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+            background-size: 200% 100%;
+            border-radius: 8px;
+            animation: pm-skel-shimmer 1.4s ease-in-out infinite;
+        }
+        @keyframes pm-skel-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .pm-skel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .pm-skel-cats {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+        .pm-skel-cat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .pm-skel-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .pm-skel-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.7);
+        }
+        .pm-skel-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .pm-skel-mobile-frame {
+            max-width: 280px;
+            margin: 0 auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        }
+        @keyframes pm-fade-pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
         .btn-pm-primary {
             background: var(--pm-primary);
             color: #fff;
@@ -416,7 +489,7 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
                                 <div class="custom-card">
                                     <div class="card-header d-flex justify-content-between align-items-center">
                                         <h5 class="fw-bold mb-0"><i class="fa-solid fa-wand-magic-sparkles text-primary me-2"></i>Choose Animation Style</h5>
-                                        <span class="badge bg-primary-subtle text-primary">6 Preset Styles</span>
+                                        <span class="badge bg-primary-subtle text-primary">7 Preset Styles</span>
                                     </div>
                                     <div class="card-body p-4">
                                         <div class="row g-3">
@@ -477,6 +550,16 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
                                                     <i class="fa-solid fa-file-image fa-2x text-purple mb-2" style="color: #9333ea;"></i>
                                                     <strong class="small text-dark d-block">Custom Upload</strong>
                                                     <small class="text-muted" style="font-size: 11px;">GIF / SVG File</small>
+                                                </div>
+                                            </div>
+
+                                            <!-- Preset 7: Skeleton Loader -->
+                                            <div class="col-sm-4 col-6">
+                                                <div class="animation-preset-card <?php echo ($settings['loader_type'] === 'skeleton_loader') ? 'active' : ''; ?>" 
+                                                     onclick="selectLoaderPreset('skeleton_loader')">
+                                                    <i class="fa-solid fa-table-columns fa-2x text-secondary mb-2"></i>
+                                                    <strong class="small text-dark d-block">Skeleton Loader</strong>
+                                                    <small class="text-muted" style="font-size: 11px;">Shimmer Page Layout</small>
                                                 </div>
                                             </div>
                                         </div>
@@ -603,7 +686,19 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
                                         </button>
                                     </div>
                                     <div class="card-body p-3">
-                                        <div class="sim-stage-window">
+                                        <div id="skeletonPreviewToolbar" class="pm-skel-toolbar" style="display:none;">
+                                            <div class="btn-group btn-group-sm" role="group" aria-label="Skeleton page preview">
+                                                <button type="button" class="btn btn-outline-primary active" data-skel-page="home" onclick="setSkeletonPreviewPage('home', this)">Home</button>
+                                                <button type="button" class="btn btn-outline-primary" data-skel-page="product" onclick="setSkeletonPreviewPage('product', this)">Product</button>
+                                                <button type="button" class="btn btn-outline-primary" data-skel-page="listing" onclick="setSkeletonPreviewPage('listing', this)">Listing</button>
+                                                <button type="button" class="btn btn-outline-primary" data-skel-page="cart" onclick="setSkeletonPreviewPage('cart', this)">Cart</button>
+                                            </div>
+                                            <div class="btn-group btn-group-sm" role="group" aria-label="Preview viewport">
+                                                <button type="button" class="btn btn-outline-secondary active" data-skel-dev="desktop" onclick="setSkeletonPreviewDevice('desktop', this)"><i class="fa-solid fa-desktop"></i></button>
+                                                <button type="button" class="btn btn-outline-secondary" data-skel-dev="mobile" onclick="setSkeletonPreviewDevice('mobile', this)"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="sim-stage-window" id="simStageWindow">
                                             <div class="sim-top-bar">
                                                 <div class="sim-dots">
                                                     <span class="sim-dot dot-red"></span>
@@ -642,6 +737,148 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
     <script>
         const activeLogoUrl = <?php echo json_encode(!empty($logoUrl) ? $logoUrl : 'img/photos/logo.png'); ?>;
         let currentCustomImgUrl = <?php echo json_encode($settings['custom_loader_image'] ?? ''); ?>;
+        let skeletonPreviewPage = 'home';
+        let skeletonPreviewDevice = 'desktop';
+
+        function setSkeletonPreviewPage(page, btn) {
+            skeletonPreviewPage = page;
+            document.querySelectorAll('[data-skel-page]').forEach(el => el.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            updateLiveSimulation();
+        }
+
+        function setSkeletonPreviewDevice(device, btn) {
+            skeletonPreviewDevice = device;
+            document.querySelectorAll('[data-skel-dev]').forEach(el => el.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            updateLiveSimulation();
+        }
+
+        function renderSkeletonPreview(page, isMobile, accent, secondary) {
+            const topBar = `<div class="pm-skel-block" style="height:3px; width:100%; background:linear-gradient(90deg, ${accent}, ${secondary}, ${accent}); background-size:200% 100%; border-radius:99px;"></div>`;
+            const header = `
+                <div class="pm-skel-header">
+                    ${page !== 'home' && isMobile ? '<div class="pm-skel-block" style="width:18px; height:18px; border-radius:4px; flex-shrink:0;"></div>' : ''}
+                    <div class="pm-skel-block" style="width:${isMobile ? '76px' : '92px'}; height:24px; border-radius:6px; flex-shrink:0;"></div>
+                    ${!isMobile ? '<div class="pm-skel-block" style="flex:1; height:24px; border-radius:8px;"></div>' : '<div style="flex:1;"></div>'}
+                    <div class="pm-skel-block" style="width:22px; height:22px; border-radius:50%; flex-shrink:0;"></div>
+                    <div class="pm-skel-block" style="width:22px; height:22px; border-radius:50%; flex-shrink:0;"></div>
+                </div>
+            `;
+
+            let body = '';
+            if (page === 'product') {
+                body = isMobile ? `
+                    <div class="pm-skel-block" style="width:100%; height:150px; border-radius:12px;"></div>
+                    <div style="display:flex; justify-content:center; gap:4px;">
+                        <div class="pm-skel-block" style="width:14px; height:5px; border-radius:99px;"></div>
+                        <div class="pm-skel-block" style="width:5px; height:5px; border-radius:50%;"></div>
+                        <div class="pm-skel-block" style="width:5px; height:5px; border-radius:50%;"></div>
+                    </div>
+                    <div class="pm-skel-block" style="width:90%; height:12px;"></div>
+                    <div class="pm-skel-block" style="width:55%; height:14px;"></div>
+                    <div style="display:flex; gap:6px;">
+                        ${Array(4).fill('<div class="pm-skel-block" style="width:28px; height:28px; border-radius:6px;"></div>').join('')}
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+                        <div class="pm-skel-block" style="height:30px; border-radius:8px;"></div>
+                        <div class="pm-skel-block" style="height:30px; border-radius:8px;"></div>
+                    </div>
+                ` : `
+                    <div style="display:grid; grid-template-columns:1.05fr 1fr; gap:14px;">
+                        <div style="display:grid; grid-template-columns:36px 1fr; gap:8px;">
+                            <div style="display:flex; flex-direction:column; gap:6px;">
+                                ${Array(4).fill('<div class="pm-skel-block" style="width:36px; height:36px; border-radius:6px;"></div>').join('')}
+                            </div>
+                            <div class="pm-skel-block" style="width:100%; height:200px; border-radius:12px;"></div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <div class="pm-skel-block" style="width:36%; height:8px;"></div>
+                            <div class="pm-skel-block" style="width:92%; height:14px;"></div>
+                            <div class="pm-skel-block" style="width:65%; height:14px;"></div>
+                            <div class="pm-skel-block" style="width:45%; height:22px;"></div>
+                            <div style="display:flex; gap:8px;">
+                                ${Array(4).fill('<div class="pm-skel-block" style="width:30px; height:30px; border-radius:8px;"></div>').join('')}
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+                                <div class="pm-skel-block" style="height:34px; border-radius:8px;"></div>
+                                <div class="pm-skel-block" style="height:34px; border-radius:8px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (page === 'listing') {
+                body = isMobile ? `
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <div class="pm-skel-block" style="height:26px; border-radius:8px;"></div>
+                        <div class="pm-skel-block" style="height:26px; border-radius:8px;"></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        ${Array(4).fill('<div class="pm-skel-card"><div class="pm-skel-block" style="height:64px;"></div><div class="pm-skel-block" style="width:82%; height:7px;"></div><div class="pm-skel-block" style="width:50%; height:7px;"></div></div>').join('')}
+                    </div>
+                ` : `
+                    <div style="display:grid; grid-template-columns:110px 1fr; gap:12px;">
+                        <div class="pm-skel-card" style="gap:9px;">
+                            <div class="pm-skel-block" style="width:60%; height:9px;"></div>
+                            ${Array(5).fill('<div class="pm-skel-block" style="width:85%; height:7px;"></div>').join('')}
+                            <div class="pm-skel-block" style="width:100%; height:24px; margin-top:6px;"></div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <div class="pm-skel-block" style="width:100%; height:26px; border-radius:8px;"></div>
+                            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+                                ${Array(6).fill('<div class="pm-skel-card"><div class="pm-skel-block" style="height:64px;"></div><div class="pm-skel-block" style="width:82%; height:7px;"></div><div class="pm-skel-block" style="width:52%; height:7px;"></div></div>').join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (page === 'cart') {
+                body = isMobile ? `
+                    <div class="pm-skel-block" style="height:30px; border-radius:8px;"></div>
+                    ${Array(2).fill('<div style="display:flex; gap:8px; border:1px solid #e2e8f0; border-radius:10px; padding:8px;"><div class="pm-skel-block" style="width:54px; height:54px; flex-shrink:0;"></div><div style="flex:1; display:flex; flex-direction:column; gap:6px;"><div class="pm-skel-block" style="width:85%; height:9px;"></div><div class="pm-skel-block" style="width:50%; height:8px;"></div></div></div>').join('')}
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+                        <div class="pm-skel-block" style="height:28px; border-radius:8px;"></div>
+                        <div class="pm-skel-block" style="height:28px; border-radius:8px;"></div>
+                    </div>
+                ` : `
+                    <div class="pm-skel-block" style="height:34px; border-radius:8px;"></div>
+                    <div style="display:grid; grid-template-columns:1.5fr 0.9fr; gap:12px;">
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            ${Array(3).fill('<div style="display:flex; gap:10px; border:1px solid #e2e8f0; border-radius:10px; padding:8px;"><div class="pm-skel-block" style="width:54px; height:54px; flex-shrink:0;"></div><div style="flex:1; display:flex; flex-direction:column; gap:7px;"><div class="pm-skel-block" style="width:82%; height:10px;"></div><div class="pm-skel-block" style="width:48%; height:8px;"></div></div></div>').join('')}
+                        </div>
+                        <div class="pm-skel-card" style="gap:9px;">
+                            <div class="pm-skel-block" style="width:58%; height:10px;"></div>
+                            <div class="pm-skel-block" style="width:100%; height:8px;"></div>
+                            <div class="pm-skel-block" style="width:100%; height:8px;"></div>
+                            <div class="pm-skel-block" style="width:100%; height:30px; margin-top:8px;"></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                body = `
+                    ${isMobile ? '<div class="pm-skel-block" style="height:26px; border-radius:8px;"></div>' : ''}
+                    <div class="pm-skel-cats" style="grid-template-columns:repeat(${isMobile ? 4 : 6}, 1fr);">
+                        ${Array(isMobile ? 4 : 6).fill(`
+                            <div class="pm-skel-cat">
+                                <div class="pm-skel-block" style="width:${isMobile ? 34 : 36}px; height:${isMobile ? 34 : 36}px; border-radius:10px;"></div>
+                                <div class="pm-skel-block" style="width:34px; height:6px; border-radius:4px;"></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="pm-skel-block" style="width:100%; height:${isMobile ? 84 : 112}px; border-radius:12px;"></div>
+                    <div class="pm-skel-grid" style="grid-template-columns:repeat(${isMobile ? 2 : 4}, 1fr);">
+                        ${Array(isMobile ? 2 : 4).fill(`
+                            <div class="pm-skel-card">
+                                <div class="pm-skel-block" style="width:100%; height:64px; border-radius:8px;"></div>
+                                <div class="pm-skel-block" style="width:85%; height:8px; border-radius:4px;"></div>
+                                <div class="pm-skel-block" style="width:55%; height:8px; border-radius:4px;"></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            return `<div class="pm-skel-wrap">${topBar}${header}${body}</div>`;
+        }
 
         function selectLoaderPreset(preset) {
             document.getElementById('inputLoaderType').value = preset;
@@ -696,6 +933,19 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
             canvas.style.backdropFilter = blur ? 'blur(6px)' : 'none';
 
             const animBox = document.getElementById('simAnimationBox');
+            const isSkeleton = loaderType === 'skeleton_loader';
+            const toolbar = document.getElementById('skeletonPreviewToolbar');
+            const stageWin = document.getElementById('simStageWindow');
+            if (toolbar) toolbar.style.display = isSkeleton ? 'flex' : 'none';
+            if (stageWin) {
+                stageWin.classList.toggle('pm-skel-mobile-frame', isSkeleton && skeletonPreviewDevice === 'mobile');
+            }
+            canvas.style.alignItems = isSkeleton ? 'stretch' : 'center';
+            canvas.style.justifyContent = isSkeleton ? 'flex-start' : 'center';
+            canvas.style.padding = isSkeleton ? '16px' : '30px 20px';
+            animBox.style.width = isSkeleton ? '100%' : 'auto';
+            animBox.className = isSkeleton ? 'mb-2' : 'mb-3';
+
             let html = '';
 
             switch(loaderType) {
@@ -760,11 +1010,17 @@ $isLoaderActive = ($settings['is_enabled'] === '1' || $settings['is_enabled'] ==
                         `;
                     }
                     break;
+
+                case 'skeleton_loader':
+                    html = renderSkeletonPreview(skeletonPreviewPage, skeletonPreviewDevice === 'mobile', accent, secondary);
+                    break;
             }
 
             animBox.innerHTML = html;
 
             const textEl = document.getElementById('simLoadingText');
+            textEl.style.textAlign = isSkeleton ? 'center' : '';
+            textEl.style.marginTop = isSkeleton ? '8px' : '';
             if (showText && text) {
                 textEl.innerText = text;
                 textEl.style.display = 'block';
