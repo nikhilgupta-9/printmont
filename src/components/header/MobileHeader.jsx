@@ -623,7 +623,12 @@ const MobileHeader = () => {
                       >
                         <span className="mob-sidebar-cat-left">
                           {renderCatThumb(item, 'l1')}
-                          <span className="mob-sidebar-cat-title">{item.name}</span>
+                          <span className="d-flex flex-column text-start" style={{ minWidth: 0 }}>
+                            <span className="mob-sidebar-cat-title">{item.mobile?.sidebar_title || item.mobile_sidebar_title || item.mobile?.title || item.name}</span>
+                            {item.mobile_menu_desc && item.mobile_menu_desc_status !== 'hide' && (
+                              <span className="text-muted text-truncate" style={{ fontSize: '11px', lineHeight: 1.2 }}>{item.mobile_menu_desc}</span>
+                            )}
+                          </span>
                         </span>
                         <span className="mob-sidebar-cat-toggle-icon" aria-hidden="true">
                           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -691,7 +696,7 @@ const MobileHeader = () => {
                                             {subChildren.map((subSub, ssIdx) => (
                                               <li key={subSub.id || ssIdx}>
                                                 <Link
-                                                  to={`/category/${subSub.slug || subSub.id}`}
+                                                  to={`/${subSub.slug || subSub.id}`}
                                                   className="mob-sidebar-subsub-link"
                                                   onClick={closeOffcanvas}
                                                 >
@@ -702,7 +707,7 @@ const MobileHeader = () => {
                                             ))}
                                             <li>
                                               <Link
-                                                to={`/category/${sub.slug || sub.id}`}
+                                                to={`/${sub.slug || sub.id}`}
                                                 className="mob-sidebar-subsub-link mob-sidebar-view-all-link"
                                                 onClick={closeOffcanvas}
                                               >
@@ -718,7 +723,7 @@ const MobileHeader = () => {
                                     </>
                                   ) : (
                                     <Link
-                                      to={`/category/${sub.slug || sub.id}`}
+                                      to={`/${sub.slug || sub.id}`}
                                       className="mob-sidebar-sub-link"
                                       onClick={closeOffcanvas}
                                     >
@@ -733,7 +738,7 @@ const MobileHeader = () => {
                             })}
                             <li className="mob-sidebar-sub-item">
                               <Link
-                                to={`/category/${item.slug || item.id}`}
+                                to={`/${item.slug || item.id}`}
                                 className="mob-sidebar-sub-link mob-sidebar-view-all-link"
                                 onClick={closeOffcanvas}
                               >
@@ -749,7 +754,7 @@ const MobileHeader = () => {
                     </>
                   ) : (
                     <Link
-                      to={`/category/${item.slug || item.id}`}
+                      to={`/${item.slug || item.id}`}
                       className="mob-sidebar-cat-row"
                       onClick={closeOffcanvas}
                     >

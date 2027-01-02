@@ -515,12 +515,12 @@ const AllReviewsPage = () => {
         </>
       ) : (
         <>
-          <Link to={categorySlug ? `/category/${categorySlug}` : "/allproducts"} className="arp-side__img">
+          <Link to={categorySlug ? `/${categorySlug}` : "/allproducts"} className="arp-side__img">
             {categoryData?.image && <img src={resolveImageUrl(categoryData.image)} alt={pageCategoryName} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />}
           </Link>
           <div className="arp-side__title">{pageCategoryName}</div>
           <div className="arp-muted">Reviews from customers across all {pageCategoryName} products</div>
-          <Link to={categorySlug ? `/category/${categorySlug}` : "/allproducts"} className="arp-side__cta">
+          <Link to={categorySlug ? `/${categorySlug}` : "/allproducts"} className="arp-side__cta">
             <FaShoppingBag size={12} /> Shop {pageCategoryName}
           </Link>
         </>
@@ -537,7 +537,7 @@ const AllReviewsPage = () => {
           <FaChevronRight className="pm-breadcrumb__sep" size={8} />
           {categorySlug && (
             <>
-              <Link to={`/category/${categorySlug}`} className="pm-breadcrumb__link">{pageCategoryName}</Link>
+              <Link to={`/${categorySlug}`} className="pm-breadcrumb__link">{pageCategoryName}</Link>
               <FaChevronRight className="pm-breadcrumb__sep" size={8} />
             </>
           )}

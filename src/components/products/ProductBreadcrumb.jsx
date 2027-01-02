@@ -17,7 +17,7 @@ const ProductBreadcrumb = ({ productData, isMobile = false }) => {
   trail.forEach((c) => {
     crumbs.push({
       label: c.name,
-      to: c.slug ? `/category/${c.slug}` : `/allproducts?category=${encodeURIComponent(c.name)}`,
+      to: c.slug ? `/${c.slug}` : `/allproducts?category=${encodeURIComponent(c.name)}`,
     });
   });
 

@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { API_ENDPOINTS, ROOT_URL, BASE_URL, ASSET_URL, getChildCategoriesUrl, resolveImageUrl } from "../../../config/apiEndpoints";
 import AllProducts from "../../products/AllProducts";
+import PageSkeleton from "../../common/PageSkeleton";
 
 // ── Migrated homepage components ──────────
 import {
@@ -46,7 +47,7 @@ import "./CategoryPage.css";
 const MobileCategoryGrid = ({ title, items = [], maxItems = 9 }) => {
   const visible = items.slice(0, maxItems);
   return (
-    <div className="mob-cat-grid-section bg-white pt-3 pb-2 px-2">
+    <div className="mob-cat-grid-section bg-white">
       {title && (
         <h2 className="mob-cat-grid-title">{title}</h2>
       )}
@@ -84,13 +85,12 @@ const MobileCategoryGrid = ({ title, items = [], maxItems = 9 }) => {
 const MobileCategoryGrid2Col = ({ title, viewAllUrl = "#", items = [], maxItems = 6 }) => {
   const visible = items.slice(0, maxItems);
   return (
-    <div className="mob-cat-grid-section bg-white pt-3 pb-2 px-2">
-      <div className="d-flex justify-content-between align-items-center mb-2 px-1">
+    <div className="mob-cat-grid-section bg-white">
+      <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
         {title && <h2 className="mob-cat-grid-title m-0 p-0">{title}</h2>}
         <Link
           to={viewAllUrl}
-          className="d-flex align-items-center justify-content-center rounded bg-theme px-2 py-1 text-white text-decoration-none"
-          style={{ fontSize: "0.75rem", height: "24px", whiteSpace: "nowrap" }}
+          className="mob-view-all-btn text-decoration-none"
         >
           View all
         </Link>
@@ -130,7 +130,8 @@ const MobileOfferZone = ({
   badge = "🔥 Offer Zone Activated",
   title = "Top Discounts on Top Styles",
   products: staticProducts = [],
-  apiUrl
+  apiUrl,
+  limit = 8
 }) => {
   const [items, setItems] = React.useState(staticProducts);
 
@@ -173,7 +174,8 @@ const MobileOfferZone = ({
     };
   }, [apiUrl]);
 
-  const displayList = items && items.length > 0 ? items : staticProducts;
+  const rawDisplayList = items && items.length > 0 ? items : staticProducts;
+  const displayList = Number(limit) > 0 ? rawDisplayList.slice(0, Number(limit)) : rawDisplayList;
 
   return (
     <div className="mob-offer-zone">
@@ -214,7 +216,7 @@ const MobileQuickLinks = ({ links }) => (
   </div>
 );
 
-const CategoryInfoTextField = ({ initialText }) => {
+const CategoryInfoTextField = ({ initialText, title = "Category Information Text" }) => {
   const [text, setText] = React.useState(
     initialText ||
     "Discover our premium selection of custom printed apparel, corporate merchandise, and high-quality clothing. We use state-of-the-art sublimation and embroidery techniques to deliver vibrant, durable prints tailored for your business or personal needs."
@@ -222,21 +224,21 @@ const CategoryInfoTextField = ({ initialText }) => {
   const [isEditing, setIsEditing] = React.useState(false);
 
   return (
-    <div className="mob-section-gap px-3 pb-4">
-      <div className="bg-light p-3 border rounded shadow-sm">
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <h4 className="fw-bold m-0" style={{ color: "#0b53a1", fontSize: "16px" }}>
-            Category Information Text
+    <div className="mob-section-gap">
+      <div className="cp-info-card">
+        <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
+          <h4 className="cp-info-title m-0">
+            {title}
           </h4>
           <button
+            type="button"
             onClick={() => setIsEditing(!isEditing)}
-            className="btn btn-sm btn-outline-primary py-0 px-2"
-            style={{ fontSize: "12px" }}
+            className="cp-info-btn"
           >
             {isEditing ? "Save" : "Edit Info"}
           </button>
         </div>
-        
+
         {isEditing ? (
           <textarea
             className="form-control form-control-sm"
@@ -246,7 +248,7 @@ const CategoryInfoTextField = ({ initialText }) => {
             style={{ fontSize: "13px" }}
           />
         ) : (
-          <p className="text-muted mb-0" style={{ fontSize: "13px", lineHeight: "1.6", whiteSpace: "pre-line" }}>
+          <p className="cp-info-text mb-0">
             {text}
           </p>
         )}
@@ -255,11 +257,11 @@ const CategoryInfoTextField = ({ initialText }) => {
   );
 };
 
-const CategoryPage = () => {
-  // Route is /category/:id, but every <Categories>/<CategoryGridSection> link
-  // in this app builds URLs from a category's slug, not its numeric id — so
-  // this param is actually a slug (e.g. "photo-gifts-2" or "same-day-products").
-  const { id: categorySlug } = useParams();
+const CategoryPage = ({ slugOverride } = {}) => {
+  // Supports both root-level `/:slug` (via RootSlugResolver slugOverride)
+  // and legacy `/category/:id` routes.
+  const { id: paramCategorySlug } = useParams();
+  const categorySlug = slugOverride || paramCategorySlug;
 
   // A category with no subcategories is a leaf (e.g. "Bamboo Bottles") — those
   // render the shared AllProducts listing scoped to the category.
@@ -267,6 +269,44 @@ const CategoryPage = () => {
   const [subcategoriesList, setSubcategoriesList] = React.useState([]);
   const [isLeafCategory, setIsLeafCategory] = React.useState(false);
   const [isResolvingCategory, setIsResolvingCategory] = React.useState(!!categorySlug);
+  const [desktopLayout, setDesktopLayout] = React.useState([]);
+  const [mobileLayout, setMobileLayout] = React.useState([]);
+
+  // Enable scroll-hide/show effect for MobileBottomNav on category pages (including clean /:slug URLs)
+  React.useEffect(() => {
+    document.body.classList.add("pm-scroll-hide-bottom-nav");
+    return () => {
+      document.body.classList.remove("pm-scroll-hide-bottom-nav");
+    };
+  }, []);
+
+  // Fetch DB-managed category page layouts (desktop & mobile) from category-layout-api.php
+  React.useEffect(() => {
+    let cancelled = false;
+    const loadLayouts = () => {
+      const ts = `_t=${Date.now()}`;
+      Promise.all([
+        fetch(`${API_ENDPOINTS.CATEGORY_LAYOUT('desktop')}&${ts}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetch(`${API_ENDPOINTS.CATEGORY_LAYOUT('mobile')}&${ts}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+      ]).then(([deskJson, mobJson]) => {
+        if (cancelled) return;
+        if (deskJson?.success && Array.isArray(deskJson.data)) setDesktopLayout(deskJson.data);
+        if (mobJson?.success && Array.isArray(mobJson.data)) setMobileLayout(mobJson.data);
+      });
+    };
+    loadLayouts();
+
+    const handleSync = () => {
+      if (document.visibilityState === 'visible') loadLayouts();
+    };
+    window.addEventListener('focus', handleSync);
+    document.addEventListener('visibilitychange', handleSync);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', handleSync);
+      document.removeEventListener('visibilitychange', handleSync);
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!categorySlug) {
@@ -315,7 +355,7 @@ const CategoryPage = () => {
                     if (d?.success && Array.isArray(d.data)) {
                       items = d.data.map((c) => ({
                         name: c.name,
-                        url: `/category/${c.slug}`,
+                        url: `/${c.slug}`,
                         img: resolveImageUrl(c.images?.image || c.images?.desktop || c.image || "")
                       }));
                     }
@@ -325,7 +365,7 @@ const CategoryPage = () => {
                   id: sub.id,
                   name: sub.name,
                   slug: sub.slug,
-                  url: `/category/${sub.slug}`,
+                  url: `/${sub.slug}`,
                   img: resolveImageUrl(sub.images?.image || sub.images?.desktop || sub.image || ""),
                   items: items
                 };
@@ -352,13 +392,7 @@ const CategoryPage = () => {
   }, [categorySlug]);
 
   if (isResolvingCategory) {
-    return (
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: "50vh" }}>
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="listing" includeChrome={false} />;
   }
 
   if (isLeafCategory && categoryInfo) {
@@ -376,354 +410,328 @@ const CategoryPage = () => {
   const sub3Items = (sub3?.items && sub3.items.length > 0) ? sub3.items : categoriesData.slice(2, 11);
   const sub4Items = (sub4?.items && sub4.items.length > 0) ? sub4.items : categoriesData.slice(0, 6);
 
+  const subSlots = [
+    { sub: sub1, items: sub1Items, fallbackTitle: categoryInfo ? `${categoryInfo.name} Collection` : "Men's Clothing", maxItems: 9 },
+    { sub: sub2, items: sub2Items, fallbackTitle: "Women's Clothing", maxItems: 9 },
+    { sub: sub3, items: sub3Items, fallbackTitle: "Footwears", maxItems: 9 },
+    { sub: sub4, items: sub4Items, fallbackTitle: "Kids", maxItems: 6 },
+  ];
+
+  const offerProductMap = {
+    men: menOfferProducts,
+    women: womenOfferProducts,
+    footwear: footwearOfferProducts,
+    kids: kidsOfferProducts,
+  };
+
+  const resolveCompareImg = (src, fallback) => {
+    const val = (src || '').trim();
+    if (!val) return fallback;
+    if (/^https?:\/\//i.test(val) || val.startsWith('/before.') || val.startsWith('/after.')) return val;
+    return resolveImageUrl(val);
+  };
+
+  // Database-managed desktop section renderer (driven by category-layout-manager.php)
+  const renderDesktopSection = (sec, idx) => {
+    const key = sec.section_key || `desk-${idx}`;
+    const cfg = sec.config || {};
+    switch (sec.section_type) {
+      case 'small_banner_carousel':
+        return (
+          <div key={key} style={{ margin: 0, padding: 0 }}>
+            <SmallBannerCarousel page={cfg.page || 'category'} isMobile={false} height={Number(cfg.height) || 140} />
+          </div>
+        );
+      case 'banner_small_pair':
+        return (
+          <div key={key} className="cp-card-section">
+            <BannerSmall
+              apiUrl={`${BASE_URL}/${sec.api_action || 'banner_api.php'}`}
+              sliceStart={Number.isFinite(cfg.sliceStart) ? cfg.sliceStart : 0}
+              sliceEnd={Number.isFinite(cfg.sliceEnd) ? cfg.sliceEnd : 2}
+            />
+          </div>
+        );
+      case 'before_after_slider':
+        return (
+          <div key={key} className="cp-card-section cp-compare-wrap">
+            <BeforeAfterSlider
+              beforeSrc={resolveCompareImg(cfg.beforeSrc, '/before.png')}
+              afterSrc={resolveCompareImg(cfg.afterSrc, '/after.png')}
+              beforeLabel={cfg.beforeLabel || 'Without Printing'}
+              afterLabel={cfg.afterLabel || 'With Printing'}
+              height={cfg.height || '420px'}
+            />
+          </div>
+        );
+      case 'category_grid':
+        return (
+          <div key={key} className="cp-card-section">
+            <CategoryGridSection categorySlug={categorySlug} />
+          </div>
+        );
+      case 'product_carousel':
+        return (
+          <div key={key} className="cp-card-section">
+            <ProductCarousel
+              apiUrl={`${BASE_URL}/products/products.php?action=${encodeURIComponent(sec.api_action || 'top_selection')}`}
+              title={sec.label || 'Featured Products'}
+              badgeText={sec.badge_text || ''}
+            />
+          </div>
+        );
+      case 'hero_carousel':
+        return (
+          <div key={key} className="cp-card-section">
+            <ResponsiveHeroCarousel
+              apiUrl={`${BASE_URL}/${sec.api_action || 'banner_api.php'}`}
+              basePath={`${BASE_URL}uploads/banners/`}
+              carouselId={cfg.carouselId || key}
+            />
+          </div>
+        );
+      case 'responsive_banner_set':
+        return (
+          <div key={key} className="cp-card-section">
+            <ResponsiveBannerSet apiUrl={`${BASE_URL}/banner_api.php?section=${encodeURIComponent(sec.api_action || sec.section_key || 'banner_api7')}`} />
+          </div>
+        );
+      case 'personalized_gifts':
+        return (
+          <div key={key} className="cp-card-section">
+            <PersonalizedGifts />
+          </div>
+        );
+      case 'multi_column_banner':
+        return (
+          <div key={key} className="cp-card-section">
+            <MultiColumnBannerCarousel
+              apiUrl={`${BASE_URL}/banner_api.php`}
+              columns={Number(sec.columns_per_row) || 4}
+              sectionKey={sec.api_action || sec.section_key || 'home_mid_section_2'}
+            />
+          </div>
+        );
+      case 'stats_banner':
+        return (
+          <div key={key} className="cp-card-section">
+            <StatsBanner />
+          </div>
+        );
+      case 'customer_reviews':
+        return (
+          <div key={key} className="cp-card-section">
+            <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
+          </div>
+        );
+      case 'managed_carousels':
+        return (
+          <ManagedCarousels key={key} device="desktop" page={cfg.page || 'category'} className="cp-card-section" />
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Database-managed mobile section renderer (driven by category-layout-manager.php)
+  const renderMobileSection = (sec, idx) => {
+    const key = sec.section_key || `mob-${idx}`;
+    const cfg = sec.config || {};
+    const slotIdx = Math.max(0, Math.min(3, (Number(cfg.slot) || 1) - 1));
+    const slotData = subSlots[slotIdx];
+    const offerProducts = offerProductMap[cfg.offerGroup] || menOfferProducts;
+
+    switch (sec.section_type) {
+      case 'small_banner_carousel':
+        return (
+          <div key={key} style={{ margin: 0, padding: 0 }}>
+            <SmallBannerCarousel page={cfg.page || 'category'} isMobile={true} height={cfg.height ? Number(cfg.height) : undefined} />
+          </div>
+        );
+      case 'before_after_slider':
+        return (
+          <div key={key} className="cp-mobile-compare-wrap" style={{ margin: 0, padding: 0 }}>
+            <BeforeAfterSlider
+              beforeSrc={resolveCompareImg(cfg.beforeSrc, '/before.png')}
+              afterSrc={resolveCompareImg(cfg.afterSrc, '/after.png')}
+              beforeLabel={cfg.beforeLabel || 'Without Printing'}
+              afterLabel={cfg.afterLabel || 'With Printing'}
+              height={cfg.height || '220px'}
+            />
+          </div>
+        );
+      case 'mobile_banner_single':
+        return (
+          <div key={key} className={idx === 0 ? '' : 'mob-section-gap'}>
+            <MobileBannerCarousel
+              apiUrl={`${BASE_URL}/banner_api.php?section=${encodeURIComponent(sec.api_action || sec.section_key)}`}
+              type="single"
+              height={cfg.height || undefined}
+            />
+          </div>
+        );
+      case 'mobile_banner_double':
+        return (
+          <div key={key} className="mob-section-gap">
+            <MobileBannerCarousel
+              apiUrl={`${BASE_URL}/banner_api.php?section=${encodeURIComponent(sec.api_action || sec.section_key)}`}
+              type="double"
+              height={cfg.height || undefined}
+            />
+          </div>
+        );
+      case 'product_carousel':
+        return (
+          <div key={key} className="mob-section-gap">
+            <ProductCarousel
+              apiUrl={`${BASE_URL}/products/products.php?action=${encodeURIComponent(sec.api_action || 'bestseller')}`}
+              title={sec.label || 'Best Seller'}
+              badgeText={sec.badge_text || ''}
+              limit={Number(sec.product_limit) || undefined}
+              cardsToShowMobile={cfg.cardsToShowMobile ? Number(cfg.cardsToShowMobile) : undefined}
+            />
+          </div>
+        );
+      case 'mobile_category_grid':
+        return (
+          <div key={key} className="mob-section-gap">
+            <MobileCategoryGrid
+              title={slotData.sub?.name || slotData.fallbackTitle}
+              items={slotData.items}
+              maxItems={Number(cfg.maxItems || sec.product_limit) || slotData.maxItems}
+            />
+          </div>
+        );
+      case 'mobile_category_grid_2col':
+        return (
+          <div key={key} className="mob-section-gap">
+            <MobileCategoryGrid2Col
+              title={slotData.sub?.name || slotData.fallbackTitle}
+              viewAllUrl={slotData.sub?.url || '/allproducts'}
+              items={slotData.items}
+              maxItems={Number(cfg.maxItems || sec.product_limit) || 6}
+            />
+          </div>
+        );
+      case 'mobile_product_list':
+        return (
+          <div key={key} className="mob-section-gap">
+            <MobileProductList
+              apiUrl={`${BASE_URL}/products/products.php?action=${encodeURIComponent(sec.api_action || 'top_selection')}`}
+              products={offerProducts}
+              limit={Number(sec.product_limit) || 6}
+              columns={Number(sec.columns_per_row) || 2}
+              badgeText={sec.badge_text || ''}
+              title={cfg.showTitle ? sec.label : undefined}
+            />
+          </div>
+        );
+      case 'mobile_offer_zone':
+        return (
+          <div key={key} className="mob-section-gap">
+            <MobileOfferZone
+              apiUrl={`${BASE_URL}/products/products.php?action=${encodeURIComponent(sec.api_action || 'top_deal')}`}
+              badge={sec.badge_text || '🔥 Offer Zone Activated'}
+              title={sec.label || 'Top Discounts on Top Styles'}
+              products={offerProducts}
+              limit={Number(sec.product_limit) || 8}
+            />
+          </div>
+        );
+      case 'about_category':
+        return (
+          <div key={key} className="mob-about-section">
+            <div className="mob-about-inner">
+              <span className="mob-about-tag">{sec.badge_text || 'About this Category'}</span>
+              <h3 className="mob-about-title">{categoryInfo?.name || categoryPageData.name}</h3>
+              <p className="mob-about-desc">{categoryInfo?.description || categoryPageData.description}</p>
+              {subcategoriesList.length > 0 && (
+                <div className="mob-about-tags">
+                  {subcategoriesList.map((sub, i) => (
+                    <Link key={i} to={sub.url} className="mob-about-pill">{sub.name}</Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      case 'customer_reviews':
+        return (
+          <div key={key} className="mob-section-gap">
+            <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
+          </div>
+        );
+      case 'category_info_textfield':
+        return (
+          <CategoryInfoTextField
+            key={key}
+            title={sec.label || 'Category Information Text'}
+            initialText={categoryInfo?.description || categoryPageData.description}
+          />
+        );
+      case 'managed_carousels':
+        return (
+          <div key={key} className="mob-section-gap">
+            <ManagedCarousels device="mobile" page={cfg.page || 'category'} />
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="category-page">
 
-      {/* Professional Breadcrumb & Title Banner */}
-      {categoryInfo && (
-        <div className="bg-white border-bottom py-2 px-3 mb-2 shadow-xs d-none d-md-block">
-          <div className="d-flex align-items-center justify-content-between mx-auto" style={{ maxWidth: '1440px' }}>
-            <nav aria-label="breadcrumb">
-              <ol className="breadcrumb mb-0" style={{ fontSize: '13px' }}>
-                <li className="breadcrumb-item"><Link to="/" className="text-secondary text-decoration-none">Home</Link></li>
-                <li className="breadcrumb-item"><Link to="/category" className="text-secondary text-decoration-none">Categories</Link></li>
-                <li className="breadcrumb-item active fw-bold" aria-current="page" style={{ color: '#00529b' }}>{categoryInfo.name}</li>
-              </ol>
-            </nav>
-            <span className="badge rounded-pill bg-light text-primary border px-3 py-1.5 d-none d-md-inline-block" style={{ fontSize: '11.5px', fontWeight: 600 }}>
-              Custom Printing &amp; Personalization
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* ════ DESKTOP LAYOUT (≥ lg) ════════════════════════════════ */}
+      {/* ════ DESKTOP LAYOUT (≥ lg) — DB Controlled via category-layout-manager.php ════ */}
       <div className="d-none d-lg-block custom-bg w-100">
         <div className="cp-desktop-inner mx-auto home-desktop-wrapper">
-
-          {/* Small Banner Carousel (Configured from Admin) */}
-          <div style={{ margin: 0, padding: 0 }}>
-            <SmallBannerCarousel page="category" isMobile={false} />
-          </div>
-
-          {/* 2. Small Banner (First 2 images) */}
-          <div className="cp-card-section">
-            <BannerSmall apiUrl={`${BASE_URL}/banner_api.php`} sliceStart={0} sliceEnd={2} />
-          </div>
-
-          {/* 3. ── BIG BANNER — Before / After comparison slider ── */}
-          <div className="cp-card-section cp-compare-wrap">
-            <BeforeAfterSlider
-              beforeSrc="/before.png"
-              afterSrc="/after.png"
-              beforeLabel="Without Printing"
-              afterLabel="With Printing"
-              height="420px"
-            />
-          </div>
-
-          {/* 4. Small Banner (Next 2 images) */}
-          <div className="cp-card-section">
-            <BannerSmall apiUrl={`${BASE_URL}/banner_api.php`} sliceStart={2} sliceEnd={4} />
-          </div>
-
-          {/* 4.5. Categories Grid Section */}
-          <div className="cp-card-section">
-            <CategoryGridSection categorySlug={categorySlug} />
-          </div>
-
-          {/* 5. New Arrivals — ProductCarousel */}
-          <div className="cp-card-section">
-            <ProductCarousel
-              apiUrl={`${BASE_URL}/products/products.php?action=top_selection`}
-              title="New Arrivals"
-              badgeText="NEW ARRIVAL"
-            />
-          </div>
-
-          {/* 5. Main Slider */}
-          <div className="cp-card-section">
-            <ResponsiveHeroCarousel
-              apiUrl={`${BASE_URL}/banner_api.php`}
-              basePath={`${BASE_URL}uploads/banners/`}
-              carouselId="catSmallCarousel"
-            />
-          </div>
-
-          {/* 6. Best Sellers — ProductCarousel */}
-          <div className="cp-card-section">
-            <ProductCarousel
-              apiUrl={`${BASE_URL}/products/products.php?action=top_deal`}
-              title="Best Sellers"
-              badgeText="BEST SELLER"
-            />
-          </div>
-
-          {/* 7. ResponsiveBannerSet */}
-          <div className="cp-card-section">
-            <ResponsiveBannerSet apiUrl={`${BASE_URL}/banner_api.php?section=banner_api7`} />
-          </div>
-
-          {/* 7.5. Personalized Gifts Section */}
-          <div className="cp-card-section">
-            <PersonalizedGifts />
-          </div>
-
-          {/* 7.6. Four Image Banner */}
-          <div className="cp-card-section">
-            <MultiColumnBannerCarousel apiUrl={`${BASE_URL}/banner_api.php`} columns={4} sectionKey="home_mid_section_2" />
-          </div>
-
-          {/* Special Offers Carousel */}
-          <div className="cp-card-section">
-            <ProductCarousel
-              apiUrl={`${BASE_URL}/products/products.php?action=discount_for_you`}
-              title="Special Offers"
-              badgeText="SPECIAL OFFER"
-            />
-          </div>
-
-          {/* Stats Banner */}
-          <div className="cp-card-section">
-            <StatsBanner />
-          </div>
-
-          {/* Customer Reviews Section */}
-          <div className="cp-card-section">
-            <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
-          </div>
-
-          {/* Managed Carousels (Doc 8: Category Page) */}
-          <ManagedCarousels device="desktop" page="category" className="cp-card-section" />
-
+          {desktopLayout.length > 0 ? desktopLayout.map((sec, idx) => renderDesktopSection(sec, idx)) : (
+            <>
+              <div style={{ margin: 0, padding: 0 }}>
+                <SmallBannerCarousel page="category" isMobile={false} />
+              </div>
+              <div className="cp-card-section">
+                <CategoryGridSection categorySlug={categorySlug} />
+              </div>
+              <div className="cp-card-section">
+                <ProductCarousel
+                  apiUrl={`${BASE_URL}/products/products.php?action=top_selection`}
+                  title="New Arrivals"
+                  badgeText="NEW ARRIVAL"
+                />
+              </div>
+              <div className="cp-card-section">
+                <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
+              </div>
+              <ManagedCarousels device="desktop" page="category" className="cp-card-section" />
+            </>
+          )}
         </div>
       </div>
 
-      {/* ════ MOBILE LAYOUT (< lg) MATCHING PDF WIREFRAME ════════════ */}
-      <div className="d-block d-lg-none bg-white w-100 home-mobile-content">
-
-        {/* Small Banner Carousel (Configurable from Admin) */}
-        <div style={{ margin: 0, padding: 0 }}>
-          <SmallBannerCarousel page="category" isMobile={true} />
-        </div>
-
-        {/* 1 - Slider (Top Single Banner Slider) */}
-        <MobileBannerCarousel
-          apiUrl={`${BASE_URL}/banner_api.php?section=category_slider`}
-          type="single"
-        />
-
-        {/* 2 - Banner carousel (Double image side-by-side) */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_double`}
-            type="double"
-          />
-        </div>
-
-        {/* 3 - Banner and slider */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_banner_slider`}
-            type="single"
-          />
-        </div>
-
-        {/* 4 - Best Seller (Carousel) */}
-        <div className="mob-section-gap">
-          <ProductCarousel
-            apiUrl={`${BASE_URL}/products/products.php?action=bestseller`}
-            title="Best Seller (Carousel)"
-            badgeText="BEST SELLER"
-          />
-        </div>
-
-        {/* 5 - Banner and slider */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_banner_slider_2`}
-            type="single"
-          />
-        </div>
-
-        {/* 6 - Subcategory 1: 3-column Grid (e.g. Photo Prints / Men's Clothing) */}
-        <div className="mob-section-gap">
-          <MobileCategoryGrid
-            title={sub1?.name || (categoryInfo ? `${categoryInfo.name} Collection` : "Men's Clothing")}
-            items={sub1Items}
-            maxItems={9}
-          />
-        </div>
-
-        {/* 7 - 2-Column Product List (6 items with CUSTOMIZABLE blue tag) */}
-        <div className="mob-section-gap">
-          <MobileProductList
-            apiUrl={`${BASE_URL}/products/products.php?action=top_selection`}
-            products={menOfferProducts}
-          />
-        </div>
-
-        {/* 8 - Banner carousel (Double image side-by-side) */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_double_2`}
-            type="double"
-          />
-        </div>
-
-        {/* 9 - Offer Zone Activated (Carousel 1) */}
-        <div className="mob-section-gap">
-          <MobileOfferZone
-            apiUrl={`${BASE_URL}/products/products.php?action=top_deal`}
-            badge="🔥 Offer Zone Activated"
-            title="Top Discounts on Top Styles"
-            products={menOfferProducts}
-          />
-        </div>
-
-        {/* 10 - Banner and slider */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_banner_slider_3`}
-            type="single"
-          />
-        </div>
-
-        {/* 11 - Subcategory 2: 3-column Grid (e.g. Photo Frames / Women's Clothing) */}
-        <div className="mob-section-gap">
-          <MobileCategoryGrid
-            title={sub2?.name || "Women's Clothing"}
-            items={sub2Items}
-            maxItems={9}
-          />
-        </div>
-
-        {/* 12 - Banner carousel (Double image side-by-side) */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_double_3`}
-            type="double"
-          />
-        </div>
-
-        {/* 13 - Offer Zone Activated (Carousel 2) */}
-        <div className="mob-section-gap">
-          <MobileOfferZone
-            apiUrl={`${BASE_URL}/products/products.php?action=discount_for_you`}
-            badge="🔥 Offer Zone Activated"
-            title="Top Discounts on Top Styles"
-            products={womenOfferProducts}
-          />
-        </div>
-
-        {/* 14 - Banner and slider */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_banner_slider_4`}
-            type="single"
-          />
-        </div>
-
-        {/* 15 - Subcategory 3: 3-column Grid (e.g. Photo Mugs / Footwear) */}
-        <div className="mob-section-gap">
-          <MobileCategoryGrid
-            title={sub3?.name || "Footwears"}
-            items={sub3Items}
-            maxItems={9}
-          />
-        </div>
-
-        {/* 16 - Banner carousel (Double image side-by-side) */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_double_4`}
-            type="double"
-          />
-        </div>
-
-        {/* 17 - Offer Zone Activated (Carousel 3) */}
-        <div className="mob-section-gap">
-          <MobileOfferZone
-            apiUrl={`${BASE_URL}/products/products.php?action=top_selection`}
-            badge="🔥 Offer Zone Activated"
-            title="Top Discounts on Top Styles"
-            products={footwearOfferProducts}
-          />
-        </div>
-
-        {/* 18 - Banner and slider */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_banner_slider_5`}
-            type="single"
-          />
-        </div>
-
-        {/* 19 - Subcategory 4: 2-column Grid with "View all" link (e.g. Kids / Canvas) */}
-        <div className="mob-section-gap">
-          <MobileCategoryGrid2Col
-            title={sub4?.name || "Kids"}
-            viewAllUrl={sub4?.url || "/allproducts"}
-            items={sub4Items}
-            maxItems={6}
-          />
-        </div>
-
-        {/* 20 - Banner carousel (Double image side-by-side) */}
-        <div className="mob-section-gap">
-          <MobileBannerCarousel
-            apiUrl={`${BASE_URL}/banner_api.php?section=category_double_5`}
-            type="double"
-          />
-        </div>
-
-        {/* 21 - Offer Zone Activated (Carousel 4) */}
-        <div className="mob-section-gap">
-          <MobileOfferZone
-            apiUrl={`${BASE_URL}/products/products.php?action=top_rated`}
-            badge="🔥 Offer Zone Activated"
-            title="Top Discounts on Top Styles"
-            products={kidsOfferProducts}
-          />
-        </div>
-
-        {/* 22 - Product List 2 ("Kuch Product yaha pe bhi show karna" 6 products in 2 cols) */}
-        <div className="mob-section-gap">
-          <MobileProductList
-            apiUrl={`${BASE_URL}/products/products.php?action=top_deal`}
-            products={kidsOfferProducts}
-          />
-        </div>
-
-        {/* 23 - Main Category text here */}
-        <div className="mob-about-section">
-          <div className="mob-about-inner">
-            <span className="mob-about-tag">About this Category</span>
-            <h3 className="mob-about-title">{categoryInfo?.name || categoryPageData.name}</h3>
-            <p className="mob-about-desc">{categoryInfo?.description || categoryPageData.description}</p>
-            {subcategoriesList.length > 0 && (
-              <div className="mob-about-tags">
-                {subcategoriesList.map((sub, i) => (
-                  <Link key={i} to={sub.url} className="mob-about-pill">{sub.name}</Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 23b - Customer Reviews Section */}
-        <div className="mob-section-gap px-2">
-          <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
-        </div>
-
-        {/* 24 - Category Information Custom Live Text Field */}
-        <CategoryInfoTextField initialText={categoryInfo?.description || categoryPageData.description} />
-
-        {/* Managed Carousels (Doc 8: Mobile Category Page) */}
-        <div className="px-2 pb-3">
-          <ManagedCarousels device="mobile" page="category" />
-        </div>
-
+      {/* ════ MOBILE LAYOUT (< lg) — DB Controlled via category-layout-manager.php ════ */}
+      <div className="d-flex d-lg-none w-100 home-mobile-content">
+        {mobileLayout.length > 0 ? mobileLayout.map((sec, idx) => renderMobileSection(sec, idx)) : (
+          <>
+            <div style={{ margin: 0, padding: 0 }}>
+              <SmallBannerCarousel page="category" isMobile={true} />
+            </div>
+            <div className="mob-section-gap">
+              <ProductCarousel
+                apiUrl={`${BASE_URL}/products/products.php?action=bestseller`}
+                title="Best Seller"
+                badgeText="BEST SELLER"
+              />
+            </div>
+            <div className="mob-section-gap">
+              <CustomerReviewsSection categorySlug={categorySlug} categoryId={categoryInfo?.id} />
+            </div>
+            <div className="mob-section-gap">
+              <ManagedCarousels device="mobile" page="category" />
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

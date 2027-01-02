@@ -17,6 +17,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import useRequireLogin from '../../hooks/useRequireLogin';
 import checkPincode from '../../utils/checkPincode';
 import PageNotFound from '../pageNotFound/PageNotFound';
+import PageSkeleton from '../common/PageSkeleton';
 import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import 'swiper/css';
@@ -96,7 +97,8 @@ const ProductDetails = () => {
   const setDeliveryPincode = checkoutContext?.setDeliveryPincode;
   const setDeliveryInfo = checkoutContext?.setDeliveryInfo;
 
-  const { productSlug } = useParams();
+  const { productSlug: paramProductSlug, slug: paramSlug } = useParams();
+  const productSlug = paramProductSlug || paramSlug;
   const idMatch = productSlug ? productSlug.match(/-p(\d+)$/) : null;
   const lookupKey = idMatch ? idMatch[1] : productSlug;
 
@@ -976,14 +978,7 @@ const ProductDetails = () => {
   };
 
   if (loading) {
-    return (
-      <Container className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
-        <div className="text-center">
-          <Spinner animation="border" variant="primary" />
-          <div className="text-muted mt-2 text-xs">Loading product details...</div>
-        </div>
-      </Container>
-    );
+    return <PageSkeleton variant="product" includeChrome={false} />;
   }
 
   if (error) {

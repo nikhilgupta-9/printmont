@@ -229,21 +229,40 @@ const MobileBannerCarousel = ({ apiUrl, type = "single", height }) => {
 
   if (error || !images.length) return null;
 
-  /* ── Double: 1 full show and 1 half show (offset peeking) ── */
+  /* ── Double: ALWAYS 1 full banner flush left + 1 half peeking banner right ── */
   if (type === "double") {
+    // Swiper needs >= 4 slides for clean infinite looping with slidesPerView=1.5
+    // so the active banner always aligns flush to the left edge (never half-clipped left).
+    const loopSlides =
+      images.length === 2
+        ? [...images, ...images]
+        : images.length === 3
+        ? [...images, ...images]
+        : images;
+    const canLoop = loopSlides.length >= 4;
+
     return (
       <Swiper
+        key={`double-${loopSlides.length}`}
         modules={[Autoplay]}
-        slidesPerView={1.42}
-        spaceBetween={12}
-        slidesOffsetBefore={12}
-        slidesOffsetAfter={12}
-        autoplay={{ delay: 3500, disableOnInteraction: false }}
-        loop={images.length >= 3}
+        slidesPerView={1.5}
+        spaceBetween={4}
+        centeredSlides={false}
+        slidesOffsetBefore={0}
+        slidesOffsetAfter={0}
+        loop={canLoop}
+        breakpoints={{
+          576: {
+            slidesPerView: 1.5,
+            spaceBetween: 8,
+          },
+        }}
+        autoplay={canLoop ? { delay: 3500, disableOnInteraction: false } : false}
+        onSwiper={(s) => s.slideToLoop ? s.slideToLoop(0, 0) : s.slideTo(0, 0)}
         className="mbc-swiper mbc-swiper--double"
       >
-        {images.map((img, idx) => (
-          <SwiperSlide key={img.id || idx} className="mbc-slide mbc-slide--double-peek">
+        {loopSlides.map((img, idx) => (
+          <SwiperSlide key={`${img.id || "b"}-${idx}`} className="mbc-slide mbc-slide--double-peek">
             <div className="mbc-double-img-wrap">
               {renderSlideContent(img, idx, true)}
             </div>

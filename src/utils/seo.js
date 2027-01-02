@@ -89,39 +89,55 @@ export const getCollectionUrl = (actionOrFilter = '') => {
 };
 
 /**
- * Build a clean SEO-friendly category URL like `/category/home-decor`.
+ * Build a clean SEO-friendly category URL like `/home-decor` (no `/category/` prefix).
  * Never puts numeric IDs into the URL when a slug or name is available.
  */
 export const getCategoryUrl = (categoryOrSlug, fallbackName = '') => {
-  if (!categoryOrSlug && !fallbackName) return '/category';
+  if (!categoryOrSlug && !fallbackName) return '/categories';
 
   if (typeof categoryOrSlug === 'object') {
-    const rawSlug = (categoryOrSlug.slug || '').toString().trim();
+    const rawSlug = (categoryOrSlug.slug || '').toString().trim().replace(/^\/+|\/+$/g, '');
     if (rawSlug && !/^\d+$/.test(rawSlug)) {
-      return `/category/${rawSlug}`;
+      return `/${rawSlug}`;
     }
     const nameSlug = slugify(categoryOrSlug.name || categoryOrSlug.title || fallbackName);
-    if (nameSlug) return `/category/${nameSlug}`;
-    return categoryOrSlug.id ? `/category/${categoryOrSlug.id}` : '/category';
+    if (nameSlug) return `/${nameSlug}`;
+    return categoryOrSlug.id ? `/${categoryOrSlug.id}` : '/categories';
   }
 
-  const raw = String(categoryOrSlug || '').trim();
+  const raw = String(categoryOrSlug || '').trim().replace(/^\/+category\//i, '').replace(/^\/+|\/+$/g, '');
   if (raw && !/^\d+$/.test(raw)) {
-    return `/category/${slugify(raw)}`;
+    return `/${slugify(raw)}`;
   }
 
   const fallbackSlug = slugify(fallbackName);
-  if (fallbackSlug) return `/category/${fallbackSlug}`;
+  if (fallbackSlug) return `/${fallbackSlug}`;
 
-  return '/category';
+  return '/categories';
 };
 
 /**
- * Convert a legacy `/allproducts?...` URL (if passed from props/DB) into a clean SEO URL.
+ * Strip legacy `/category/` prefix from any category URL (keeps `/category/:slug/reviews` intact).
+ */
+export const stripCategoryPrefix = (url = '') => {
+  if (!url || typeof url !== 'string') return url;
+  const trimmed = url.trim();
+  const m = trimmed.match(/^\/category\/([^/?#]+)(\?[^#]*)?(#.*)?$/i);
+  if (m) {
+    return `/${m[1]}${m[2] || ''}${m[3] || ''}`;
+  }
+  return trimmed;
+};
+
+/**
+ * Convert a legacy `/allproducts?...` or `/category/<slug>` URL into a clean SEO URL.
  */
 export const normalizeSeoUrl = (url = '') => {
   if (!url || typeof url !== 'string') return '/products';
   const trimmed = url.trim();
+  if (/^\/category\/[^/?#]+(\?[^#]*)?(#.*)?$/i.test(trimmed)) {
+    return stripCategoryPrefix(trimmed);
+  }
   if (!trimmed.startsWith('/allproducts')) return trimmed;
 
   const qIndex = trimmed.indexOf('?');
@@ -137,7 +153,7 @@ export const normalizeSeoUrl = (url = '') => {
   if (sort.includes('newest')) return '/products/new-arrivals';
 
   const cat = params.get('category');
-  if (cat && !/^\d+$/.test(cat)) return `/category/${slugify(cat)}`;
+  if (cat && !/^\d+$/.test(cat)) return `/${slugify(cat)}`;
 
   const q = params.get('q') || params.get('search');
   if (q) return `/products/${slugify(q)}`;
@@ -160,7 +176,7 @@ export const getViewAllUrl = ({
   }
 
   if (categorySlug && !/^\d+$/.test(String(categorySlug).trim())) {
-    return `/category/${String(categorySlug).trim()}`;
+    return `/${String(categorySlug).trim()}`;
   }
 
   if (apiAction) {
@@ -208,16 +224,16 @@ export const getViewAllUrl = ({
     return '/products/featured';
   }
   if (lowerTitle.includes('home decor')) {
-    return '/category/home-decor';
+    return '/home-decor';
   }
   if (lowerTitle.includes('personalised') || lowerTitle.includes('personalized') || lowerTitle.includes('photo gift')) {
-    return '/category/photo-gifts-2';
+    return '/photo-gifts-2';
   }
   if (lowerTitle.includes('stationery')) {
-    return '/category/stationery-2';
+    return '/stationery-2';
   }
   if (lowerTitle.includes('packaging') || lowerTitle.includes('label')) {
-    return '/category/packaging-materials-2';
+    return '/packaging-materials-2';
   }
 
   const titleSlug = slugify(title);

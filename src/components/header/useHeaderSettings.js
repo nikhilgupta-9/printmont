@@ -5,7 +5,45 @@ import { API_ENDPOINTS } from '../../config/apiEndpoints';
 // Module-level cache so we only fetch rules once per session / window reload
 let cachedRules = null;
 let cachedMenuDesign = 'design1';
+let cachedHeaderConfig = null;
+let cachedSearchSettings = null;
 let fetchPromise = null;
+const searchSettingsListeners = new Set();
+
+export const subscribeSearchSettings = (listener) => {
+  searchSettingsListeners.add(listener);
+  return () => searchSettingsListeners.delete(listener);
+};
+
+export const getSearchSettingsSnapshot = () => cachedSearchSettings;
+
+export const fetchHeaderSettingsOnce = () => {
+  if (cachedSearchSettings) return Promise.resolve(cachedSearchSettings);
+  if (fetchPromise) return fetchPromise;
+  const cacheBuster = `_t=${Date.now()}`;
+  const url = API_ENDPOINTS.HEADER_SETTINGS.includes('?')
+    ? `${API_ENDPOINTS.HEADER_SETTINGS}&${cacheBuster}`
+    : `${API_ENDPOINTS.HEADER_SETTINGS}?${cacheBuster}`;
+  fetchPromise = fetch(url, { cache: 'no-store' })
+    .then((res) => res.json())
+    .then((json) => {
+      if (json?.success && json.data) {
+        if (Array.isArray(json.data.rules)) cachedRules = json.data.rules;
+        if (json.data.menu_design) cachedMenuDesign = json.data.menu_design;
+        if (json.data.header_config) cachedHeaderConfig = json.data.header_config;
+        if (json.data.search_settings) {
+          cachedSearchSettings = json.data.search_settings;
+          searchSettingsListeners.forEach((fn) => fn(cachedSearchSettings));
+        }
+      }
+      return cachedSearchSettings;
+    })
+    .catch(() => null)
+    .finally(() => {
+      fetchPromise = null;
+    });
+  return fetchPromise;
+};
 
 const DEFAULT_RULES = [
   {
@@ -188,8 +226,10 @@ export const useHeaderSettings = () => {
   const [homeMobileDesign, setHomeMobileDesign] = useState('design1');
   const [innerDesktopDesign, setInnerDesktopDesign] = useState('design1');
   const [innerMobileDesign, setInnerMobileDesign] = useState('design1');
-  const [categoryImageShape, setCategoryImageShape] = useState('circle');
-  const [categoryImageSize, setCategoryImageSize] = useState(56);
+  const [categoryImageShape, setCategoryImageShape] = useState(cachedHeaderConfig?.category_image_shape || 'circle');
+  const [categoryImageSize, setCategoryImageSize] = useState(Number(cachedHeaderConfig?.category_image_size) || 56);
+  const [headerConfig, setHeaderConfig] = useState(cachedHeaderConfig);
+  const [searchSettings, setSearchSettings] = useState(cachedSearchSettings);
   const [loading, setLoading] = useState(!cachedRules);
 
   useEffect(() => {
@@ -205,8 +245,15 @@ export const useHeaderSettings = () => {
           if (json?.success && json.data?.rules && Array.isArray(json.data.rules)) {
             cachedRules = json.data.rules;
             cachedMenuDesign = json.data.menu_design || 'design1';
+            cachedHeaderConfig = json.data.header_config || null;
+            if (json.data.search_settings) {
+              cachedSearchSettings = json.data.search_settings;
+              setSearchSettings(cachedSearchSettings);
+              searchSettingsListeners.forEach((fn) => fn(cachedSearchSettings));
+            }
             setRules(cachedRules);
             setMenuDesign(cachedMenuDesign);
+            setHeaderConfig(cachedHeaderConfig);
             setHomeDesktopDesign(json.data.home_desktop_design || 'design1');
             setHomeMobileDesign(json.data.home_mobile_design || 'design1');
             setInnerDesktopDesign(json.data.inner_desktop_design || 'design1');
@@ -300,8 +347,11 @@ export const useHeaderSettings = () => {
     innerMobileDesign,
     categoryImageShape,
     categoryImageSize,
+    headerConfig,
+    searchSettings,
     loading,
-    activeRule
+    activeRule,
+    rules
   };
 };
 

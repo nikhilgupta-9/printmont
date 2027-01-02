@@ -31,10 +31,12 @@ export default function ProductCarousel({
   backgroundImageUrl,
   cardsToShowDesktop,
   cardsToShowMobile = 2.25,
+  limit,
   viewAllUrl
 }) {
   const scrollRef = useRef(null);
-  const { products, loading, error } = useHomeProducts(apiUrl, initialProducts);
+  const { products: rawProducts, loading, error } = useHomeProducts(apiUrl, initialProducts);
+  const products = Number(limit) > 0 ? rawProducts.slice(0, Number(limit)) : rawProducts;
   const { canScrollLeft, canScrollRight, scroll } = useHorizontalScroll(scrollRef, [products]);
   const breakpoint = useBreakpoint();
   const safeBgImageUrl = isValidBgImageUrl(backgroundImageUrl) ? backgroundImageUrl.trim() : null;
@@ -96,7 +98,7 @@ export default function ProductCarousel({
 
   return (
     <div
-      className={`horizontal-scroll-wrapper position-relative m-0 p-1 product-carousel-wrapper ${
+      className={`horizontal-scroll-wrapper position-relative m-0 p-0 product-carousel-wrapper ${
         safeBgImageUrl ? "custom-bg-image" : ""
       }`}
       style={{
@@ -105,7 +107,7 @@ export default function ProductCarousel({
         backgroundSize: "cover",
         backgroundRepeat: "no-repeat",
         border: "none",
-        padding: 4,
+        padding: 0,
         contain: "layout style"
       }}
     >

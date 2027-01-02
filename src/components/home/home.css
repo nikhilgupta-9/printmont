@@ -124,7 +124,7 @@
   .home-desktop-shell .pm-cat-grid-compact {
     border-radius: 8px;
     border: 1px solid var(--pm-border, #e2e8f0);
-    padding: 4px !important;
+    padding: 8px !important;
     box-sizing: border-box;
   }
   .home-desktop-shell .pm-cat-grid-compact .card-grid-container {
@@ -547,7 +547,7 @@
     padding: 8px !important;
   }
 
-  /* Desktop-only uniform 8px padding across all homepage sections (mobile stays 4px) */
+  /* Desktop-only uniform 8px padding across all homepage sections (mobile is 0) */
   .home-desktop-shell .pm-cat-home,
   .home-desktop-shell .pm-cat-grid-compact,
   .home-desktop-shell .product-carousel-wrapper,
@@ -771,7 +771,7 @@
 
 /* Spacing & border removal for product carousel containers */
 .product-carousel-wrapper {
-  padding: 4px !important;
+  padding: 0 !important;
   border: none !important;
   gap: 4px !important;
   width: 100% !important;
@@ -780,7 +780,7 @@
 .horizontal-scroll-wrapper {
   border: none !important;
   width: 100% !important;
-  padding: 4px;
+  padding: 0;
 }
 
 /* Banner Component Containers */
@@ -1188,7 +1188,7 @@
     margin-left: -4px !important;
     margin-right: -4px !important;
     border-radius: 0 !important;
-    padding: 4px !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
   }
 
@@ -1213,7 +1213,7 @@
     border-left: none !important;
     border-right: none !important;
     border-radius: 0 !important;
-    padding: 4px !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
   }
 

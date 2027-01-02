@@ -25,9 +25,11 @@ const BeforeAfterSlider = ({ beforeSrc, afterSrc, beforeLabel, afterLabel, heigh
   return (
     <div
       className="ba-slider-container"
-      style={{ height: height || "400px" }}
+      style={{ "--ba-height": height || "400px" }}
       ref={containerRef}
+      onClick={handleDrag}
       onMouseMove={handleDrag}
+      onTouchStart={handleDrag}
       onTouchMove={handleDrag}
     >
       <div className="ba-image-wrapper">
@@ -39,7 +41,7 @@ const BeforeAfterSlider = ({ beforeSrc, afterSrc, beforeLabel, afterLabel, heigh
         style={{ clipPath: `inset(0 0 0 ${sliderPosition}%)` }}
       >
         <img src={afterSrc} alt="After" className="ba-image ba-image-after" />
-        <div className="ba-label ba-label-after" style={{ left: `calc(${sliderPosition}% + 20px)` }}>{afterLabel || "After"}</div>
+        <div className="ba-label ba-label-after">{afterLabel || "After"}</div>
       </div>
       <div
         className="ba-slider-handle"

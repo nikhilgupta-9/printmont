@@ -1,9 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useDebounce } from './useDebounce';
 import { fetchSuggestions } from '../services/searchApi';
+import {
+  getSearchSettingsSnapshot,
+  subscribeSearchSettings,
+  fetchHeaderSettingsOnce
+} from '../components/header/useHeaderSettings';
 
 const HISTORY_STORAGE_KEY = 'pm_search_history';
-const MAX_HISTORY_ITEMS = 6;
+const DEFAULT_MAX_HISTORY_ITEMS = 6;
 const DEFAULT_POPULAR_SEARCHES = [
   'Custom T-Shirt',
   'Coffee Mug',
@@ -18,6 +23,26 @@ const DEFAULT_POPULAR_SEARCHES = [
 export const useSearch = (initialQuery = '') => {
   const [query, setQuery] = useState(initialQuery);
   const debouncedQuery = useDebounce(query, 250);
+  const [searchSettings, setSearchSettings] = useState(() => getSearchSettingsSnapshot());
+
+  useEffect(() => {
+    const unsubscribe = subscribeSearchSettings((next) => {
+      setSearchSettings(next);
+    });
+    if (!getSearchSettingsSnapshot()) {
+      fetchHeaderSettingsOnce();
+    }
+    return unsubscribe;
+  }, []);
+
+  const enableHistory = searchSettings?.enable_history !== false;
+  const maxHistoryItems = Math.max(1, Math.min(15, Number(searchSettings?.max_history_items) || DEFAULT_MAX_HISTORY_ITEMS));
+  const popularSearches = useMemo(() => {
+    if (Array.isArray(searchSettings?.popular_searches) && searchSettings.popular_searches.length > 0) {
+      return searchSettings.popular_searches;
+    }
+    return DEFAULT_POPULAR_SEARCHES;
+  }, [searchSettings]);
 
   const [suggestions, setSuggestions] = useState({
     products: [],
@@ -45,13 +70,13 @@ export const useSearch = (initialQuery = '') => {
 
   // Save query to localStorage history
   const saveSearch = useCallback((term) => {
-    if (!term) return;
+    if (!enableHistory || !term) return;
     const cleanTerm = typeof term === 'string' ? term.trim() : (term.name || '').trim();
     if (!cleanTerm) return;
 
     setHistory((prev) => {
       const filtered = prev.filter((item) => item.toLowerCase() !== cleanTerm.toLowerCase());
-      const updated = [cleanTerm, ...filtered].slice(0, MAX_HISTORY_ITEMS);
+      const updated = [cleanTerm, ...filtered].slice(0, maxHistoryItems);
       try {
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
       } catch (err) {
@@ -59,7 +84,7 @@ export const useSearch = (initialQuery = '') => {
       }
       return updated;
     });
-  }, []);
+  }, [enableHistory, maxHistoryItems]);
 
   // Remove single item from search history
   const removeSearch = useCallback((termToRemove) => {
@@ -221,11 +246,13 @@ export const useSearch = (initialQuery = '') => {
     setShowDropdown,
     selectedIndex,
     setSelectedIndex,
-    history,
+    history: enableHistory ? history.slice(0, maxHistoryItems) : [],
     saveSearch,
     removeSearch,
     clearHistory,
-    popularSearches: DEFAULT_POPULAR_SEARCHES
+    popularSearches,
+    searchSettings,
+    enableHistory
   };
 };
 

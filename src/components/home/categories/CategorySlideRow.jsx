@@ -70,7 +70,7 @@ export default function CategorySlideRow({
   }, [initialCategories]);
 
   return (
-    <div className="category-slide-row-wrapper my-2 p-1 w-100 bg-white">
+    <div className="category-slide-row-wrapper my-2 p-0 w-100 bg-white">
       {title && (
         <div className="d-flex justify-content-between align-items-center mb-2 px-2">
           <h6 className="fw-bold mb-0 text-dark" style={{ fontSize: "0.95rem" }}>

@@ -6,17 +6,17 @@
   padding: 12px 8px 10px;
   border-radius: 14px;
   background-color: #ffffff;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--pm-border, #e2e8f0);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s ease-in-out;
   text-decoration: none;
   cursor: pointer;
 }
 
 .cg-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 24px -4px rgba(11, 83, 161, 0.12), 0 4px 8px rgba(0, 0, 0, 0.04);
-  border-color: #cbd5e1;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(11, 83, 161, 0.16);
+  border-color: var(--pm-secondary, #0b53a1);
 }
 
 .cg-image-wrapper {
@@ -53,14 +53,14 @@
 
 .cg-title {
   font-size: 13.5px;
-  color: #1e293b;
+  color: var(--pm-text-dark, #1e293b);
   font-weight: 600;
   letter-spacing: -0.15px;
   transition: color 0.2s ease;
 }
 
 .cg-card:hover .cg-title {
-  color: #0b53a1;
+  color: var(--pm-primary, #d9531e);
   font-weight: 700;
 }
 

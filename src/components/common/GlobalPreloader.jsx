@@ -1,13 +1,21 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { resolveImageUrl } from '../../config/apiEndpoints';
+import PageSkeleton, { getSkeletonPageType } from './PageSkeleton';
+
+const ALLOWED_SKELETON_VARIANTS = new Set([
+  'home', 'product', 'listing', 'cart', 'account', 'blog', 'content'
+]);
 
 const GlobalPreloader = ({ loaderData, isVisible }) => {
+  const location = useLocation();
+
   if (!isVisible) return null;
 
   const isEnabled = loaderData?.is_enabled ?? true;
   if (!isEnabled) return null;
 
-  const loaderType = loaderData?.loader_type || 'brand_logo_pulse';
+  const loaderType = loaderData?.loader_type || 'skeleton_loader';
   const loadingText = loaderData?.loading_text || 'Printing Ideas Into Reality...';
   const showText = loaderData?.show_text ?? true;
   const bgColor = loaderData?.bg_color || '#ffffff';
@@ -16,6 +24,27 @@ const GlobalPreloader = ({ loaderData, isVisible }) => {
   const blurBackdrop = loaderData?.blur_backdrop ?? true;
   const customImg = loaderData?.custom_loader_image ? resolveImageUrl(loaderData.custom_loader_image) : '';
   const logoUrl = loaderData?.logo_url ? resolveImageUrl(loaderData.logo_url) : '/PrintLogo.png';
+
+  if (loaderType === 'skeleton_loader') {
+    const searchParams = new URLSearchParams(location.search);
+    const override = (searchParams.get('skeleton') || '').toLowerCase();
+    const skeletonVariant = ALLOWED_SKELETON_VARIANTS.has(override)
+      ? override
+      : getSkeletonPageType(location.pathname);
+
+    return (
+      <PageSkeleton
+        variant={skeletonVariant}
+        includeChrome={true}
+        bgColor={bgColor}
+        accentColor={accentColor}
+        secondaryColor={secondaryColor}
+        blurBackdrop={blurBackdrop}
+        loadingText={loadingText}
+        showText={showText}
+      />
+    );
+  }
 
   const renderAnimation = () => {
     switch (loaderType) {

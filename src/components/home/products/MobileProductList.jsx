@@ -46,7 +46,7 @@ export default function MobileProductList({
     backgroundImage: bgImage ? `url(${bgImage})` : "none",
     backgroundSize: "cover",
     backgroundPosition: "center",
-    padding: "4px",
+    padding: "0",
     borderRadius: bgImage ? "0.375rem" : "0"
   };
 

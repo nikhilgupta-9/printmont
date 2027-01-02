@@ -39,37 +39,37 @@ const DEFAULT_TOP_SLIDERS = [
     id: 1,
     title: "Corporate Gift Hampers",
     image: "/banners/blog-banner-1.png",
-    link: "/category/corporate-gifts"
+    link: "/corporate-gifts"
   },
   {
     id: 2,
     title: "Personalised Print Kits",
     image: "/banners/blog-banner-2.png",
-    link: "/category/personalised-gifts"
+    link: "/personalised-gifts"
   },
   {
     id: 3,
     title: "Promotional Drinkware & Pens",
     image: "/banners/banner-901.png",
-    link: "/category/drinkware"
+    link: "/drinkware"
   },
   {
     id: 4,
     title: "Doctor & Healthcare Gifts",
     image: "/banners/banner-902.png",
-    link: "/category/doctor-gifts"
+    link: "/doctor-gifts"
   },
   {
     id: 5,
     title: "Event Merch & Trophies",
     image: "/banners/banner-904.png",
-    link: "/category/trophies"
+    link: "/trophies"
   },
   {
     id: 6,
     title: "Customized Festive Packaging",
     image: "/banners/banner-905.png",
-    link: "/category/gift-sets"
+    link: "/gift-sets"
   }
 ];
 
@@ -253,7 +253,7 @@ const Blog = () => {
       return {
         title: b.title || "Slider & banner",
         image: b.image || b.large || b.image_url_desktop || "/banners/pdp_small_banner_1.jpg",
-        link: b.target_url || b.target || "/category/corporate-gifts"
+        link: b.target_url || b.target || "/corporate-gifts"
       };
     }
     if (Array.isArray(blogHeroBanners) && blogHeroBanners.length > 1) {
@@ -261,13 +261,13 @@ const Blog = () => {
       return {
         title: b.title || "Slider & banner",
         image: b.image || b.large || b.image_url_desktop || "/banners/pdp_small_banner_1.jpg",
-        link: b.target_url || b.target || "/category/corporate-gifts"
+        link: b.target_url || b.target || "/corporate-gifts"
       };
     }
     return {
       title: "Slider & banner",
       image: "/banners/pdp_small_banner_1.jpg",
-      link: "/category/corporate-gifts"
+      link: "/corporate-gifts"
     };
   }, [blogMidBanners, blogHeroBanners]);
 

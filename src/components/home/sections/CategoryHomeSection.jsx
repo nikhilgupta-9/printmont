@@ -276,7 +276,7 @@ function CategoryHomeSection({ section = {}, isMobile = false }) {
     backgroundSize: hasBgImage ? "cover" : undefined,
     backgroundPosition: hasBgImage ? "center" : undefined,
     border: bgColor || hasBgImage ? "1px solid rgba(15, 23, 42, 0.06)" : "1px solid #e2e8f0",
-    padding: "4px",
+    padding: isMobile ? "0" : "8px",
     overflow: "hidden",
     contain: "layout style",
   };

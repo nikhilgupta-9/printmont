@@ -267,19 +267,25 @@ const ProductPageHeader = ({
             return;
         }
 
+        const currentUrl = location.pathname + location.search;
+        const hasPreviousHistory =
+            window.history.state &&
+            typeof window.history.state.idx === 'number' &&
+            window.history.state.idx > 0;
+
         // If on auth pages (login), return to origin page, not loop into protected redirectParam
         if (isAuthPage) {
             const lastPage = sessionStorage.getItem('pm_last_visited_page');
             const isProtected = (url) => url && (url.startsWith('/user') || url.includes('profile-edit'));
 
-            if (window.history.length > 1) {
+            if (hasPreviousHistory) {
                 navigate(-1);
                 return;
             }
 
             if (
                 lastPage &&
-                lastPage !== location.pathname &&
+                lastPage !== currentUrl &&
                 !lastPage.startsWith('/login') &&
                 !lastPage.startsWith('/signup') &&
                 !lastPage.startsWith('/register') &&
@@ -297,24 +303,33 @@ const ProductPageHeader = ({
         // Check if redirect query param or location state exists
         const searchParams = new URLSearchParams(location.search);
         const redirectParam = searchParams.get('redirect') || location.state?.from;
-        if (redirectParam && redirectParam !== location.pathname) {
+        if (redirectParam && redirectParam !== currentUrl) {
             navigate(redirectParam);
             return;
         }
 
-        // Check tracked origin page in sessionStorage
+        // Prefer real in-app browser history so pages with query params (like /allproducts?discount=1)
+        // don't loop back to themselves via pm_last_visited_page.
+        if (hasPreviousHistory) {
+            navigate(-1);
+            return;
+        }
+
+        // Fallback to tracked origin page only if it differs from the current URL (including query string)
         const lastPage = sessionStorage.getItem('pm_last_visited_page');
-        if (lastPage && lastPage !== location.pathname && !lastPage.startsWith('/login') && !lastPage.startsWith('/signup')) {
+        if (
+            lastPage &&
+            lastPage !== currentUrl &&
+            !lastPage.startsWith('/login') &&
+            !lastPage.startsWith('/signup') &&
+            !lastPage.startsWith('/register') &&
+            !lastPage.startsWith('/forgot-password')
+        ) {
             navigate(lastPage);
             return;
         }
 
-        // Fallback to browser history if available
-        if (window.history.length > 1) {
-            navigate(-1);
-        } else {
-            navigate('/');
-        }
+        navigate('/');
     };
 
     // --- Suggestion Box Component (API Driven) ---
@@ -638,7 +653,7 @@ const ProductPageHeader = ({
                     <div
                         className="w-100 shadow-sm position-relative d-none d-lg-block"
                         style={{
-                            backgroundColor: "#0b53a1",
+                            backgroundColor: bg || (desktopDesign === 'design1' ? '#ffffff' : (desktopDesign === 'design3' ? '#f8fafc' : '#0b53a1')),
                             zIndex: 1,
                             transform: showCategoryBar ? "translateY(0)" : "translateY(-100%)",
                             transition: "transform 0.3s ease-in-out",
@@ -648,9 +663,11 @@ const ProductPageHeader = ({
                         <Categories
                             showImages={showImages}
                             space="0"
-                            bg="#0b53a1"
-                            color="#ffffff"
+                            bg={bg}
+                            color={color}
                             isSticky={false}
+                            desktopDesign={desktopDesign}
+                            mobileDesign={mobileDesign}
                         />
                     </div>
                 )}

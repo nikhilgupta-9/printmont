@@ -156,7 +156,7 @@ export default function FeaturedProductGrid({ data = [], section, isMobile = fal
             return (
               <div key={idx} className="col-12 p-0">
                 <div 
-                  className="pm-mob-full-bleed border bg-white rounded-3 d-flex flex-column shadow-sm p-1"
+                  className="pm-mob-full-bleed border bg-white rounded-3 d-flex flex-column shadow-sm p-0"
                   style={{ overflow: "hidden" }}
                 >
                   {/* Header */}

@@ -18,8 +18,13 @@ const BASE_NAV_ITEMS = [
 const HIDDEN_ON = ["/login", "/signup", "/register", "/forgot-password", "/select-location", "/product/"];
 
 const SCROLL_HIDE_ON = (pathname) =>
-  pathname === "/" || pathname.startsWith("/allproducts") || pathname.startsWith("/products");
+  pathname === "/" ||
+  pathname.startsWith("/allproducts") ||
+  pathname.startsWith("/products") ||
+  pathname.startsWith("/category") ||
+  pathname.startsWith("/categories");
 
+const SCROLL_HIDE_BODY_CLASS = "pm-scroll-hide-bottom-nav";
 const SCROLL_THRESHOLD = 8;
 
 // Flipkart-style bottom tab bar, phones/tablets only (<992px) — hidden on desktop via CSS.
@@ -29,15 +34,21 @@ const MobileBottomNav = () => {
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
 
-  const scrollHideEnabled = SCROLL_HIDE_ON(location.pathname);
-
   useEffect(() => {
     setHidden(false);
     lastScrollY.current = window.scrollY;
 
-    if (!scrollHideEnabled) return undefined;
-
     const handleScroll = () => {
+      const scrollHideEnabled =
+        SCROLL_HIDE_ON(location.pathname) ||
+        document.body.classList.contains(SCROLL_HIDE_BODY_CLASS);
+
+      if (!scrollHideEnabled) {
+        setHidden(false);
+        lastScrollY.current = window.scrollY;
+        return;
+      }
+
       const currentY = window.scrollY;
       const delta = currentY - lastScrollY.current;
 
@@ -56,7 +67,7 @@ const MobileBottomNav = () => {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [scrollHideEnabled, location.pathname]);
+  }, [location.pathname]);
 
   // Insert the admin-controlled Offer Zone tab right after Home when enabled.
   const navItems = offerZone.enabled
@@ -85,7 +96,7 @@ const MobileBottomNav = () => {
     <>
       <div className="mobile-bottom-nav-spacer d-lg-none" aria-hidden="true" />
       <nav
-        className={`mobile-bottom-nav d-lg-none ${scrollHideEnabled && hidden ? "mobile-bottom-nav--hidden" : ""}`}
+        className={`mobile-bottom-nav d-lg-none ${hidden ? "mobile-bottom-nav--hidden" : ""}`}
         aria-label="Primary"
       >
         {navItems.map((item) => {

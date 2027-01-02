@@ -72,7 +72,7 @@ export default function MultiRowProductCarousel({
   }
 
   return (
-    <div className="multi-row-product-carousel my-2 p-1">
+    <div className="multi-row-product-carousel my-2 p-0">
       {/* Section Header */}
       <div className="d-flex justify-content-between align-items-center mb-2 px-1">
         <h5 className="mb-0 fw-bold text-dark" style={{ fontSize: "1.05rem" }}>

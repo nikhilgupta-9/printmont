@@ -126,7 +126,7 @@ export default function CompactCategoryGrid({
     backgroundColor: bgColor || (bgImage ? "transparent" : "#00a8ec"),
     backgroundSize: "cover",
     backgroundPosition: "center",
-    padding: "4px",
+    padding: "0",
     borderRadius: "0.5rem"
   };
 

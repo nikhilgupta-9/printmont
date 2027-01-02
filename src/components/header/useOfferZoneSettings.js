@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS = {
   enabled: false,
   label: 'Offer Zone',
   icon: 'tag',
-  link: '/offer-zone',
+  link: '/allproducts?discount=1',
 };
 
 const fetchOfferZoneSettings = () => {

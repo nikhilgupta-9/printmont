@@ -13,19 +13,19 @@ import "./BlogHeader.css";
 
 // Primary Category Navigation Bar Items (Navy Blue Strip)
 const PRIMARY_CATEGORIES = [
-  { name: "Gift Sets", url: "/category/gift-sets" },
-  { name: "Event Merchandise", url: "/category/event-merchandise" },
-  { name: "Cloths & Bags", url: "/category/cloths-bags" },
-  { name: "Trophies", url: "/category/trophies" },
-  { name: "Stationery", url: "/category/stationery" },
-  { name: "Office Supplies", url: "/category/office-supplies" },
-  { name: "Pens", url: "/category/pens" },
-  { name: "Keychain", url: "/category/keychain" },
-  { name: "Drinkware", url: "/category/drinkware" },
-  { name: "Personalised Gifts", url: "/category/personalised-gifts" },
-  { name: "Tech Products", url: "/category/tech-products" },
-  { name: "Diwali Gifts", url: "/category/diwali-gifts" },
-  { name: "Occasions", url: "/category/occasions" }
+  { name: "Gift Sets", url: "/gift-sets" },
+  { name: "Event Merchandise", url: "/event-merchandise" },
+  { name: "Cloths & Bags", url: "/cloths-bags" },
+  { name: "Trophies", url: "/trophies" },
+  { name: "Stationery", url: "/stationery" },
+  { name: "Office Supplies", url: "/office-supplies" },
+  { name: "Pens", url: "/pens" },
+  { name: "Keychain", url: "/keychain" },
+  { name: "Drinkware", url: "/drinkware" },
+  { name: "Personalised Gifts", url: "/personalised-gifts" },
+  { name: "Tech Products", url: "/tech-products" },
+  { name: "Diwali Gifts", url: "/diwali-gifts" },
+  { name: "Occasions", url: "/occasions" }
 ];
 
 // Blog Topic Bar Items (Sub-Navigation according to PDF Mockup & FNP Mobile Category Chips)

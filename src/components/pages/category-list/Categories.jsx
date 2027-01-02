@@ -12,6 +12,7 @@ import { API_ENDPOINTS, ASSET_URL, resolveImageUrl } from "../../../config/apiEn
 import useHeaderSettings from "../../header/useHeaderSettings";
 import useOfferZoneSettings from "../../header/useOfferZoneSettings";
 import OfferZoneIcon from "../../header/OfferZoneIcon";
+import { stripCategoryPrefix } from "../../../utils/seo";
 import "./categories.css";
 
 // Site's blue theme (same blue used on the inner-page category bar background).
@@ -391,6 +392,31 @@ const Categories = ({
     );
   };
 
+  const renderOfferZoneThumb = (isMobile = false) => {
+    const sizePx = isMobile
+      ? (isTabletRange ? Math.min(categoryImageSize, 64) : Math.min(categoryImageSize, 56))
+      : categoryImageSize;
+    return (
+      <span
+        className="mb-1 d-flex align-items-center justify-content-center offer-zone-mobile-thumb"
+        style={{
+          width: `${sizePx}px`,
+          height: `${sizePx}px`,
+          maxWidth: `${sizePx}px`,
+          maxHeight: `${sizePx}px`,
+          borderRadius: shapeBorderRadius,
+          aspectRatio: "1 / 1",
+          background: "linear-gradient(135deg, #e8f1fb 0%, #dbeafe 100%)",
+          color: "#0b53a1",
+          flexShrink: 0,
+          transition: "transform 0.25s ease, border-radius 0.25s ease, box-shadow 0.25s ease"
+        }}
+      >
+        <OfferZoneIcon icon={offerZone.icon} size={Math.max(16, Math.round(sizePx * 0.42))} />
+      </span>
+    );
+  };
+
   const getDesktopOrder = (cat) => {
     if (!cat) return 999999;
     if (showImages) {
@@ -436,11 +462,22 @@ const Categories = ({
       });
     return limit ? visible.slice(0, limit) : visible;
   })();
+  const offerZoneEntry = offerZone.enabled
+    ? {
+        id: '__offer-zone__',
+        name: offerZone.label,
+        url: offerZone.link,
+        isOfferZone: true,
+      }
+    : null;
+  const mobileItems = offerZoneEntry ? [offerZoneEntry, ...mobileCategories] : mobileCategories;
+  const tabletItems = offerZoneEntry ? [offerZoneEntry, ...displayCategories] : displayCategories;
+
   const columnsData = [];
-  for (let i = 0; i < mobileCategories.length; i += 2) {
+  for (let i = 0; i < mobileItems.length; i += 2) {
     columnsData.push({
-      top: mobileCategories[i],
-      bottom: mobileCategories[i + 1] || null
+      top: mobileItems[i],
+      bottom: mobileItems[i + 1] || null
     });
   }
 
@@ -454,12 +491,130 @@ const Categories = ({
       ? (activeDesktopDesign === 'design2' ? '#ffffff' : '#212121')
       : '#212121'
   );
+  const normalizedBg = (effectiveBg || '').toLowerCase().replace(/\s+/g, '');
+  const normalizedColor = (effectiveColor || '').toLowerCase().replace(/\s+/g, '');
   const isDarkNav = (
-    effectiveColor?.toLowerCase() === '#ffffff' || 
-    effectiveBg?.toLowerCase() === '#0b53a1' || 
-    effectiveBg?.toLowerCase() === '#085885' ||
+    normalizedColor === '#ffffff' ||
+    normalizedColor === '#fff' ||
+    normalizedColor === 'white' ||
+    normalizedBg === '#0b53a1' ||
+    normalizedBg === '#0c53a1' ||
+    normalizedBg === '#085885' ||
+    normalizedBg === 'rgb(11,83,161)' ||
+    normalizedBg === 'rgb(12,83,161)' ||
     activeDesktopDesign === 'design2'
   );
+  const offerZoneTextColor = isDarkNav ? '#fde047' : '#0b53a1';
+
+  const renderDesign1Tile = (node) => {
+    if (!node) return null;
+    if (node.isOfferZone) {
+      return (
+        <Link
+          to={offerZone.link}
+          className="d-flex flex-column align-items-center text-center text-decoration-none w-100 offer-zone-menu-item"
+          title={offerZone.label}
+        >
+          {showImages && renderOfferZoneThumb(true)}
+          <small
+            className="fw-bold text-truncate w-100"
+            style={{
+              fontSize: isTabletRange ? "13px" : "11px",
+              color: offerZoneTextColor,
+              lineHeight: "1.2",
+              marginTop: "3px"
+            }}
+          >
+            {!showImages && (
+              <OfferZoneIcon
+                icon={offerZone.icon}
+                size={isTabletRange ? 14 : 12}
+                className="me-1"
+              />
+            )}
+            {offerZone.label}
+          </small>
+        </Link>
+      );
+    }
+    return (
+      <Link
+        to={stripCategoryPrefix(node.url || `/${node.slug}`)}
+        className="d-flex flex-column align-items-center text-center text-decoration-none w-100"
+        title={node.name}
+      >
+        {showImages && renderCategoryThumb(node, "", true)}
+        <small
+          className="fw-medium text-truncate w-100"
+          style={{
+            fontSize: isTabletRange ? "13px" : "11px",
+            color: effectiveColor,
+            lineHeight: "1.2",
+            marginTop: "3px"
+          }}
+        >
+          {node.mobile?.title || node.mobile_topbar_title || node.name}
+        </small>
+      </Link>
+    );
+  };
+
+  const renderDesign2Pill = (cat, idx) => {
+    if (cat.isOfferZone) {
+      return (
+        <Link
+          key={cat.id}
+          to={offerZone.link}
+          className="d-flex align-items-center gap-2 px-3 py-1 text-decoration-none rounded-pill offer-zone-menu-item"
+          style={{
+            backgroundColor: '#e8f1fb',
+            border: '1px solid #bfdbfe',
+            whiteSpace: 'nowrap',
+            flexShrink: 0
+          }}
+          title={offerZone.label}
+        >
+          <span
+            className="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+            style={{
+              width: showImages ? (isTabletRange ? '28px' : '22px') : 'auto',
+              height: showImages ? (isTabletRange ? '28px' : '22px') : 'auto',
+              backgroundColor: showImages ? '#dbeafe' : 'transparent',
+              color: '#0b53a1'
+            }}
+          >
+            <OfferZoneIcon icon={offerZone.icon} size={isTabletRange ? 16 : 14} />
+          </span>
+          <span style={{ fontSize: isTabletRange ? '14px' : '12px', fontWeight: '700', color: '#0b53a1' }}>
+            {offerZone.label}
+          </span>
+        </Link>
+      );
+    }
+    return (
+      <Link
+        key={cat.id || idx}
+        to={stripCategoryPrefix(cat.url || `/${cat.slug}`)}
+        className="d-flex align-items-center gap-2 px-3 py-1 text-decoration-none rounded-pill"
+        style={{
+          backgroundColor: '#f1f5f9',
+          border: '1px solid #e2e8f0',
+          whiteSpace: 'nowrap',
+          flexShrink: 0
+        }}
+        title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
+      >
+        {showImages && (
+          <div style={{ width: isTabletRange ? '28px' : '22px', height: isTabletRange ? '28px' : '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
+            {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
+          </div>
+        )}
+        <span style={{ fontSize: isTabletRange ? '14px' : '12px', fontWeight: '600', color: effectiveColor }}>
+          {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
+        </span>
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -487,22 +642,41 @@ const Categories = ({
             className="d-flex overflow-x-auto hide-scrollbar w-100 align-items-start"
             style={{ gap: "18px", padding: "2px 12px 4px", WebkitOverflowScrolling: "touch" }}
           >
-            {displayCategories.map((item, index) => (
-              <Link
-                key={item.id || index}
-                to={item.url || `/category/${item.slug}`}
-                className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0"
-                style={{ width: "72px" }}
-                title={item.desktop?.title || item.desktop_menu_title || item.name}
-              >
-                {showImages && renderCategoryThumb(item, "", false)}
-                <small
-                  className="fw-medium text-truncate w-100"
-                  style={{ fontSize: "12px", color: effectiveColor, lineHeight: "1.2", marginTop: showImages ? "3px" : "0" }}
+            {tabletItems.map((item, index) => (
+              item.isOfferZone ? (
+                <Link
+                  key={item.id}
+                  to={offerZone.link}
+                  className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0 offer-zone-menu-item"
+                  style={{ width: "72px" }}
+                  title={offerZone.label}
                 >
-                  {item.desktop?.title || item.desktop_menu_title || item.name}
-                </small>
-              </Link>
+                  {showImages && renderOfferZoneThumb(false)}
+                  <small
+                    className="fw-bold text-truncate w-100"
+                    style={{ fontSize: "12px", color: offerZoneTextColor, lineHeight: "1.2", marginTop: showImages ? "3px" : "0" }}
+                  >
+                    {!showImages && <OfferZoneIcon icon={offerZone.icon} size={14} className="me-1" />}
+                    {offerZone.label}
+                  </small>
+                </Link>
+              ) : (
+                <Link
+                  key={item.id || index}
+                  to={stripCategoryPrefix(item.url || `/${item.slug}`)}
+                  className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0"
+                  style={{ width: "72px" }}
+                  title={item.desktop?.title || item.desktop_menu_title || item.name}
+                >
+                  {showImages && renderCategoryThumb(item, "", false)}
+                  <small
+                    className="fw-medium text-truncate w-100"
+                    style={{ fontSize: "12px", color: effectiveColor, lineHeight: "1.2", marginTop: showImages ? "3px" : "0" }}
+                  >
+                    {item.desktop?.title || item.desktop_menu_title || item.name}
+                  </small>
+                </Link>
+              )
             ))}
           </div>
         ) : activeMobileDesign === 'design2' ? (
@@ -516,54 +690,10 @@ const Categories = ({
           >
             <div className="d-flex flex-column gap-2">
               <div className="d-flex gap-2">
-                {mobileCategories.filter((_, idx) => idx % 2 === 0).map((cat, idx) => (
-                  <Link
-                    key={cat.id || idx}
-                    to={cat.url || `/category/${cat.slug}`}
-                    className="d-flex align-items-center gap-2 px-3 py-1 text-decoration-none rounded-pill"
-                    style={{
-                      backgroundColor: '#f1f5f9',
-                      border: '1px solid #e2e8f0',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0
-                    }}
-                    title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-                  >
-                    {showImages && (
-                      <div style={{ width: isTabletRange ? '28px' : '22px', height: isTabletRange ? '28px' : '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                        {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
-                      </div>
-                    )}
-                    <span style={{ fontSize: isTabletRange ? '14px' : '12px', fontWeight: '600', color: effectiveColor }}>
-                      {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-                    </span>
-                  </Link>
-                ))}
+                {mobileItems.filter((_, idx) => idx % 2 === 0).map((cat, idx) => renderDesign2Pill(cat, idx))}
               </div>
               <div className="d-flex gap-2">
-                {mobileCategories.filter((_, idx) => idx % 2 !== 0).map((cat, idx) => (
-                  <Link
-                    key={cat.id || idx}
-                    to={cat.url || `/category/${cat.slug}`}
-                    className="d-flex align-items-center gap-2 px-3 py-1 text-decoration-none rounded-pill"
-                    style={{
-                      backgroundColor: '#f1f5f9',
-                      border: '1px solid #e2e8f0',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0
-                    }}
-                    title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-                  >
-                    {showImages && (
-                      <div style={{ width: isTabletRange ? '28px' : '22px', height: isTabletRange ? '28px' : '22px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                        {renderCategoryThumb(cat, "w-100 h-100 object-fit-cover", true)}
-                      </div>
-                    )}
-                    <span style={{ fontSize: isTabletRange ? '14px' : '12px', fontWeight: '600', color: effectiveColor }}>
-                      {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-                    </span>
-                  </Link>
-                ))}
+                {mobileItems.filter((_, idx) => idx % 2 !== 0).map((cat, idx) => renderDesign2Pill(cat, idx))}
               </div>
             </div>
           </div>
@@ -576,26 +706,66 @@ const Categories = ({
               WebkitOverflowScrolling: "touch"
             }}
           >
-            {mobileCategories.map((cat, idx) => (
-              <Link
-                key={cat.id || idx}
-                to={cat.url || `/category/${cat.slug}`}
-                className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0"
-                style={{ width: isTabletRange ? '84px' : '64px' }}
-                title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-              >
-                {showImages && (
-                  <div style={{ width: isTabletRange ? '72px' : '56px', height: isTabletRange ? '72px' : '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid #0b53a1', padding: '2px' }}>
-                    {renderCategoryThumb(cat, "w-100 h-100 rounded-circle object-fit-cover", true)}
-                  </div>
-                )}
-                <small
-                  className="fw-semibold text-truncate w-100 mt-1"
-                  style={{ fontSize: isTabletRange ? '13px' : '11px', color: effectiveColor, lineHeight: '1.2' }}
+            {mobileItems.map((cat, idx) => (
+              cat.isOfferZone ? (
+                <Link
+                  key={cat.id}
+                  to={offerZone.link}
+                  className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0 offer-zone-menu-item"
+                  style={{ width: isTabletRange ? '84px' : '64px' }}
+                  title={offerZone.label}
                 >
-                  {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-                </small>
-              </Link>
+                  {showImages && (
+                    <div
+                      style={{
+                        width: isTabletRange ? '72px' : '56px',
+                        height: isTabletRange ? '72px' : '56px',
+                        borderRadius: '50%',
+                        overflow: 'hidden',
+                        border: '2px solid #0b53a1',
+                        padding: '2px'
+                      }}
+                    >
+                      <span
+                        className="w-100 h-100 rounded-circle d-flex align-items-center justify-content-center"
+                        style={{
+                          background: 'linear-gradient(135deg, #e8f1fb 0%, #dbeafe 100%)',
+                          color: '#0b53a1'
+                        }}
+                      >
+                        <OfferZoneIcon icon={offerZone.icon} size={isTabletRange ? 28 : 22} />
+                      </span>
+                    </div>
+                  )}
+                  <small
+                    className="fw-bold text-truncate w-100 mt-1"
+                    style={{ fontSize: isTabletRange ? '13px' : '11px', color: offerZoneTextColor, lineHeight: '1.2' }}
+                  >
+                    {!showImages && <OfferZoneIcon icon={offerZone.icon} size={isTabletRange ? 14 : 12} className="me-1" />}
+                    {offerZone.label}
+                  </small>
+                </Link>
+              ) : (
+                <Link
+                  key={cat.id || idx}
+                  to={stripCategoryPrefix(cat.url || `/${cat.slug}`)}
+                  className="d-flex flex-column align-items-center text-center text-decoration-none flex-shrink-0"
+                  style={{ width: isTabletRange ? '84px' : '64px' }}
+                  title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
+                >
+                  {showImages && (
+                    <div style={{ width: isTabletRange ? '72px' : '56px', height: isTabletRange ? '72px' : '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid #0b53a1', padding: '2px' }}>
+                      {renderCategoryThumb(cat, "w-100 h-100 rounded-circle object-fit-cover", true)}
+                    </div>
+                  )}
+                  <small
+                    className="fw-semibold text-truncate w-100 mt-1"
+                    style={{ fontSize: isTabletRange ? '13px' : '11px', color: effectiveColor, lineHeight: '1.2' }}
+                  >
+                    {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
+                  </small>
+                </Link>
+              )
             ))}
           </div>
         ) : activeMobileDesign === 'design4' ? (
@@ -608,22 +778,41 @@ const Categories = ({
               borderBottom: '1px solid #e2e8f0'
             }}
           >
-            {mobileCategories.map((cat, idx) => (
-              <Link
-                key={cat.id || idx}
-                to={cat.url || `/category/${cat.slug}`}
-                className="d-flex align-items-center gap-1 px-3 py-1 text-decoration-none rounded-pill flex-shrink-0"
-                style={{
-                  backgroundColor: idx === 0 ? '#0b53a1' : '#f1f5f9',
-                  color: idx === 0 ? '#ffffff' : effectiveColor,
-                  fontSize: isTabletRange ? '14px' : '12px',
-                  fontWeight: '600',
-                  padding: isTabletRange ? '8px 16px' : undefined
-                }}
-                title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-              >
-                {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
-              </Link>
+            {mobileItems.map((cat, idx) => (
+              cat.isOfferZone ? (
+                <Link
+                  key={cat.id}
+                  to={offerZone.link}
+                  className="d-flex align-items-center gap-1 px-3 py-1 text-decoration-none rounded-pill flex-shrink-0 offer-zone-menu-item"
+                  style={{
+                    backgroundColor: isDarkNav ? '#fde047' : '#0b53a1',
+                    color: isDarkNav ? '#0b53a1' : '#ffffff',
+                    fontSize: isTabletRange ? '14px' : '12px',
+                    fontWeight: '700',
+                    padding: isTabletRange ? '8px 16px' : undefined
+                  }}
+                  title={offerZone.label}
+                >
+                  <OfferZoneIcon icon={offerZone.icon} size={isTabletRange ? 15 : 13} />
+                  <span>{offerZone.label}</span>
+                </Link>
+              ) : (
+                <Link
+                  key={cat.id || idx}
+                  to={stripCategoryPrefix(cat.url || `/${cat.slug}`)}
+                  className="d-flex align-items-center gap-1 px-3 py-1 text-decoration-none rounded-pill flex-shrink-0"
+                  style={{
+                    backgroundColor: idx === 0 ? '#0b53a1' : '#f1f5f9',
+                    color: idx === 0 ? '#ffffff' : effectiveColor,
+                    fontSize: isTabletRange ? '14px' : '12px',
+                    fontWeight: '600',
+                    padding: isTabletRange ? '8px 16px' : undefined
+                  }}
+                  title={cat.mobile?.title || cat.mobile_topbar_title || cat.name}
+                >
+                  {cat.mobile?.title || cat.mobile_topbar_title || cat.name}
+                </Link>
+              )
             ))}
           </div>
         ) : (
@@ -654,46 +843,8 @@ const Categories = ({
                   gap: '8px'
                 }}
               >
-                {col.top && (
-                  <Link
-                    to={col.top.url || `/category/${col.top.slug}`}
-                    className="d-flex flex-column align-items-center text-center text-decoration-none w-100"
-                    title={col.top.name}
-                  >
-                    {showImages && renderCategoryThumb(col.top, "", true)}
-                    <small
-                      className="fw-medium text-truncate w-100"
-                      style={{
-                        fontSize: isTabletRange ? "13px" : "11px",
-                        color: effectiveColor,
-                        lineHeight: "1.2",
-                        marginTop: "3px"
-                      }}
-                    >
-                      {col.top.mobile?.title || col.top.mobile_topbar_title || col.top.name}
-                    </small>
-                  </Link>
-                )}
-                {col.bottom && (
-                  <Link
-                    to={col.bottom.url || `/category/${col.bottom.slug}`}
-                    className="d-flex flex-column align-items-center text-center text-decoration-none w-100"
-                    title={col.bottom.name}
-                  >
-                    {showImages && renderCategoryThumb(col.bottom, "", true)}
-                    <small
-                      className="fw-medium text-truncate w-100"
-                      style={{
-                        fontSize: isTabletRange ? "13px" : "11px",
-                        color: effectiveColor,
-                        lineHeight: "1.2",
-                        marginTop: "3px"
-                      }}
-                    >
-                      {col.bottom.mobile?.title || col.bottom.mobile_topbar_title || col.bottom.name}
-                    </small>
-                  </Link>
-                )}
+                {renderDesign1Tile(col.top)}
+                {renderDesign1Tile(col.bottom)}
               </div>
             ))}
           </div>
@@ -757,7 +908,7 @@ const Categories = ({
                   }}
                 >
                   <Link 
-                    to={item.url || `/category/${item.slug}`} 
+                    to={stripCategoryPrefix(item.url || `/${item.slug}`)} 
                     className="category-desktop-card text-decoration-none" 
                     title={item.desktop?.title || item.desktop_menu_title || item.name}
                   >
@@ -806,7 +957,7 @@ const Categories = ({
                                 onMouseEnter={() => setActiveSubCategory(sIdx)}
                               >
                                 <Link
-                                  to={sub.url || `/category/${sub.slug}`}
+                                  to={stripCategoryPrefix(sub.url || `/${sub.slug}`)}
                                   className="fk-subcat-link"
                                 >
                                   <span>{sub.name}</span>
@@ -824,7 +975,7 @@ const Categories = ({
                               More in {currentSub.name}
                             </div>
                             <Link
-                              to={currentSub.url || `/category/${currentSub.slug}`}
+                              to={stripCategoryPrefix(currentSub.url || `/${currentSub.slug}`)}
                               className="fk-subsub-link fk-subsub-all"
                             >
                               All
@@ -832,7 +983,7 @@ const Categories = ({
                             {currentSubChildren.map((m, mIdx) => (
                               <Link
                                 key={m.id || mIdx}
-                                to={m.url || `/category/${m.slug}`}
+                                to={stripCategoryPrefix(m.url || `/${m.slug}`)}
                                 className="fk-subsub-link"
                               >
                                 {m.name}
@@ -890,7 +1041,7 @@ const Categories = ({
                   onMouseLeave={handleCategoryMouseLeave}
                 >
                   <Link 
-                    to={item.url || `/category/${item.slug}`} 
+                    to={stripCategoryPrefix(item.url || `/${item.slug}`)} 
                     className="fnp-inner-cat-link" 
                     title={item.desktop?.title || item.desktop_menu_title || item.name}
                   >
@@ -904,14 +1055,10 @@ const Categories = ({
                     )}
                   </Link>
 
-                  {/* FNP MULTI-COLUMN MEGA MENU DROPDOWN (6 Columns: 4 Subcategory + 2 Showcase Image) */}
+                  {/* FNP MULTI-COLUMN MEGA MENU DROPDOWN (Dynamic up to 5 columns based on content) */}
                   {isHovered && hasDropdown && (() => {
-                    const NUM_COLS = 4;
-                    const NUM_IMAGE_COLS = 2;
-                    const subcatColumns = Array.from({ length: NUM_COLS }, () => []);
-                    itemChildren.forEach((sub, sIdx) => {
-                      subcatColumns[sIdx % NUM_COLS].push(sub);
-                    });
+                    const MAX_TOTAL_COLS = 5;
+                    const MAX_IMAGE_COLS = 2;
 
                     // Determine showcase banner image
                     const bannerImg = item.menu_image || 
@@ -920,7 +1067,7 @@ const Categories = ({
                       item.image || 
                       (itemChildren[0] && (itemChildren[0].menu_image || itemChildren[0].image));
 
-                    // Always exactly NUM_IMAGE_COLS image slots (columns 5 & 6), fed from the admin-managed showcase banners API data
+                    // Showcase banners fed from admin API data (max 2)
                     const apiBanners = (item.showcase_banners && item.showcase_banners.length > 0)
                       ? item.showcase_banners
                       : (item.desktop?.showcase_banners && item.desktop.showcase_banners.length > 0)
@@ -928,9 +1075,19 @@ const Categories = ({
                       : (bannerImg ? [{
                           image: getImageUrl(bannerImg),
                           title: item.desktop?.title || item.desktop_menu_title || item.name,
-                          url: item.url || `/category/${item.slug}`
+                          url: stripCategoryPrefix(item.url || `/${item.slug}`)
                         }] : []);
-                    const imageSlots = Array.from({ length: NUM_IMAGE_COLS }, (_, i) => apiBanners[i] || null);
+                    const filledBanners = apiBanners.slice(0, MAX_IMAGE_COLS).filter(Boolean);
+                    const bannerColCount = filledBanners.length;
+                    const singleBannerMode = bannerColCount === 1;
+
+                    // Remaining columns out of 5 go to subcategories (no empty wasted columns)
+                    const maxLinkCols = Math.max(1, MAX_TOTAL_COLS - bannerColCount);
+                    const numLinkCols = Math.max(1, Math.min(maxLinkCols, itemChildren.length));
+                    const subcatColumns = Array.from({ length: numLinkCols }, () => []);
+                    itemChildren.forEach((sub, sIdx) => {
+                      subcatColumns[sIdx % numLinkCols].push(sub);
+                    });
 
                     return (
                       <div
@@ -938,11 +1095,17 @@ const Categories = ({
                         onMouseEnter={handleDropdownMouseEnter}
                         onMouseLeave={handleCategoryMouseLeave}
                       >
-                        <div className="fnp-mega-columns-wrapper fnp-mega-grid-6col">
-                          {subcatColumns.map((columnSubs, colIdx) => {
-                            if (!columnSubs || columnSubs.length === 0) return null;
-
-                            return (
+                        <div
+                          className={`fnp-mega-columns-wrapper ${bannerColCount === 0 ? 'no-banners' : (singleBannerMode ? 'has-1-banner' : 'has-2-banners')}`}
+                          style={{ '--link-cols': numLinkCols }}
+                        >
+                          {item.desktop?.description && item.desktop?.description_status !== 'hide' && (
+                            <div className="fnp-mega-desc-banner">
+                              {item.desktop.description}
+                            </div>
+                          )}
+                          <div className="fnp-mega-links-grid">
+                            {subcatColumns.map((columnSubs, colIdx) => (
                               <div key={colIdx} className="fnp-mega-column">
                                 {columnSubs.map((sub, sIdx) => {
                                   const subChildren = getArray(sub.children)
@@ -956,7 +1119,7 @@ const Categories = ({
 
                                   return (
                                     <div key={sub.id || sIdx} className="fnp-mega-subcat-group">
-                                      <Link to={sub.url || `/category/${sub.slug}`} className="fnp-mega-column-title">
+                                      <Link to={stripCategoryPrefix(sub.url || `/${sub.slug}`)} className="fnp-mega-column-title">
                                         {sub.desktop?.title || sub.desktop_menu_title || sub.name}
                                       </Link>
                                       <div className="fnp-mega-links-list">
@@ -965,7 +1128,7 @@ const Categories = ({
                                           const tagBg = m.desktop?.tag_bg || m.desktop_menu_tag_bg;
                                           const showTag = tag || (mIdx === 0 && (sIdx === 1 || colIdx === 1 || colIdx === 3));
                                           return (
-                                            <Link key={m.id || mIdx} to={m.url || `/category/${m.slug}`} className="fnp-mega-link">
+                                            <Link key={m.id || mIdx} to={stripCategoryPrefix(m.url || `/${m.slug}`)} className="fnp-mega-link">
                                               <span className="fnp-mega-link-name">{m.desktop?.title || m.desktop_menu_title || m.name}</span>
                                               {showTag && (
                                                 <span 
@@ -983,14 +1146,15 @@ const Categories = ({
                                   );
                                 })}
                               </div>
-                            );
-                          })}
-                          {/* Columns 5 & 6: Showcase Images (admin-managed, API-connected) */}
-                          {imageSlots.map((b, bIdx) => (
-                            <div key={`img-${bIdx}`} className="fnp-mega-column fnp-mega-image-col">
-                              {b ? (
+                            ))}
+                          </div>
+                          {/* Right Showcase Panel (shown only when banners exist — 1 or 2 dynamic cols) */}
+                          {bannerColCount > 0 && (
+                            <div className={`fnp-mega-showcase-panel ${singleBannerMode ? 'is-single' : ''}`}>
+                              {filledBanners.map((b, bIdx) => (
                                 <Link
-                                  to={b.url || item.url || `/category/${item.slug}`}
+                                  key={`img-${bIdx}`}
+                                  to={stripCategoryPrefix(b.url || item.url || `/${item.slug}`)}
                                   className="fnp-mega-banner-card text-decoration-none"
                                 >
                                   <div className="fnp-mega-banner-img-wrapper">
@@ -998,18 +1162,16 @@ const Categories = ({
                                       src={getImageUrl(b.image)}
                                       alt={b.title || item.name}
                                       className="fnp-mega-banner-img"
-                                      onError={(e) => { e.target.src = '/default-img.jpg'; }}
+                                      onError={(e) => { e.target.onerror = null; e.target.src = '/default-img.jpg'; }}
                                     />
                                   </div>
                                   <div className="fnp-mega-banner-footer">
                                     <span>{b.title || item.desktop?.title || item.desktop_menu_title || item.name}</span>
                                   </div>
                                 </Link>
-                              ) : (
-                                <div className="fnp-mega-image-col-empty" aria-hidden="true" />
-                              )}
+                              ))}
                             </div>
-                          ))}
+                          )}
                         </div>
                       </div>
                     );

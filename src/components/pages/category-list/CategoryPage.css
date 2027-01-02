@@ -7,24 +7,37 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* ── Printmont Brand Colors ── */
-  --cp-primary:   rgb(11, 83, 161);       /* bg-theme */
-  --cp-primary-dark: rgb(8, 62, 122);     /* hover/active */
-  --cp-primary-light: rgb(240, 245, 255); /* light-bg-theme tint */
+  /* ── Printmont Global Theme Tokens (theme/THEME.md) ── */
+  --pm-primary:         #d9531e;
+  --pm-primary-hover:   #b83e0e;
+  --pm-secondary:       #0b53a1;
+  --pm-secondary-hover: #083b70;
+  --pm-text-dark:       #1e293b;
+  --pm-text-muted:      #64748b;
+  --pm-border:          #e2e8f0;
+  --pm-bg-light:        #f8fafc;
+  --pm-bg-tint-blue:    #f1f8fc;
+  --pm-success:         #16a34a;
+  --pm-danger:          #dc3545;
 
-  /* ── Supporting Colors ── */
-  --cp-accent:    #f59e0b;
-  --cp-green:     #10b981;
-  --cp-red:       #ef4444;
-  --cp-amber:     #f59e0b;
-  --cp-dark:      #111827;
-  --cp-mid:       #374151;
-  --cp-muted:     #6b7280;
-  --cp-border:    #e5e7eb;
-  --cp-bg:        rgb(247, 249, 255);     /* matches .custom-bg */
-  --cp-white:     #ffffff;
-  --cp-radius:    10px;
-  --cp-shadow:    0 2px 12px rgba(11, 83, 161, 0.10);
+  /* ── Category Page Aliases (mapped strictly to THEME.md tokens) ── */
+  --cp-primary:       var(--pm-secondary);
+  --cp-primary-dark:  var(--pm-secondary-hover);
+  --cp-primary-light: var(--pm-bg-tint-blue);
+  --cp-accent:        var(--pm-primary);
+  --cp-accent-hover:  var(--pm-primary-hover);
+  --cp-green:         var(--pm-success);
+  --cp-red:           var(--pm-danger);
+  --cp-amber:         var(--pm-primary);
+  --cp-dark:          var(--pm-text-dark);
+  --cp-mid:           var(--pm-text-dark);
+  --cp-muted:         var(--pm-text-muted);
+  --cp-border:        var(--pm-border);
+  --cp-bg:            var(--pm-bg-light);
+  --cp-white:         #ffffff;
+  --cp-radius:        10px;
+  --cp-shadow:        0 4px 16px rgba(0, 0, 0, 0.04);
+  --cp-shadow-mob:    0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .category-page * {
@@ -33,8 +46,10 @@
 }
 
 .category-page {
-  background: var(--cp-bg);
+  background: var(--pm-bg-light);
   min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--pm-text-dark);
 }
 
 /* ── Section spacing ───────────────────────────── */
@@ -215,8 +230,9 @@
   cursor: pointer;
 }
 .cpcard:hover {
-  box-shadow: 0 8px 28px rgba(108,58,255,0.15);
-  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(11, 83, 161, 0.18);
+  border-color: var(--pm-secondary);
+  transform: translateY(-2px);
 }
 .cpcard-img-wrap {
   position: relative; overflow: hidden;
@@ -388,7 +404,7 @@
    STATS BAR (Desktop only)
    ══════════════════════════════════════════════ */
 .stats-bar {
-  background: linear-gradient(135deg, rgb(11, 83, 161) 0%, rgb(8, 62, 122) 100%);
+  background: linear-gradient(135deg, var(--pm-secondary) 0%, var(--pm-secondary-hover) 100%);
   color: #fff;
   padding: 28px 60px;
   align-items: center; justify-content: center;
@@ -538,7 +554,7 @@
 /* Offer Zone */
 .offer-zone {
   margin: 14px;
-  background: linear-gradient(135deg, rgb(8, 50, 100) 0%, rgb(11, 83, 161) 100%);
+  background: linear-gradient(135deg, var(--pm-secondary-hover) 0%, var(--pm-secondary) 100%);
   border-radius: var(--cp-radius);
   overflow: hidden;
   padding: 16px 0 8px;
@@ -620,23 +636,30 @@
 .mob-quicklink-item:hover { background: var(--cp-primary-light); color: var(--cp-primary); font-weight: 600; }
 
 /* ══════════════════════════════════════════════
-   DESKTOP CONTAINER
+   DESKTOP CONTAINER (THEME.md: 1400px max, clean 8px rhythm)
    ══════════════════════════════════════════════ */
 .cp-desktop-inner {
-  max-width: 1440px;
-  margin: 0 auto; /* Margin to show grey background on top/bottom */
-  padding: 0; /* Removed padding so banners stretch to the edges */
-  background-color: #ffffff; /* Make the whole center column white */
-  box-shadow: 0 1px 4px rgba(0,0,0,0.04); /* Optional subtle shadow for the "sheet" */
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px;
+  background-color: var(--cp-white);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-/* White card sections (now transparent inside the white container) */
+/* White card sections inside desktop container */
 .cp-card-section {
-  background: transparent;
-  border-radius: 0;
-  margin: 0 0 24px 0; /* Added bottom margin to create gaps between components on the white bg */
-  padding: 0;
-  box-shadow: none;
+  background: var(--cp-white);
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  margin: 0;
+  padding: 8px;
+  box-shadow: var(--cp-shadow);
+}
+
+.cp-card-section:empty {
+  display: none;
 }
 
 /* ══════════════════════════════════════════════
@@ -657,7 +680,7 @@
 /* ══════════════════════════════════════════════
    RESPONSIVE OVERRIDES
    ══════════════════════════════════════════════ */
-@media (max-width: 1023px) {
+@media (max-width: 991.98px) {
   .ch-root { display: none; }          /* hero section desktop only */
   .stats-bar { display: none !important; }
   .pc-wrapper { padding: 0 40px; }
@@ -691,7 +714,7 @@
 /* ══════════════════════════════════════════════
    RESPONSIVE VISIBILITY
    ══════════════════════════════════════════════ */
-@media (min-width: 1024px) {
+@media (min-width: 992px) {
   .cat-section    { display: none; }
   .mob-quicklinks { display: none; }
   .mob-cat-label  { display: none; }
@@ -832,15 +855,15 @@
   padding-bottom: 10px;
 }
 .mob-offer-zone-header {
-  background: linear-gradient(135deg, rgb(11, 83, 161) 0%, rgb(8, 62, 122) 100%);
+  background: linear-gradient(135deg, var(--pm-secondary) 0%, var(--pm-secondary-hover) 100%);
   text-align: center;
   padding: 14px 16px 10px;
   border-radius: 0;
 }
 .mob-offer-zone-badge {
   display: inline-block;
-  background: #f59e0b;
-  color: #000;
+  background: var(--pm-primary);
+  color: #fff;
   font-weight: 800;
   font-size: 0.78rem;
   padding: 3px 14px;
@@ -959,8 +982,319 @@
   text-decoration: none;
   transition: background 0.2s, color 0.2s;
 }
-.mob-about-pill:hover {
-  background: var(--cp-primary);
-  color: #fff;
+/* ══════════════════════════════════════════════
+   THEME.MD COMPLIANCE OVERRIDES
+   Colors, Typography Scale, Buttons, Hover & Mobile 8px/4px Spacing
+   ══════════════════════════════════════════════ */
+
+/* Desktop / Base Typography (THEME.md Section 2) */
+.category-page .pc-title,
+.category-page .rev-heading,
+.category-page .cust-reviews-title,
+.category-page .cp-compare-title,
+.category-page .pg-heading {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  color: var(--pm-text-dark) !important;
+  line-height: 1.3 !important;
+}
+.category-page .pg-sub {
+  font-size: 14px !important;
+  color: var(--pm-text-muted) !important;
+  line-height: 1.45 !important;
+}
+.category-page .mob-cat-grid-title,
+.category-page .mob-about-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pm-text-dark);
+  line-height: 1.3;
+}
+.category-page .cp-info-card {
+  background: var(--pm-bg-tint-blue);
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--cp-shadow-mob);
+}
+.category-page .cp-info-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pm-secondary);
+  line-height: 1.3;
+}
+.category-page .cp-info-btn {
+  border: 1px solid var(--pm-secondary);
+  background: #ffffff;
+  color: var(--pm-secondary);
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: all 0.2s ease-in-out;
+  white-space: nowrap;
+}
+.category-page .cp-info-btn:hover {
+  background: var(--pm-secondary);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(11, 83, 161, 0.3);
+}
+.category-page .cp-info-text {
+  font-size: 13.5px;
+  color: var(--pm-text-muted);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.category-page .mob-view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pm-secondary);
+  border: 1px solid var(--pm-secondary);
+  color: #ffffff;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  min-height: 30px;
+  transition: all 0.2s ease-in-out;
+}
+.category-page .mob-view-all-btn:hover {
+  background: var(--pm-secondary-hover);
+  border-color: var(--pm-secondary-hover);
+  box-shadow: 0 4px 10px rgba(11, 83, 161, 0.3);
+}
+.category-page .offer-zone-title,
+.category-page .mob-offer-zone-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.35;
+}
+.category-page .cpcard-title,
+.category-page .mob-about-desc,
+.category-page .rev-comment {
+  font-size: 14px;
+  color: var(--pm-text-muted);
+  line-height: 1.45;
+}
+.category-page .mob-cat-grid-label,
+.category-page .mob-offer-zone-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pm-secondary);
+  line-height: 1.3;
+}
+.category-page .cpcard-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pm-text-dark);
+}
+.category-page .cpcard-orig,
+.category-page .cpcard-disc,
+.category-page .mob-offer-zone-disc {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+/* Primary/Secondary Buttons & Badges (THEME.md Section 3) */
+.category-page .pc-view-all {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-radius: 4px;
+  padding: 7px 14px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--pm-secondary);
+  color: var(--pm-secondary);
+  background: transparent;
+  transition: all 0.2s ease-in-out;
+}
+.category-page .pc-view-all:hover {
+  background: var(--pm-secondary);
+  border-color: var(--pm-secondary);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(11, 83, 161, 0.3);
+}
+.category-page .mob-offer-zone-badge,
+.category-page .offer-zone-badge {
+  background: var(--pm-primary);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.category-page .mob-offer-zone-header {
+  background: linear-gradient(135deg, var(--pm-secondary) 0%, var(--pm-secondary-hover) 100%);
+}
+.category-page .mob-about-section {
+  background: var(--pm-bg-tint-blue);
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  margin: 0;
+  padding: 12px;
+}
+.category-page .mob-about-pill {
+  border: 1px solid var(--pm-secondary);
+  color: var(--pm-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  transition: all 0.2s ease-in-out;
+}
+.category-page .mob-about-pill:hover {
+  background: var(--pm-primary);
+  border-color: var(--pm-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(217, 83, 30, 0.3);
+}
+.category-page .mob-cat-grid-item,
+.category-page .mob-cat-grid-item-2col,
+.category-page .mob-offer-zone-card {
+  transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+.category-page .mob-cat-grid-item:hover,
+.category-page .mob-cat-grid-item-2col:hover,
+.category-page .mob-offer-zone-card:hover {
+  transform: translateY(-2px);
+}
+.category-page .mob-cat-grid-item:hover .mob-cat-grid-label,
+.category-page .mob-cat-grid-item-2col:hover .mob-cat-grid-label,
+.category-page .mob-offer-zone-card:hover .mob-offer-zone-name {
+  color: var(--pm-primary);
+}
+.category-page .mob-cat-grid-section {
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: var(--cp-shadow-mob);
+}
+.category-page .mob-offer-zone {
+  margin: 0;
+  border-radius: 8px;
+  border: 1px solid var(--pm-border);
+  box-shadow: var(--cp-shadow-mob);
+}
+
+/* Tablet Scaling (768px – 991.98px) */
+@media (max-width: 991.98px) {
+  .category-page .home-mobile-content {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--pm-bg-light) !important;
+    overflow-x: hidden;
+  }
+  .category-page .mob-section-gap {
+    margin-top: 0 !important;
+  }
+  .category-page .pc-title,
+  .category-page .rev-heading,
+  .category-page .cust-reviews-title,
+  .category-page .cp-compare-title,
+  .category-page .pg-heading {
+    font-size: 20px !important;
+  }
+  .category-page .mob-cat-grid-title,
+  .category-page .mob-about-title {
+    font-size: 16px;
+  }
+  .category-page .offer-zone-title,
+  .category-page .mob-offer-zone-title {
+    font-size: 15px;
+  }
+  .category-page .pc-view-all {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+}
+
+/* Mobile Strict Override (THEME.md Section 8 — < 576px)
+   Outer page padding = 8px all sides; sibling card/section gap = 4px */
+@media (max-width: 575.98px) {
+  .category-page .home-mobile-content {
+    padding: 4px !important;
+    gap: 4px !important;
+  }
+  .category-page .mob-section-gap {
+    margin: 0 !important;
+  }
+  .category-page .mob-cat-grid-section,
+  .category-page .mob-about-section {
+    padding: 8px 10px !important;
+  }
+  .category-page .mob-cat-grid-title {
+    font-size: 18px !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    line-height: 1.3 !important;
+  }
+  .category-page .mob-cat-grid-3col,
+  .category-page .mob-cat-grid-2col {
+    gap: 4px !important;
+    padding: 0 !important;
+  }
+  .category-page .mob-cat-grid-label,
+  .category-page .mob-offer-zone-name {
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
+  }
+  .category-page .mob-offer-zone-header {
+    padding: 10px 10px 8px !important;
+  }
+  .category-page .mob-offer-zone-title {
+    font-size: 14px !important;
+  }
+  .category-page .mob-offer-zone-track {
+    gap: 4px !important;
+    padding: 8px !important;
+  }
+  .category-page .mob-about-title {
+    font-size: 18px !important;
+  }
+  .category-page .mob-about-desc {
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+  }
+  .category-page .pc-title,
+  .category-page .rev-heading,
+  .category-page .cust-reviews-title,
+  .category-page .cp-compare-title,
+  .category-page .pg-heading {
+    font-size: 18px !important;
+  }
+  .category-page .cp-info-card {
+    padding: 8px 10px !important;
+  }
+  .category-page .cp-info-title {
+    font-size: 14px !important;
+  }
+  .category-page .cp-info-btn,
+  .category-page .mob-view-all-btn {
+    font-size: 10.5px !important;
+    min-height: 32px !important;
+  }
+  .category-page .cpcard-title,
+  .category-page .rev-comment {
+    font-size: 12px !important;
+  }
+  .category-page .pc-view-all {
+    font-size: 11px !important;
+    min-height: 40px !important;
+    padding: 7px 10px !important;
+  }
+  .category-page .mob-offer-zone-badge {
+    font-size: 10.5px !important;
+  }
 }
 

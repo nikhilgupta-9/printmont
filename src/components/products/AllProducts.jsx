@@ -325,7 +325,7 @@ const AllProducts = ({ categoryScope = null }) => {
           </div>
 
           {/* PRODUCT LISTING CONTENT AREA (Right Column) */}
-          <div className="col-12 col-lg-9 col-xl-9-5 px-1 px-lg-0">
+          <div className="col-12 col-lg-9 col-xl-9-5 px-lg-0">
             <div className="pm-product-listing-box">
               
               {/* DESKTOP TOP HEADER: BREADCRUMBS, RESULTS COUNTER & SORT BAR */}

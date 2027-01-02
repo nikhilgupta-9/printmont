@@ -640,7 +640,7 @@ export default function useProductFilters(categoryScope = null) {
 
   const setCategoryFilter = useCallback((cat) => {
     if (scopeId || normalizedSlug) {
-      navigate(cat ? `/category/${String(cat).toLowerCase().trim().replace(/['’]+/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "")}` : "/products");
+      navigate(cat ? `/${String(cat).toLowerCase().trim().replace(/['’]+/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "")}` : "/products");
       return;
     }
     updateUrlParams((params) => {

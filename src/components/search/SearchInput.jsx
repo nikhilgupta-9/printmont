@@ -28,13 +28,25 @@ const SearchInput = ({
   onFocus,
   isLoading,
   placeholder,
-  inputRef
+  inputRef,
+  searchSettings
 }) => {
   const [currentPlaceholderIdx, setCurrentPlaceholderIdx] = useState(0);
   const [animatedPlaceholder, setAnimatedPlaceholder] = useState('');
   const [isPlaceholderFocused, setIsPlaceholderFocused] = useState(false);
   const [isDeletingPlaceholder, setIsDeletingPlaceholder] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+
+  const searchMode = searchSettings?.search_mode === 'static' ? 'static' : 'rotating';
+  const staticPlaceholder = (searchSettings?.static_placeholder || '').trim();
+  const configuredPlaceholders = Array.isArray(searchSettings?.placeholders) && searchSettings.placeholders.length > 0
+    ? searchSettings.placeholders.filter((p) => typeof p === 'string' && p.trim())
+    : null;
+  const activePhraseList = configuredPlaceholders && configuredPlaceholders.length > 0
+    ? configuredPlaceholders
+    : (isMobile ? MOBILE_SEARCH_PLACEHOLDERS : FLIPKART_SEARCH_PLACEHOLDERS);
+  const rotationHoldMs = Math.max(800, Math.min(10000, Math.round((Number(searchSettings?.rotation_interval) || 3.2) * 1000) - 1000));
+  const showClearBtn = searchSettings?.show_clear_btn !== false;
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 767px)');
@@ -44,27 +56,29 @@ const SearchInput = ({
   }, []);
 
   useEffect(() => {
-    if (placeholder || query || isPlaceholderFocused) return undefined;
+    if (placeholder || query || isPlaceholderFocused || searchMode === 'static') return undefined;
 
-    const phrase = (isMobile ? MOBILE_SEARCH_PLACEHOLDERS : FLIPKART_SEARCH_PLACEHOLDERS)[currentPlaceholderIdx];
+    const safeIdx = currentPlaceholderIdx % activePhraseList.length;
+    const phrase = activePhraseList[safeIdx];
     let timer;
     if (!isDeletingPlaceholder && animatedPlaceholder.length < phrase.length) {
-      timer = setTimeout(() => setAnimatedPlaceholder(phrase.slice(0, animatedPlaceholder.length + 1)), 65);
+      timer = setTimeout(() => setAnimatedPlaceholder(phrase.slice(0, animatedPlaceholder.length + 1)), 55);
     } else if (!isDeletingPlaceholder) {
-      timer = setTimeout(() => setIsDeletingPlaceholder(true), 1500);
+      timer = setTimeout(() => setIsDeletingPlaceholder(true), rotationHoldMs);
     } else if (animatedPlaceholder.length > 0) {
-      timer = setTimeout(() => setAnimatedPlaceholder(phrase.slice(0, animatedPlaceholder.length - 1)), 35);
+      timer = setTimeout(() => setAnimatedPlaceholder(phrase.slice(0, animatedPlaceholder.length - 1)), 30);
     } else {
       timer = setTimeout(() => {
-        setCurrentPlaceholderIdx((prev) => (prev + 1) % FLIPKART_SEARCH_PLACEHOLDERS.length);
+        setCurrentPlaceholderIdx((prev) => (prev + 1) % activePhraseList.length);
         setIsDeletingPlaceholder(false);
-      }, 350);
+      }, 300);
     }
 
     return () => clearTimeout(timer);
-  }, [animatedPlaceholder, currentPlaceholderIdx, isDeletingPlaceholder, isMobile, isPlaceholderFocused, placeholder, query]);
+  }, [activePhraseList, animatedPlaceholder, currentPlaceholderIdx, isDeletingPlaceholder, isPlaceholderFocused, placeholder, query, rotationHoldMs, searchMode]);
 
-  const activePlaceholder = placeholder || animatedPlaceholder;
+  const activePlaceholder = placeholder
+    || (searchMode === 'static' ? (staticPlaceholder || activePhraseList[0]) : (animatedPlaceholder || activePhraseList[0]));
 
   return (
     <div className="d-flex align-items-center w-100 pm-search-input-box position-relative">
@@ -96,7 +110,7 @@ const SearchInput = ({
             <span className="visually-hidden">Loading...</span>
           </div>
         </div>
-      ) : query ? (
+      ) : (query && showClearBtn) ? (
         <button
           type="button"
           className="pm-search-clear-btn me-1"

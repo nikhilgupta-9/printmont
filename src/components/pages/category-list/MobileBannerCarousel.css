@@ -23,26 +23,30 @@
   width: 100%;
 }
 .mbc-swiper--single .mbc-img {
-  border-radius: 0;   /* full-bleed single banner */
+  border-radius: 8px;
 }
 
 /* ── Double slide ── */
 .mbc-swiper--double {
   padding: 0;
+  margin: 0;
 }
 .mbc-slide--double-peek {
   width: auto;
+  height: auto;
   border-radius: 8px;
   overflow: hidden;
+  border: 1px solid var(--pm-border, #e2e8f0);
+  box-sizing: border-box;
 }
 .mbc-double-img-wrap {
   width: 100%;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 7px;
 }
 .mbc-swiper--double .mbc-img {
-  height: var(--banner-h-mobile, 180px);
-  border-radius: 8px;
+  height: var(--banner-h-mobile, 150px);
+  border-radius: 7px;
 }
 
 /* ── Swiper pagination dots ── */
@@ -66,7 +70,7 @@
   background: rgba(11, 83, 161, 0.3);
 }
 .mbc-swiper--double .swiper-pagination-bullet-active {
-  background: rgb(11, 83, 161);
+  background: var(--pm-secondary, #0b53a1);
 }
 
 /* ── Loading skeleton ── */
@@ -76,15 +80,21 @@
 }
 .mbc-skeleton-single {
   width: 100%;
-  height: var(--banner-h-mobile, 180px);
+  height: var(--banner-h-mobile, 150px);
+  border-radius: 8px;
   background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
   background-size: 200% 100%;
   animation: mbc-shimmer 1.4s infinite;
 }
 .mbc-skeleton-double {
   display: flex;
-  gap: 6px;
-  padding: 0 6px;
+  gap: 4px;
+  padding: 0;
+}
+@media (min-width: 576px) {
+  .mbc-skeleton-double {
+    gap: 8px;
+  }
 }
 .mbc-skeleton-box {
   flex: 1;

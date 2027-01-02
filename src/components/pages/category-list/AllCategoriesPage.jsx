@@ -372,7 +372,7 @@ const AllCategoriesPage = () => {
                     {popularStoreItems.map((cat) => (
                       <Link
                         key={cat.id}
-                        to={`/category/${cat.slug || cat.id}`}
+                        to={`/${cat.slug || cat.id}`}
                         className="ac-card"
                       >
                         <div className="ac-card-img-wrap">
@@ -396,7 +396,7 @@ const AllCategoriesPage = () => {
                     {visibleTrending.map((sub) => (
                       <Link
                         key={`fy-${sub.id || sub.slug}`}
-                        to={`/category/${sub.slug || sub.id}`}
+                        to={`/${sub.slug || sub.id}`}
                         className="ac-card"
                       >
                         <div className="ac-card-img-wrap">
@@ -435,7 +435,7 @@ const AllCategoriesPage = () => {
               <div className="ac-cat-header">
                 <h2 className="ac-cat-header-title">{selectedCategory.name}</h2>
                 <Link
-                  to={`/category/${selectedCategory.slug || selectedCategory.id}`}
+                  to={`/${selectedCategory.slug || selectedCategory.id}`}
                   className="ac-cat-header-link"
                 >
                   View All <IoChevronForward size={13} />
@@ -446,7 +446,7 @@ const AllCategoriesPage = () => {
                 <div className="ac-state">
                   <p className="ac-state-text">Explore all products in {selectedCategory.name}.</p>
                   <Link
-                    to={`/category/${selectedCategory.slug || selectedCategory.id}`}
+                    to={`/${selectedCategory.slug || selectedCategory.id}`}
                     className="ac-retry-btn text-decoration-none"
                   >
                     Browse Products
@@ -470,13 +470,13 @@ const AllCategoriesPage = () => {
                         <section className="ac-section" key={groupKey}>
                           <div className="ac-section-head">
                             <Link
-                              to={`/category/${sub.slug || sub.id}`}
+                              to={`/${sub.slug || sub.id}`}
                               className="ac-section-title text-decoration-none"
                             >
                               {sub.name}
                             </Link>
                             <Link
-                              to={`/category/${sub.slug || sub.id}`}
+                              to={`/${sub.slug || sub.id}`}
                               className="ac-section-more"
                             >
                               See all <IoChevronForward size={12} />
@@ -487,7 +487,7 @@ const AllCategoriesPage = () => {
                             {displayedItems.map((subSub) => (
                               <Link
                                 key={subSub.id || subSub.slug}
-                                to={`/category/${subSub.slug || subSub.id}`}
+                                to={`/${subSub.slug || subSub.id}`}
                                 className="ac-card"
                               >
                                 <div className="ac-card-img-wrap">
@@ -532,7 +532,7 @@ const AllCategoriesPage = () => {
                           .map((sub) => (
                             <Link
                               key={sub.id || sub.slug}
-                              to={`/category/${sub.slug || sub.id}`}
+                              to={`/${sub.slug || sub.id}`}
                               className="ac-card"
                             >
                               <div className="ac-card-img-wrap">

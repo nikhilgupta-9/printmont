@@ -17,11 +17,11 @@ const POPULAR_PRINTMONT_TAGS = [
 ];
 
 const QUICK_CATEGORIES = [
-  { name: 'Apparel & Clothing', slug: 'apparel' },
-  { name: 'Tableware & Mugs', slug: 'tableware-drinkware' },
-  { name: 'Personalized Gifts', slug: 'personalised-gifts' },
+  { name: 'Apparel & Clothing', slug: 't-shirts-5' },
+  { name: 'Personalised Gifts', slug: 'photo-gifts-2' },
   { name: 'Corporate Gifts', slug: 'corporate-gifting' },
-  { name: 'Office Stationery', slug: 'stationery-stamps' }
+  { name: 'Stationery & Stamps', slug: 'stationery-2' },
+  { name: 'Visiting Cards', slug: 'business-cards-4' }
 ];
 
 const SearchHistory = ({

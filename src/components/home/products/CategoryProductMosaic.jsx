@@ -66,7 +66,7 @@ export default function CategoryProductMosaic({
     const colUrl = getViewAllUrl({ title: colTitle });
     return (
       <div
-        className="pm-mob-full-bleed border bg-white rounded-3 h-100 custom-bg-image mosaic-grouped-card p-1"
+        className="pm-mob-full-bleed border bg-white rounded-3 h-100 custom-bg-image mosaic-grouped-card p-0"
         style={{
           ...(bgColor ? { backgroundColor: bgColor } : {}),
           ...(backgroundImageUrl ? { backgroundImage: `url(${backgroundImageUrl})`, backgroundSize: "cover" } : {})
@@ -222,7 +222,7 @@ export default function CategoryProductMosaic({
     return (
       <div className="pm-mob-full-bleed m-0 p-0">
         <div 
-          className="category-product-mosaic-flat border rounded-1 w-100 shadow-sm p-1"
+          className="category-product-mosaic-flat border rounded-1 w-100 shadow-sm p-0"
           style={{ 
             backgroundColor: sectionBg,
             borderColor: "rgba(0,0,0,0.06)"

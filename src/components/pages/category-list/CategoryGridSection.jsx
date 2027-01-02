@@ -36,7 +36,7 @@ const CategoryGridSection = ({ categorySlug }) => {
         const normalized = data.data.map((cat) => ({
           id: cat.id,
           name: cat.name,
-          url: `/category/${cat.slug}`,
+          url: `/${cat.slug}`,
           img: resolveImageUrl(cat.image || cat.images?.image || cat.images?.desktop || cat.desktop_menu?.image || '')
         }));
 
@@ -49,8 +49,8 @@ const CategoryGridSection = ({ categorySlug }) => {
   }, [categorySlug]);
 
   return (
-    <div className="container-fluid category-grid-section py-4 bg-white">
-      <div className="row justify-content-center g-3 g-md-4 mx-auto" style={{ maxWidth: '1440px' }}>
+    <div className="container-fluid category-grid-section py-2 bg-white">
+      <div className="row justify-content-center g-2 g-md-3 mx-auto" style={{ maxWidth: '1400px' }}>
         {categoriesData.map((cat, idx) => (
           <div key={idx} className="col-4 col-md-3 col-lg-2 d-flex flex-column align-items-center text-center">
             <Link to={cat.url || "#"} className="text-decoration-none text-dark w-100 cg-card d-flex flex-column align-items-center">
@@ -60,7 +60,10 @@ const CategoryGridSection = ({ categorySlug }) => {
                   src={cat.img || '/default-img.jpg'} 
                   alt={cat.name} 
                   className="cg-image" 
-                  onError={(e) => { e.target.src = 'https://placehold.co/200x200?text=' + encodeURIComponent(cat.name); }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = '/default-img.jpg';
+                  }}
                 />
               </div>
               <span className="cg-title text-truncate w-100 px-1">{cat.name}</span>

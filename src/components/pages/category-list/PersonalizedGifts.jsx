@@ -13,7 +13,7 @@ const PersonalizedGifts = () => {
     {
       id: 2,
       title: "Gifts for Her",
-      img: "https://images.unsplash.com/photo-1583847268964-b28e50b7ef1c?auto=format&fit=crop&w=800&q=80",
+      img: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=800&q=80",
       bgClass: "bg-light-pink",
       shapeClass: "shape-leaf-right",
     },
@@ -27,20 +27,20 @@ const PersonalizedGifts = () => {
   ];
 
   return (
-    <div className="container-fluid py-4">
-      <div className="mx-auto" style={{ maxWidth: "1440px" }}>
+    <div className="container-fluid py-2">
+      <div className="mx-auto" style={{ maxWidth: "1400px" }}>
         {/* Header */}
-        <div className="mb-4">
-          <h3 className="fw-bold text-dark mb-1" style={{ fontSize: "22px" }}>
+        <div className="mb-3">
+          <h3 className="pg-heading fw-bold mb-1">
             Personalized Gifts for All!
           </h3>
-          <p className="text-muted mb-0" style={{ fontSize: "14px" }}>
-            Thoughtful personalized gifts for boyfriend, girlfriend, kids & others!
+          <p className="pg-sub mb-0">
+            Thoughtful personalized gifts for boyfriend, girlfriend, kids &amp; others!
           </p>
         </div>
 
         {/* Grid */}
-        <div className="row g-3">
+        <div className="row g-2">
           {gifts.map((gift) => (
             <div key={gift.id} className="col-12 col-md-4">
               <div
@@ -51,10 +51,14 @@ const PersonalizedGifts = () => {
                     src={gift.img}
                     alt={gift.title}
                     className="pg-img w-100 h-100 object-fit-cover"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/default-img.jpg';
+                    }}
                   />
                 </div>
-                <div className="pg-title-container text-center mt-3 mb-1">
-                  <h5 className="fw-bold text-dark m-0">{gift.title}</h5>
+                <div className="pg-title-container text-center mt-2 mb-1">
+                  <h5 className="fw-bold m-0" style={{ color: "var(--pm-text-dark, #1e293b)", fontSize: "16px" }}>{gift.title}</h5>
                 </div>
               </div>
             </div>

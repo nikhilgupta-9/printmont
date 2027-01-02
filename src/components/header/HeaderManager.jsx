@@ -22,7 +22,9 @@ const HeaderManager = () => {
     homeDesktopDesign,
     homeMobileDesign,
     innerDesktopDesign,
-    innerMobileDesign
+    innerMobileDesign,
+    activeRule,
+    rules
   } = useHeaderSettings();
   const checkoutContext = useCheckout();
   const cartItems = checkoutContext ? checkoutContext.cartItems : [];
@@ -38,34 +40,68 @@ const HeaderManager = () => {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // 🧠 Dynamically fetch and resolve category name when on /category/:slug
+  // 🧠 Dynamically fetch and resolve category name when on /:slug or legacy /category/:slug
   useEffect(() => {
+    const parts = currentPath.split('/').filter(Boolean);
+    let slug = '';
     if (currentPath.startsWith('/category/')) {
-      const parts = currentPath.split('/').filter(Boolean); // e.g. ['category', 'business-cards-4', ...]
-      const slug = parts[1];
-      if (!slug || slug === 'all-categories') {
+      slug = parts[1] || '';
+    } else if (parts.length === 1) {
+      const reserved = new Set([
+        'search','cart','orders','login','signup','register','forgot-password',
+        'allproducts','products','wishlist','banner-preview','blog','help-center',
+        'help','contact','contact-us','quick-links','my-account','track-order',
+        'track','account','sell','advertising','coins','app-download','app',
+        'mobile-app','careers','about','about-us','faq','security','account-setting',
+        'notification-preference','manage-address','support','printmont-coin',
+        'wallet','my-wallet','business-solutions','become-a-seller','become-seller',
+        'bulk-orders','bulk-order','franchise','franchises','categories',
+        'select-location','location','category','reviews','affiliate-program',
+        'sitemap','terms','privacy','shipping','returns','refund','policy',
+        'policies','policy-info','terms-of-use','terms-and-conditions',
+        'terms-conditions','privacy-policy','shipping-policy','refund-policy',
+        'return-policy','cancellation-policy','return-and-refund-policy',
+        'affiliate','user'
+      ]);
+      if (!reserved.has(parts[0].toLowerCase())) {
+        slug = parts[0];
+      }
+    }
+
+    if (slug) {
+      if (slug === 'all-categories') {
         setCategoryName('All Categories');
         return;
       }
 
-      // Initial clean fallback from slug
-      const fallbackTitle = slug
-        .replace(/-\d+$/, '') // remove trailing id numbers if any
-        .split('-')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-      setCategoryName(fallbackTitle);
+      // Initial clean fallback from slug only on explicit /category/ path
+      if (currentPath.startsWith('/category/')) {
+        const fallbackTitle = slug
+          .replace(/-\d+$/, '') // remove trailing id numbers if any
+          .split('-')
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
+        setCategoryName(fallbackTitle);
+      }
 
       // Fetch precise real-time category name from backend
       let isMounted = true;
       fetch(API_ENDPOINTS.CATEGORY_BY_SLUG(slug))
-        .then(res => res.json())
+        .then(res => (res.ok ? res.json() : null))
         .then(data => {
-          if (isMounted && data?.success && data.data?.name) {
-            setCategoryName(data.data.name);
+          if (isMounted) {
+            if (data?.success && data.data?.name) {
+              setCategoryName(data.data.name);
+            } else if (!currentPath.startsWith('/category/')) {
+              setCategoryName('');
+            }
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (isMounted && !currentPath.startsWith('/category/')) {
+            setCategoryName('');
+          }
+        });
 
       return () => { isMounted = false; };
     } else {
@@ -102,6 +138,7 @@ const HeaderManager = () => {
       }
       return categoryName || 'Categories';
     }
+    if (categoryName) return categoryName;
     if (currentPath.startsWith('/support')) return 'Support';
     if (currentPath.includes('privacy')) return 'Privacy Policy';
     if (currentPath.includes('terms-of-use')) return 'Terms of Use';
@@ -205,20 +242,35 @@ const HeaderManager = () => {
     return <BlogHeader />;
   }
 
+  // Root-level category pages (e.g. /bulk-printing-service) no longer start with /category/,
+  // so apply the admin's `category_list` header rule (inner page menu bar) whenever activeRule
+  // fell through to `default_fallback` and we resolved a live category name.
+  const categoryRule = categoryName && (!activeRule || activeRule.page_key === 'default_fallback')
+    ? (Array.isArray(rules) ? rules.find((r) => r && r.page_key === 'category_list' && (r.is_active === 1 || r.is_active === "1" || r.is_active === true)) : null)
+    : null;
+  const effectiveHeaderType = categoryRule ? (categoryRule.header_type || 'inner') : headerType;
+  const effectiveShowCategoryBar = categoryRule
+    ? parseInt(categoryRule.show_category_bar, 10) === 1
+    : (categoryName && (!activeRule || activeRule.page_key === 'default_fallback') ? true : showCategoryBar);
+  const effectiveCategoryBarMode = categoryRule ? (categoryRule.category_bar_mode || 'text_only') : categoryBarMode;
+  const effectiveIsSticky = categoryRule ? parseInt(categoryRule.is_sticky, 10) === 1 : isSticky;
+  const effectiveBg = categoryRule ? (categoryRule.custom_bg || customBg) : customBg;
+  const effectiveColor = categoryRule ? (categoryRule.custom_text_color || customTextColor) : customTextColor;
+
   // If configured as 'none', do not render any header
-  if (headerType === 'none') {
+  if (effectiveHeaderType === 'none') {
     return null;
   }
 
   // If headerType is 'full' (or fallback for home)
-  if (headerType === 'full') {
+  if (effectiveHeaderType === 'full') {
     return (
       <Header 
-        showCategories={showCategoryBar}
-        showImages={categoryBarMode === 'with_images'}
-        isSticky={isSticky}
-        bg={customBg}
-        color={customTextColor}
+        showCategories={effectiveShowCategoryBar}
+        showImages={effectiveCategoryBarMode === 'with_images'}
+        isSticky={effectiveIsSticky}
+        bg={effectiveBg}
+        color={effectiveColor}
         desktopDesign={homeDesktopDesign}
         mobileDesign={homeMobileDesign}
       />
@@ -229,11 +281,11 @@ const HeaderManager = () => {
   return (
     <ProductPageHeader 
       pageTitle={getPageTitle()}
-      showCategories={showCategoryBar}
-      showImages={categoryBarMode === 'with_images'}
-      isSticky={isSticky}
-      bg={customBg}
-      color={customTextColor}
+      showCategories={effectiveShowCategoryBar}
+      showImages={effectiveCategoryBarMode === 'with_images'}
+      isSticky={effectiveIsSticky}
+      bg={effectiveBg}
+      color={effectiveColor}
       desktopDesign={innerDesktopDesign}
       mobileDesign={innerMobileDesign}
     />

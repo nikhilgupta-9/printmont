@@ -59,6 +59,7 @@ const UserWallet = lazy(() => import("./components/user/UserWallet"));
 const UserWalletRedirect = lazy(() => import("./components/user/UserWalletRedirect"));
 const UserReviews = lazy(() => import("./components/user/UserReviews"));
 const BannerPreview = lazy(() => import("./components/pages/BannerPreview"));
+import RootSlugResolver, { CategorySlugRedirect } from "./components/pages/category-list/RootSlugResolver";
 const CategoryPage = lazy(() => import("./components/pages/category-list/CategoryPage"));
 const AllCategoriesPage = lazy(() => import("./components/pages/category-list/AllCategoriesPage"));
 const SelectLocationPage = lazy(() => import("./components/location/SelectLocationPage"));
@@ -96,8 +97,26 @@ function ScrollToTop() {
 function App() {
   const [maintenanceData, setMaintenanceData] = useState(null);
   const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
-  const [loaderData, setLoaderData] = useState(null);
-  const [isAppLoading, setIsAppLoading] = useState(true);
+  const [loaderData, setLoaderData] = useState(() => {
+    try {
+      const cached = localStorage.getItem('pm_loader_settings');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isAppLoading, setIsAppLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem('pm_loader_settings');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.is_enabled === false) return false;
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return true;
+  });
   const [isBypassed, setIsBypassed] = useState(() => {
     const searchParams = new URLSearchParams(window.location.search);
     const bypassParam = searchParams.get('bypass');
@@ -156,6 +175,11 @@ function App() {
         const data = await res.json();
         if (data && data.success) {
           setLoaderData(data);
+          try {
+            localStorage.setItem('pm_loader_settings', JSON.stringify(data));
+          } catch {
+            // Ignore storage write errors
+          }
           const minDuration = data.min_duration || 500;
           const elapsed = Date.now() - startTime;
           const remaining = Math.max(0, minDuration - elapsed);
@@ -302,7 +326,7 @@ function App() {
           <Route path="/select-location" element={<SelectLocationPage />} />
           <Route path="/location" element={<Navigate to="/select-location" replace />} />
           <Route path="/category" element={<CategoryPage />} />
-          <Route path="/category/:id" element={<CategoryPage />} />
+          <Route path="/category/:id" element={<CategorySlugRedirect />} />
           <Route path="/category/:id/reviews" element={<AllReviewsPage />} />
           <Route path="/product/:productSlug/reviews" element={<AllReviewsPage />} />
           <Route path="/reviews/product/:productId" element={<AllReviewsPage />} />
@@ -350,14 +374,13 @@ function App() {
             <Route path="track-order" element={<TrackOrder />} />
           </Route>
 
-          {/* Product Detail dynamic routes */}
+          {/* Product Detail & root-level Category dynamic routes (no /category/ prefix) */}
           <Route path="/product/:productSlug" element={<ProductDetails />} />
           <Route path="/customize/:productSlug" element={<DesignStudioPage />} />
-          <Route path="/:productSlug" element={<ProductDetails />} />
+          <Route path="/:slug" element={<RootSlugResolver />} />
 
-          {/* Account pages */}
+          {/* Account sub-pages (no index route here so single-segment /:slug always matches RootSlugResolver) */}
           <Route path="/:username" element={<User />}>
-            <Route index element={<Profile />} />
             <Route path="profile" element={<Profile />} />
             <Route path="profile-edit" element={<Profile forceEditForm={true} />} />
             <Route path="orders" element={<Orders />} />

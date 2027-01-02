@@ -26,7 +26,8 @@ const SearchBar = ({ isMobileOverlay = false, onCloseMobile = null }) => {
     saveSearch,
     removeSearch,
     clearHistory,
-    popularSearches
+    popularSearches,
+    searchSettings
   } = useSearch();
 
   // Close dropdown on click outside
@@ -89,7 +90,7 @@ const SearchBar = ({ isMobileOverlay = false, onCloseMobile = null }) => {
     if (item.itemType === 'category' || item.itemType === 'subCategory' || item.itemType === 'subSubCategory') {
       saveSearch(item.name);
       if (item.slug) {
-        navigate(`/category/${item.slug}`);
+        navigate(`/${item.slug}`);
       } else {
         navigate(`/allproducts?category=${encodeURIComponent(item.name)}`);
       }
@@ -99,7 +100,7 @@ const SearchBar = ({ isMobileOverlay = false, onCloseMobile = null }) => {
     if (item.itemType === 'productType') {
       saveSearch(item.name);
       if (item.slug) {
-        navigate(`/category/${item.slug}`);
+        navigate(`/${item.slug}`);
       } else {
         navigate(`/allproducts?q=${encodeURIComponent(item.name)}`);
       }
@@ -182,6 +183,7 @@ const SearchBar = ({ isMobileOverlay = false, onCloseMobile = null }) => {
             onKeyDown={handleKeyDown}
             onFocus={() => setShowDropdown(true)}
             isLoading={isLoading}
+            searchSettings={searchSettings}
           />
         </form>
 

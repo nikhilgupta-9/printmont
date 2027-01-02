@@ -1,11 +1,14 @@
 .ba-slider-container {
   position: relative;
   width: 100%;
+  height: var(--ba-height, 400px);
   overflow: hidden;
   border-radius: 8px;
+  border: 1px solid var(--pm-border, #e2e8f0);
   user-select: none;
+  touch-action: pan-y;
   cursor: ew-resize;
-  background: #f8f9fa;
+  background: var(--pm-bg-light, #f8fafc);
 }
 
 .ba-image-wrapper {
@@ -31,12 +34,13 @@
 
 .ba-label {
   position: absolute;
-  bottom: 20px;
-  padding: 6px 12px;
-  background: rgba(0, 0, 0, 0.6);
+  bottom: 16px;
+  padding: 5px 10px;
+  background: rgba(30, 41, 59, 0.78);
   color: #fff;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.25;
   border-radius: 4px;
   z-index: 10;
   pointer-events: none;
@@ -44,11 +48,11 @@
 }
 
 .ba-label-before {
-  left: 20px;
+  left: 16px;
 }
 
 .ba-label-after {
-  /* dynamically set */
+  right: 16px;
 }
 
 .ba-slider-handle {
@@ -72,7 +76,7 @@
   width: 3px;
   background: #fff;
   transform: translateX(-50%);
-  box-shadow: 0 0 5px rgba(0,0,0,0.5);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.45);
 }
 
 .ba-slider-button {
@@ -80,17 +84,56 @@
   width: 40px;
   height: 40px;
   background: #fff;
+  border: 2px solid var(--pm-secondary, #0b53a1) !important;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 10px rgba(0,0,0,0.4);
-  color: #333;
+  box-shadow: 0 4px 12px rgba(11, 83, 161, 0.28);
+  color: var(--pm-secondary, #0b53a1);
   z-index: 4;
+  transition: transform 0.2s ease-in-out, border-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+.ba-slider-container:hover .ba-slider-button {
+  border-color: var(--pm-primary, #d9531e) !important;
+  color: var(--pm-primary, #d9531e);
+  transform: scale(1.06);
 }
 
 .ba-slider-button svg {
   width: 14px;
   height: 14px;
   margin: 0 -2px;
+}
+
+@media (max-width: 991.98px) {
+  .ba-slider-container {
+    height: 280px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ba-slider-container {
+    height: 220px;
+  }
+  .ba-label {
+    bottom: 10px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .ba-label-before {
+    left: 10px;
+  }
+  .ba-label-after {
+    right: 10px;
+  }
+  .ba-slider-button {
+    width: 32px;
+    height: 32px;
+  }
+  .ba-slider-button svg {
+    width: 12px;
+    height: 12px;
+  }
 }

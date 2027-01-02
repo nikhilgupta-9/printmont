@@ -128,6 +128,7 @@ export const API_ENDPOINTS = {
   HOME_MENU: `${BASE_URL}/menu_api.php?type=home`,
   INNER_MENU: `${BASE_URL}/menu_api.php?type=inner`,
   HOME_LAYOUT: (target = 'desktop') => `${BACKEND_URL}/home-layout-api.php?target=${target}`,
+  CATEGORY_LAYOUT: (target = 'desktop') => `${BACKEND_URL}/category-layout-api.php?target=${target}`,
   CAROUSELS: (device = 'desktop', page = 'home') => `${BACKEND_URL}/home-layout-api.php?action=get_carousels&device=${encodeURIComponent(device)}&page=${encodeURIComponent(page)}`,
   PRODUCT_LAYOUT: (target = 'mobile') => `${BACKEND_URL}/product-layout-api.php?target=${target}`,
   LAYOUT_SUBCATEGORIES: (parentId = 0, ids = '') => `${BACKEND_URL}/home-layout-api.php?action=get_subcategories${ids ? `&ids=${encodeURIComponent(ids)}` : (parentId ? `&parent_id=${parentId}` : '')}`,
